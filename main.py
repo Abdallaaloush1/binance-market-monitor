@@ -1,69 +1,37 @@
 import os
-import time
 import json
 import urllib.request
 import urllib.parse
 
 TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
+CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
 
-if not TOKEN:
-    raise RuntimeError("Missing TELEGRAM_BOT_TOKEN environment variable")
+def send_message(text):
+    if not TOKEN or not CHAT_ID:
+        raise RuntimeError("Telegram secrets are not configured")
 
-BASE_URL = f"https://api.telegram.org/bot{TOKEN}/"
+    url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
 
-def telegram(method, data=None):
-    payload = urllib.parse.urlencode(data or {}).encode()
-    request = urllib.request.Request(BASE_URL + method, data=payload)
-
-    with urllib.request.urlopen(request, timeout=40) as response:
-        return json.loads(response.read().decode())
-
-def send_message(chat_id, text):
-    telegram("sendMessage", {
-        "chat_id": chat_id,
+    data = urllib.parse.urlencode({
+        "chat_id": CHAT_ID,
         "text": text
-    })
+    }).encode()
+
+    request = urllib.request.Request(url, data=data)
+
+    with urllib.request.urlopen(request, timeout=20) as response:
+        result = json.loads(response.read().decode())
+
+    if not result.get("ok"):
+        raise RuntimeError("Telegram message failed")
 
 def main():
-    offset = None
-    print("Telegram bot started")
-
-    while True:
-        try:
-            params = {"timeout": 30}
-            if offset is not None:
-                params["offset"] = offset
-
-            updates = telegram("getUpdates", params)
-
-            for update in updates.get("result", []):
-                offset = update["update_id"] + 1
-
-                message = update.get("message", {})
-                chat = message.get("chat", {})
-                chat_id = chat.get("id")
-                text = message.get("text", "").strip()
-
-                if not chat_id:
-                    continue
-
-                if text == "/start":
-                    send_message(
-                        chat_id,
-                        "تم تشغيل نظام مراقبة Binance بنجاح. "
-                        "انتظر تجهيز خدمة التحليل."
-                    )
-                elif text == "/status":
-                    send_message(chat_id, "البوت يعمل ويستقبل الأوامر.")
-                elif text == "/help":
-                    send_message(
-                        chat_id,
-                        "الأوامر المتاحة:\n/start\n/status\n/help"
-                    )
-
-        except Exception as error:
-            print("Connection error:", str(error))
-            time.sleep(5)
+    send_message(
+        "تم تشغيل نظام Binance Market Monitor بنجاح.\n"
+        "الاتصال بتيليجرام يعمل.\n"
+        "مرحلة تحليل السوق لم تبدأ بعد."
+    )
+    print("Test message sent successfully")
 
 if __name__ == "__main__":
     main()
