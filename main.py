@@ -63,8 +63,10 @@ def rsi(values, period=14):
     if len(values) < period + 1:
         return None
 
-    changes = [values[i] - values[i - 1]
-               for i in range(1, len(values))]
+    changes = [
+        values[i] - values[i - 1]
+        for i in range(1, len(values))
+    ]
 
     gains = [max(x, 0) for x in changes]
     losses = [max(-x, 0) for x in changes]
@@ -73,8 +75,12 @@ def rsi(values, period=14):
     avg_loss = sum(losses[:period]) / period
 
     for i in range(period, len(changes)):
-        avg_gain = (avg_gain * (period - 1) + gains[i]) / period
-        avg_loss = (avg_loss * (period - 1) + losses[i]) / period
+        avg_gain = (
+            avg_gain * (period - 1) + gains[i]
+        ) / period
+        avg_loss = (
+            avg_loss * (period - 1) + losses[i]
+        ) / period
 
     if avg_loss == 0:
         return 100.0
@@ -114,7 +120,10 @@ def get_candles(symbol, interval, limit=250):
     })
 
     now_ms = int(time.time() * 1000)
-    closed = [row for row in data if int(row[6]) < now_ms]
+    closed = [
+        row for row in data
+        if int(row[6]) < now_ms
+    ]
 
     return [{
         "open_time": int(row[0]),
@@ -152,7 +161,9 @@ def daily_vwap(candles):
         ).date()
 
         if candle_date == today:
-            typical = (c["high"] + c["low"] + c["close"]) / 3
+            typical = (
+                c["high"] + c["low"] + c["close"]
+            ) / 3
             numerator += typical * c["volume"]
             denominator += c["volume"]
 
@@ -164,6 +175,7 @@ def atr(candles, period=14):
         return None
 
     ranges = []
+
     for i in range(1, len(candles)):
         current = candles[i]
         previous_close = candles[i - 1]["close"]
@@ -177,7 +189,9 @@ def atr(candles, period=14):
     value = sum(ranges[:period]) / period
 
     for item in ranges[period:]:
-        value = (value * (period - 1) + item) / period
+        value = (
+            value * (period - 1) + item
+        ) / period
 
     return value
 
@@ -198,6 +212,20 @@ def save_state(state):
 def main():
     print("Starting Spot market scanner...")
 
+    stats = {
+        "candidates": 0,
+        "scanned": 0,
+        "short_data": 0,
+        "indicator_error": 0,
+        "trend_fail": 0,
+        "setup_fail": 0,
+        "confirmation_fail": 0,
+        "risk_fail": 0,
+        "depth_fail": 0,
+        "api_error": 0,
+        "qualified": 0
+    }
+
     tickers = api("/api/v3/ticker/24hr")
     exchange = api("/api/v3/exchangeInfo")
 
@@ -213,8 +241,10 @@ def main():
         and item.get("quoteAsset") == "USDT"
         and item.get("isSpotTradingAllowed", True)
         and item.get("baseAsset") not in stablecoins
-        and not any(tag in item.get("baseAsset", "")
-                    for tag in ("UP", "DOWN", "BULL", "BEAR"))
+        and not any(
+            tag in item.get("baseAsset", "")
+            for tag in ("UP", "DOWN", "BULL", "BEAR")
+        )
     }
 
     candidates = []
@@ -243,8 +273,12 @@ def main():
                 "spread": spread
             })
 
-    candidates.sort(key=lambda x: x["volume"], reverse=True)
+    candidates.sort(
+        key=lambda x: x["volume"],
+        reverse=True
+    )
     candidates = candidates[:MAX_SYMBOLS]
+    stats["candidates"] = len(candidates)
 
     print(f"Scanning {len(candidates)} liquid USDT pairs...")
 
@@ -252,6 +286,7 @@ def main():
 
     for item in candidates:
         symbol = item["symbol"]
+        stats["scanned"] += 1
 
         try:
             h1 = get_candles(symbol, "1h")
@@ -259,6 +294,7 @@ def main():
             m5 = get_candles(symbol, "5m")
 
             if min(len(h1), len(m15), len(m5)) < 205:
+                stats["short_data"] += 1
                 continue
 
             a = indicators(h1)
@@ -271,26 +307,37 @@ def main():
                 b["ema20"], b["ema50"], b["rsi"], b["hist"],
                 c["ema20"], c["ema50"], c["rsi"], c["hist"]
             )):
+                stats["indicator_error"] += 1
                 continue
 
-            # 1H: اتجاه صاعد مبدئي
+            # اتجاه 1H
             trend_ok = (
                 a["close"] > a["ema20"] > a["ema50"]
                 and a["close"] > a["ema200"]
                 and a["rsi"] > 45
             )
 
-            # 15M: تأكيد السيناريو
+            if not trend_ok:
+                stats["trend_fail"] += 1
+                continue
+
+            # سيناريو 15M
             setup_ok = (
                 b["close"] > b["ema20"] > b["ema50"]
                 and b["hist"] > 0
                 and 50 <= b["rsi"] <= 70
             )
 
-            # 5M: تأكيد الدخول
-            volume_avg = sum(x["volume"] for x in m5[-21:-1]) / 20
-            volume_ok = m5[-1]["volume"] > volume_avg
+            if not setup_ok:
+                stats["setup_fail"] += 1
+                continue
 
+            # تأكيد 5M
+            volume_avg = sum(
+                x["volume"] for x in m5[-21:-1]
+            ) / 20
+
+            volume_ok = m5[-1]["volume"] > volume_avg
             entry = item["ask"]
             vwap = daily_vwap(m5)
 
@@ -303,71 +350,115 @@ def main():
                 and c["close"] > vwap
             )
 
-            if not (trend_ok and setup_ok and confirmation_ok):
+            if not confirmation_ok:
+                stats["confirmation_fail"] += 1
                 continue
 
+            # إدارة المخاطر
             volatility = atr(m5)
+
             if volatility is None or volatility <= 0:
+                stats["risk_fail"] += 1
                 continue
 
-            swing_low = min(x["low"] for x in m5[-12:])
+            swing_low = min(
+                x["low"] for x in m5[-12:]
+            )
             stop = swing_low - (0.2 * volatility)
-
             risk_pct = (entry - stop) / entry
 
             if not 0.003 <= risk_pct <= 0.025:
+                stats["risk_fail"] += 1
                 continue
 
             cost = FEE_RATE + SLIPPAGE_RATE
-            net_risk = entry * (1 + cost) - stop * (1 - cost)
+            net_risk = (
+                entry * (1 + cost)
+                - stop * (1 - cost)
+            )
 
             target = (
                 2 * net_risk + entry * (1 + cost)
             ) / (1 - cost)
 
-            net_reward = target * (1 - cost) - entry * (1 + cost)
-            net_rr = net_reward / net_risk if net_risk > 0 else 0
+            net_reward = (
+                target * (1 - cost)
+                - entry * (1 + cost)
+            )
+
+            net_rr = (
+                net_reward / net_risk
+                if net_risk > 0 else 0
+            )
 
             if net_rr < 2:
+                stats["risk_fail"] += 1
                 continue
 
-            # فحص دفتر الأوامر للفرص المرشحة فقط
-            book = api("/api/v3/depth", {
-                "symbol": symbol,
-                "limit": 500
-            })
+            # فحص دفتر الأوامر
+            try:
+                book = api("/api/v3/depth", {
+                    "symbol": symbol,
+                    "limit": 500
+                })
 
-            midpoint = (item["bid"] + item["ask"]) / 2
-            lower = midpoint * 0.999
-            upper = midpoint * 1.001
+                midpoint = (
+                    item["bid"] + item["ask"]
+                ) / 2
 
-            bids = [
-                (float(p), float(q)) for p, q in book["bids"]
-            ]
-            asks = [
-                (float(p), float(q)) for p, q in book["asks"]
-            ]
+                lower = midpoint * 0.999
+                upper = midpoint * 1.001
 
-            if not bids or not asks:
+                bids = [
+                    (float(p), float(q))
+                    for p, q in book["bids"]
+                ]
+
+                asks = [
+                    (float(p), float(q))
+                    for p, q in book["asks"]
+                ]
+
+                if not bids or not asks:
+                    stats["depth_fail"] += 1
+                    continue
+
+                bid_coverage = min(
+                    p for p, q in bids
+                ) <= lower
+
+                ask_coverage = max(
+                    p for p, q in asks
+                ) >= upper
+
+                if not (bid_coverage and ask_coverage):
+                    stats["depth_fail"] += 1
+                    continue
+
+                bid_liquidity = sum(
+                    p * q for p, q in bids
+                    if lower <= p <= midpoint
+                )
+
+                ask_liquidity = sum(
+                    p * q for p, q in asks
+                    if midpoint <= p <= upper
+                )
+
+                if bid_liquidity + ask_liquidity <= 0:
+                    stats["depth_fail"] += 1
+                    continue
+
+            except Exception as error:
+                print(
+                    f"{symbol}: order book error - {error}"
+                )
+                stats["depth_fail"] += 1
                 continue
 
-            bid_coverage = min(p for p, q in bids) <= lower
-            ask_coverage = max(p for p, q in asks) >= upper
-
-            if not (bid_coverage and ask_coverage):
-                continue
-
-            bid_liquidity = sum(
-                p * q for p, q in bids if lower <= p <= midpoint
+            signal_id = (
+                f"{symbol}:{c['candle_time']}"
             )
-            ask_liquidity = sum(
-                p * q for p, q in asks if midpoint <= p <= upper
-            )
-
-            if bid_liquidity + ask_liquidity <= 0:
-                continue
-
-            signal_id = f"{symbol}:{c['candle_time']}"
 
             opportunities.append({
                 "id": signal_id,
@@ -383,21 +474,31 @@ def main():
                 "candle_time": c["candle_time"]
             })
 
+            stats["qualified"] += 1
             time.sleep(0.15)
 
         except Exception as error:
             print(f"{symbol}: skipped - {error}")
+            stats["api_error"] += 1
             continue
 
-    opportunities.sort(key=lambda x: x["volume"], reverse=True)
+    opportunities.sort(
+        key=lambda x: x["volume"],
+        reverse=True
+    )
     opportunities = opportunities[:5]
 
     state = load_state()
-    new_signals = [x for x in opportunities if x["id"] not in state]
+
+    new_signals = [
+        x for x in opportunities
+        if x["id"] not in state
+    ]
 
     for signal in new_signals:
         candle_time = datetime.fromtimestamp(
-            signal["candle_time"] / 1000, timezone.utc
+            signal["candle_time"] / 1000,
+            timezone.utc
         ).strftime("%Y-%m-%d %H:%M UTC")
 
         message = (
@@ -411,9 +512,10 @@ def main():
             f"سيولة الشراء: {signal['bid_liquidity']:,.0f} USDT\n"
             f"سيولة البيع: {signal['ask_liquidity']:,.0f} USDT\n"
             f"شمعة التأكيد: {candle_time}\n\n"
-            "ملاحظة: الرسوم والانزلاق افتراضات تقديرية، "
-            "والأسعار والسيولة قد تتغير. هذه إشارة فحص وليست ضمانًا "
-            "للتنفيذ أو الربح. لا يوجد تنفيذ تداول آلي."
+            "الرسوم والانزلاق افتراضات تقديرية. "
+            "الأسعار والسيولة قابلة للتغيير. "
+            "هذه إشارة فحص وليست ضمانًا للتنفيذ أو الربح. "
+            "لا يوجد تنفيذ تداول آلي."
         )
 
         send_telegram(message)
@@ -421,20 +523,34 @@ def main():
 
     save_state(state)
 
-    print(
-        f"Scan complete. Candidates: {len(opportunities)}, "
-        f"new alerts: {len(new_signals)}"
-    )
+    # تقرير التشخيص
+    print("----- SCAN DIAGNOSTICS -----")
 
-    # عند التشغيل اليدوي نرسل ملخص اختبار
+    for key, value in stats.items():
+        print(f"{key}: {value}")
+
+    print(f"New alerts: {len(new_signals)}")
+
+    # إرسال التشخيص عند التشغيل اليدوي فقط
     if os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch":
-        send_telegram(
-            "اكتمل اختبار ماسح Spot.\n"
-            f"الأزواج المفحوصة: {len(candidates)}\n"
-            f"الفرص المطابقة للشروط: {len(opportunities)}\n"
+        diagnostic = (
+            "تقرير تشخيص ماسح Spot\n\n"
+            f"الأزواج المؤهلة للفحص الأولي: {stats['candidates']}\n"
+            f"الأزواج التي بدأ فحصها: {stats['scanned']}\n"
+            f"بيانات شموع غير كافية: {stats['short_data']}\n"
+            f"فشل حساب المؤشرات: {stats['indicator_error']}\n"
+            f"لم يجتز اتجاه 1H: {stats['trend_fail']}\n"
+            f"لم يجتز سيناريو 15M: {stats['setup_fail']}\n"
+            f"لم يجتز تأكيد 5M: {stats['confirmation_fail']}\n"
+            f"فشل شروط المخاطرة: {stats['risk_fail']}\n"
+            f"فشل فحص دفتر الأوامر: {stats['depth_fail']}\n"
+            f"أخطاء API أخرى: {stats['api_error']}\n"
+            f"الفرص المطابقة: {stats['qualified']}\n"
             f"الإشارات الجديدة: {len(new_signals)}\n\n"
-            "النظام يفحص Spot فقط، ولا ينفذ صفقات."
+            "النظام يفحص Spot فقط ولا ينفذ صفقات."
         )
+
+        send_telegram(diagnostic)
 
 
 if __name__ == "__main__":
