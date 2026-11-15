@@ -51,7 +51,10 @@ def get_klines(interval, limit=500, start_time=None):
 
 def closed_candles(candles):
     now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
-    return [c for c in candles if c["close_time"] < now_ms]
+    return [
+        c for c in candles
+        if c["close_time"] < now_ms
+    ]
 
 
 def ema_series(values, period):
@@ -65,7 +68,10 @@ def ema_series(values, period):
     factor = 2 / (period + 1)
 
     for value in values[period:]:
-        current = value * factor + current * (1 - factor)
+        current = (
+            value * factor
+            + current * (1 - factor)
+        )
         result.append(current)
 
     return result
@@ -130,7 +136,9 @@ def calculate_daily_vwap():
     now = datetime.now(timezone.utc)
 
     midnight = datetime(
-        now.year, now.month, now.day,
+        now.year,
+        now.month,
+        now.day,
         tzinfo=timezone.utc
     )
 
@@ -140,14 +148,19 @@ def calculate_daily_vwap():
         get_klines("5m", 500, start_ms)
     )
 
-    total_volume = sum(c["volume"] for c in candles)
+    total_volume = sum(
+        c["volume"] for c in candles
+    )
 
     if total_volume <= 0:
-        raise RuntimeError("Daily VWAP volume unavailable")
+        raise RuntimeError(
+            "Daily VWAP volume unavailable"
+        )
 
     weighted_price = sum(
-        ((c["high"] + c["low"] + c["close"]) / 3)
-        * c["volume"]
+        (
+            (c["high"] + c["low"] + c["close"]) / 3
+        ) * c["volume"]
         for c in candles
     )
 
@@ -159,12 +172,18 @@ def analyze(interval, daily_vwap):
         get_klines(interval, 500)
     )
 
-    closes = [c["close"] for c in candles]
+    closes = [
+        c["close"] for c in candles
+    ]
 
     if len(closes) < 220:
         raise RuntimeError(
             f"Not enough closed candles: {interval}"
         )
+
+    macd_line, signal_line, histogram = (
+        calculate_macd(closes)
+    )
 
     return {
         "price": closes[-1],
@@ -172,9 +191,9 @@ def analyze(interval, daily_vwap):
         "ema50": ema_series(closes, 50)[-1],
         "ema200": ema_series(closes, 200)[-1],
         "rsi": calculate_rsi(closes, 14),
-        "macd": calculate_macd(closes)[0],
-        "signal": calculate_macd(closes)[1],
-        "histogram": calculate_macd(closes)[2],
+        "macd": macd_line,
+        "signal": signal_line,
+        "histogram": histogram,
         "vwap": daily_vwap,
         "candle_time": candles[-1]["close_time"]
     }
@@ -183,7 +202,10 @@ def analyze(interval, daily_vwap):
 def analyze_order_book():
     book = binance_get(
         "/api/v3/depth",
-        {"symbol": "BTCUSDT", "limit": 100}
+        {
+            "symbol": "BTCUSDT",
+            "limit": 100
+        }
     )
 
     bids = [
@@ -197,14 +219,18 @@ def analyze_order_book():
     ]
 
     if not bids or not asks:
-        raise RuntimeError("Order book unavailable")
+        raise RuntimeError(
+            "Order book unavailable"
+        )
 
     best_bid = bids[0][0]
     best_ask = asks[0][0]
     midpoint = (best_bid + best_ask) / 2
 
     if best_ask <= best_bid:
-        raise RuntimeError("Invalid order book prices")
+        raise RuntimeError(
+            "Invalid order book prices"
+        )
 
     spread = best_ask - best_bid
     spread_pct = spread / midpoint * 100
@@ -212,16 +238,40 @@ def analyze_order_book():
     lower = midpoint * 0.999
     upper = midpoint * 1.001
 
-    bid_liquidity = sum(
-        price * qty
+    bid_levels = [
+        (price, qty)
         for price, qty in bids
         if price >= lower
+    ]
+
+    ask_levels = [
+        (price, qty)
+        for price, qty in asks
+        if price <= upper
+    ]
+
+    bid_liquidity = sum(
+        price * qty
+        for price, qty in bid_levels
     )
 
     ask_liquidity = sum(
         price * qty
-        for price, qty in asks
-        if price <= upper
+        for price, qty in ask_levels
+    )
+
+    bid_coverage = (
+        min(price for price, qty in bids)
+        <= lower
+    )
+
+    ask_coverage = (
+        max(price for price, qty in asks)
+        >= upper
+    )
+
+    coverage_ok = (
+        bid_coverage and ask_coverage
     )
 
     imbalance = (
@@ -238,29 +288,49 @@ def analyze_order_book():
         "bid_liquidity": bid_liquidity,
         "ask_liquidity": ask_liquidity,
         "imbalance": imbalance,
-        "bid_levels": len(bids),
-        "ask_levels": len(asks)
+        "bid_levels": len(bid_levels),
+        "ask_levels": len(ask_levels),
+        "bid_min": min(price for price, qty in bids),
+        "ask_max": max(price for price, qty in asks),
+        "lower": lower,
+        "upper": upper,
+        "coverage_ok": coverage_ok
     }
 
 
 def send_telegram(message):
     if not TOKEN or not CHAT_ID:
-        raise RuntimeError("Telegram secrets are missing")
+        raise RuntimeError(
+            "Telegram secrets are missing"
+        )
 
-    url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
+    url = (
+        f"https://api.telegram.org/bot"
+        f"{TOKEN}/sendMessage"
+    )
 
     data = urllib.parse.urlencode({
         "chat_id": CHAT_ID,
         "text": message
     }).encode()
 
-    request = urllib.request.Request(url, data=data)
+    request = urllib.request.Request(
+        url,
+        data=data
+    )
 
-    with urllib.request.urlopen(request, timeout=30) as response:
-        result = json.loads(response.read().decode())
+    with urllib.request.urlopen(
+        request,
+        timeout=30
+    ) as response:
+        result = json.loads(
+            response.read().decode()
+        )
 
     if not result.get("ok"):
-        raise RuntimeError("Telegram delivery failed")
+        raise RuntimeError(
+            "Telegram delivery failed"
+        )
 
 
 def main():
@@ -276,11 +346,17 @@ def main():
         "BTC/USDT - التقرير الفني وفحص السيولة",
         "المصدر: Binance Spot",
         "الشموع: مغلقة فقط",
-        "VWAP: يوم UTC الحالي"
+        "VWAP: يوم UTC الحالي",
+        "طريقة VWAP: Typical Price من شموع 5m مغلقة"
     ]
 
     for label, interval in frames:
         data = analyze(interval, daily_vwap)
+
+        candle_time = datetime.fromtimestamp(
+            data["candle_time"] / 1000,
+            timezone.utc
+        ).strftime("%Y-%m-%d %H:%M:%S")
 
         report.append(
             f"\n--- {label} ---\n"
@@ -292,7 +368,8 @@ def main():
             f"MACD: {data['macd']:.4f}\n"
             f"Signal: {data['signal']:.4f}\n"
             f"Histogram: {data['histogram']:.4f}\n"
-            f"Daily VWAP: {data['vwap']:,.2f}"
+            f"Daily VWAP: {data['vwap']:,.2f}\n"
+            f"Candle Close Time (UTC): {candle_time}"
         )
 
     book = analyze_order_book()
@@ -309,28 +386,46 @@ def main():
         else "غير متاح"
     )
 
+    coverage_text = (
+        "مكتمل"
+        if book["coverage_ok"]
+        else "غير مكتمل - لا تعتمد مقارنة السيولة"
+    )
+
     report.append(
         "\n--- فحص دفتر الأوامر ---\n"
+        f"وقت أخذ اللقطة (UTC): "
+        f"{datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')}\n"
         f"أفضل Bid: {book['bid']:,.2f}\n"
         f"أفضل Ask: {book['ask']:,.2f}\n"
         f"Spread: {book['spread']:.2f} USDT\n"
         f"Spread %: {book['spread_pct']:.5f}%\n"
         f"حالة السبريد: {spread_status}\n"
+        "نطاق حساب السيولة المطلوب: "
+        f"{book['lower']:,.2f} إلى {book['upper']:,.2f}\n"
+        f"أقل سعر شراء معروض: {book['bid_min']:,.2f}\n"
+        f"أعلى سعر بيع معروض: {book['ask_max']:,.2f}\n"
+        f"تغطية النطاق: {coverage_text}\n"
         "السيولة ضمن نطاق 0.10% من منتصف السعر:\n"
         f"شراء: {book['bid_liquidity']:,.2f} USDT\n"
         f"بيع: {book['ask_liquidity']:,.2f} USDT\n"
         f"نسبة سيولة الشراء/البيع: {imbalance_text}\n"
-        f"مستويات الشراء المعروضة: {book['bid_levels']}\n"
-        f"مستويات البيع المعروضة: {book['ask_levels']}"
+        f"مستويات الشراء داخل النطاق: {book['bid_levels']}\n"
+        f"مستويات البيع داخل النطاق: {book['ask_levels']}"
     )
 
     report.append(
-        "\nالبيانات للفحص والتحليل فقط، "
+        "\nتنبيه: دفتر الأوامر لقطة لحظية قابلة للتغيير "
+        "أو إلغاء الأوامر.\n"
+        "البيانات للفحص والتحليل فقط، "
         "ولا تمثل توصية أو تنفيذ تداول."
     )
 
     send_telegram("\n".join(report))
-    print("Combined market analysis completed")
+
+    print(
+        "Combined market analysis completed"
+    )
 
 
 if __name__ == "__main__":
