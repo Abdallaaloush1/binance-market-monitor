@@ -51,6 +51,7 @@ def get_klines(interval, limit=500, start_time=None):
 
 def closed_candles(candles):
     now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+
     return [
         c for c in candles
         if c["close_time"] < now_ms
@@ -153,9 +154,7 @@ def calculate_daily_vwap():
     )
 
     if total_volume <= 0:
-        raise RuntimeError(
-            "Daily VWAP volume unavailable"
-        )
+        raise RuntimeError("Daily VWAP volume unavailable")
 
     weighted_price = sum(
         (
@@ -185,6 +184,11 @@ def analyze(interval, daily_vwap):
         calculate_macd(closes)
     )
 
+    candle_time = datetime.fromtimestamp(
+        candles[-1]["close_time"] / 1000,
+        timezone.utc
+    ).strftime("%Y-%m-%d %H:%M:%S")
+
     return {
         "price": closes[-1],
         "ema20": ema_series(closes, 20)[-1],
@@ -195,7 +199,7 @@ def analyze(interval, daily_vwap):
         "signal": signal_line,
         "histogram": histogram,
         "vwap": daily_vwap,
-        "candle_time": candles[-1]["close_time"]
+        "candle_time": candle_time
     }
 
 
@@ -204,7 +208,7 @@ def analyze_order_book():
         "/api/v3/depth",
         {
             "symbol": "BTCUSDT",
-            "limit": 100
+            "limit": 500
         }
     )
 
@@ -219,18 +223,15 @@ def analyze_order_book():
     ]
 
     if not bids or not asks:
-        raise RuntimeError(
-            "Order book unavailable"
-        )
+        raise RuntimeError("Order book unavailable")
 
     best_bid = bids[0][0]
     best_ask = asks[0][0]
-    midpoint = (best_bid + best_ask) / 2
 
     if best_ask <= best_bid:
-        raise RuntimeError(
-            "Invalid order book prices"
-        )
+        raise RuntimeError("Invalid order book prices")
+
+    midpoint = (best_bid + best_ask) / 2
 
     spread = best_ask - best_bid
     spread_pct = spread / midpoint * 100
@@ -260,24 +261,18 @@ def analyze_order_book():
         for price, qty in ask_levels
     )
 
-    bid_coverage = (
-        min(price for price, qty in bids)
-        <= lower
-    )
+    bid_min = min(price for price, qty in bids)
+    ask_max = max(price for price, qty in asks)
 
-    ask_coverage = (
-        max(price for price, qty in asks)
-        >= upper
-    )
+    bid_coverage = bid_min <= lower
+    ask_coverage = ask_max >= upper
 
-    coverage_ok = (
-        bid_coverage and ask_coverage
-    )
+    coverage_ok = bid_coverage and ask_coverage
 
-    imbalance = (
-        bid_liquidity / ask_liquidity
-        if ask_liquidity > 0 else None
-    )
+    if coverage_ok and ask_liquidity > 0:
+        imbalance = bid_liquidity / ask_liquidity
+    else:
+        imbalance = None
 
     return {
         "bid": best_bid,
@@ -290,19 +285,19 @@ def analyze_order_book():
         "imbalance": imbalance,
         "bid_levels": len(bid_levels),
         "ask_levels": len(ask_levels),
-        "bid_min": min(price for price, qty in bids),
-        "ask_max": max(price for price, qty in asks),
+        "bid_min": bid_min,
+        "ask_max": ask_max,
         "lower": lower,
         "upper": upper,
-        "coverage_ok": coverage_ok
+        "coverage_ok": coverage_ok,
+        "bid_coverage": bid_coverage,
+        "ask_coverage": ask_coverage
     }
 
 
 def send_telegram(message):
     if not TOKEN or not CHAT_ID:
-        raise RuntimeError(
-            "Telegram secrets are missing"
-        )
+        raise RuntimeError("Telegram secrets are missing")
 
     url = (
         f"https://api.telegram.org/bot"
@@ -314,23 +309,13 @@ def send_telegram(message):
         "text": message
     }).encode()
 
-    request = urllib.request.Request(
-        url,
-        data=data
-    )
+    request = urllib.request.Request(url, data=data)
 
-    with urllib.request.urlopen(
-        request,
-        timeout=30
-    ) as response:
-        result = json.loads(
-            response.read().decode()
-        )
+    with urllib.request.urlopen(request, timeout=30) as response:
+        result = json.loads(response.read().decode())
 
     if not result.get("ok"):
-        raise RuntimeError(
-            "Telegram delivery failed"
-        )
+        raise RuntimeError("Telegram delivery failed")
 
 
 def main():
@@ -353,11 +338,6 @@ def main():
     for label, interval in frames:
         data = analyze(interval, daily_vwap)
 
-        candle_time = datetime.fromtimestamp(
-            data["candle_time"] / 1000,
-            timezone.utc
-        ).strftime("%Y-%m-%d %H:%M:%S")
-
         report.append(
             f"\n--- {label} ---\n"
             f"الإغلاق: {data['price']:,.2f}\n"
@@ -369,7 +349,7 @@ def main():
             f"Signal: {data['signal']:.4f}\n"
             f"Histogram: {data['histogram']:.4f}\n"
             f"Daily VWAP: {data['vwap']:,.2f}\n"
-            f"Candle Close Time (UTC): {candle_time}"
+            f"Candle Close Time (UTC): {data['candle_time']}"
         )
 
     book = analyze_order_book()
@@ -380,33 +360,35 @@ def main():
         else "مرتفع - يحتاج مراجعة"
     )
 
-    imbalance_text = (
-        f"{book['imbalance']:.3f}"
-        if book["imbalance"] is not None
-        else "غير متاح"
-    )
+    if book["imbalance"] is not None:
+        imbalance_text = f"{book['imbalance']:.3f}"
+    else:
+        imbalance_text = "غير متاح - تغطية النطاق غير مكتملة"
 
     coverage_text = (
-        "مكتمل"
+        "مكتملة"
         if book["coverage_ok"]
-        else "غير مكتمل - لا تعتمد مقارنة السيولة"
+        else "غير مكتملة - لا تعتمد مقارنة السيولة"
     )
 
     report.append(
         "\n--- فحص دفتر الأوامر ---\n"
         f"وقت أخذ اللقطة (UTC): "
         f"{datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')}\n"
+        "عدد مستويات دفتر الأوامر المطلوبة: 500\n"
         f"أفضل Bid: {book['bid']:,.2f}\n"
         f"أفضل Ask: {book['ask']:,.2f}\n"
         f"Spread: {book['spread']:.2f} USDT\n"
         f"Spread %: {book['spread_pct']:.5f}%\n"
         f"حالة السبريد: {spread_status}\n"
-        "نطاق حساب السيولة المطلوب: "
+        "نطاق حساب السيولة المطلوب:\n"
         f"{book['lower']:,.2f} إلى {book['upper']:,.2f}\n"
         f"أقل سعر شراء معروض: {book['bid_min']:,.2f}\n"
         f"أعلى سعر بيع معروض: {book['ask_max']:,.2f}\n"
-        f"تغطية النطاق: {coverage_text}\n"
-        "السيولة ضمن نطاق 0.10% من منتصف السعر:\n"
+        f"تغطية الشراء: {'مكتملة' if book['bid_coverage'] else 'ناقصة'}\n"
+        f"تغطية البيع: {'مكتملة' if book['ask_coverage'] else 'ناقصة'}\n"
+        f"التغطية الإجمالية: {coverage_text}\n"
+        "السيولة المحسوبة داخل النطاق:\n"
         f"شراء: {book['bid_liquidity']:,.2f} USDT\n"
         f"بيع: {book['ask_liquidity']:,.2f} USDT\n"
         f"نسبة سيولة الشراء/البيع: {imbalance_text}\n"
@@ -417,15 +399,14 @@ def main():
     report.append(
         "\nتنبيه: دفتر الأوامر لقطة لحظية قابلة للتغيير "
         "أو إلغاء الأوامر.\n"
+        "السبريد 0.05% حد تجريبي وليس معيار قبول نهائيًا.\n"
         "البيانات للفحص والتحليل فقط، "
         "ولا تمثل توصية أو تنفيذ تداول."
     )
 
     send_telegram("\n".join(report))
 
-    print(
-        "Combined market analysis completed"
-    )
+    print("Combined market analysis completed")
 
 
 if __name__ == "__main__":
