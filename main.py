@@ -17,6 +17,18 @@ FEE_RATE = 0.001
 SLIPPAGE_RATE = 0.0005
 STATE_FILE = "signal_state.json"
 
+# حدود المخاطرة
+MIN_RISK_PCT = 0.003
+MAX_TREND_RISK_PCT = 0.025
+MAX_REBOUND_RISK_PCT = 0.015
+
+# العملات المستقرة المستبعدة من الفحص
+STABLECOINS = {
+    "USDC", "FDUSD", "TUSD", "USDP", "USDE",
+    "DAI", "USDS", "BUSD", "EUR", "USTC",
+    "USD1", "RLUSD"
+}
+
 
 def api(path, params=None):
     query = urllib.parse.urlencode(params or {})
@@ -120,6 +132,7 @@ def get_candles(symbol, interval, limit=250):
     })
 
     now_ms = int(time.time() * 1000)
+
     closed = [
         row for row in data
         if int(row[6]) < now_ms
@@ -164,6 +177,7 @@ def daily_vwap(candles):
             typical = (
                 c["high"] + c["low"] + c["close"]
             ) / 3
+
             numerator += typical * c["volume"]
             denominator += c["volume"]
 
@@ -223,19 +237,14 @@ def main():
         "risk_fail": 0,
         "depth_fail": 0,
         "api_error": 0,
-        "qualified": 0
+        "qualified_trend": 0,
+        "qualified_rebound": 0
     }
 
-    # تشخيص قيم وشروط فريم الساعة
     hourly_diagnostics = []
 
     tickers = api("/api/v3/ticker/24hr")
     exchange = api("/api/v3/exchangeInfo")
-
-    stablecoins = {
-        "USDC", "FDUSD", "TUSD", "USDP", "USDE",
-        "DAI", "USDS", "BUSD", "EUR", "USTC"
-    }
 
     tradable = {
         item["symbol"]
@@ -243,7 +252,7 @@ def main():
         if item.get("status") == "TRADING"
         and item.get("quoteAsset") == "USDT"
         and item.get("isSpotTradingAllowed", True)
-        and item.get("baseAsset") not in stablecoins
+        and item.get("baseAsset") not in STABLECOINS
         and not any(
             tag in item.get("baseAsset", "")
             for tag in ("UP", "DOWN", "BULL", "BEAR")
@@ -280,6 +289,7 @@ def main():
         key=lambda x: x["volume"],
         reverse=True
     )
+
     candidates = candidates[:MAX_SYMBOLS]
     stats["candidates"] = len(candidates)
 
@@ -294,7 +304,8 @@ def main():
         try:
             h1 = get_candles(symbol, "1h")
             m15 = get_candles(symbol, "15m")
-            m5 = get_candles(symbol, "5m")
+            # 300 شمعة تكفي لتغطية يوم UTC كامل على فريم 5 دقائق
+            m5 = get_candles(symbol, "5m", limit=300)
 
             if min(len(h1), len(m15), len(m5)) < 205:
                 stats["short_data"] += 1
@@ -313,36 +324,61 @@ def main():
                 stats["indicator_error"] += 1
                 continue
 
-            # تسجيل تفاصيل اتجاه 1H قبل اتخاذ قرار الاستبعاد
-            check_close_ema20 = a["close"] > a["ema20"]
-            check_ema20_ema50 = a["ema20"] > a["ema50"]
-            check_close_ema200 = a["close"] > a["ema200"]
-            check_rsi = a["rsi"] > 45
+            # حساب ميل EMA20 على الساعة
+            previous_closes = [
+                candle["close"] for candle in h1[:-1]
+            ]
+            previous_ema20 = ema(previous_closes, 20)
 
-            hourly_diagnostics.append(
-                f"{symbol} | Close {a['close']:.8g} | "
-                f"E20 {a['ema20']:.8g} | "
-                f"E50 {a['ema50']:.8g} | "
-                f"E200 {a['ema200']:.8g} | "
-                f"RSI {a['rsi']:.1f}\n"
-                f"  Close>E20: {'YES' if check_close_ema20 else 'NO'} | "
-                f"E20>E50: {'YES' if check_ema20_ema50 else 'NO'} | "
-                f"Close>E200: {'YES' if check_close_ema200 else 'NO'} | "
-                f"RSI>45: {'YES' if check_rsi else 'NO'}"
-            )
+            if previous_ema20 is None:
+                stats["indicator_error"] += 1
+                continue
 
-            # اتجاه 1H - الشروط الأصلية دون تغيير
+            ema20_rising = a["ema20"] > previous_ema20
+
+            # شروط الاتجاه الصاعد الأصلي
             trend_ok = (
                 a["close"] > a["ema20"] > a["ema50"]
                 and a["close"] > a["ema200"]
                 and a["rsi"] > 45
             )
 
-            if not trend_ok:
+            # شروط التعافي المبكر:
+            # السعر فوق EMA20 وEMA50، وEMA20 يميل للصعود،
+            # وRSI لا يقل عن 50.
+            rebound_ok = (
+                not trend_ok
+                and a["close"] > a["ema20"]
+                and a["close"] > a["ema50"]
+                and ema20_rising
+                and a["rsi"] >= 50
+            )
+
+            if trend_ok:
+                market_type = "TREND"
+                stats["qualified_trend"] += 1
+
+            elif rebound_ok:
+                market_type = "REBOUND"
+                stats["qualified_rebound"] += 1
+
+            else:
                 stats["trend_fail"] += 1
+
+            hourly_diagnostics.append(
+                f"{symbol} | {market_type if trend_ok or rebound_ok else 'NO SETUP'}\n"
+                f"Close {a['close']:.8g} | "
+                f"E20 {a['ema20']:.8g} | "
+                f"E50 {a['ema50']:.8g} | "
+                f"E200 {a['ema200']:.8g} | "
+                f"RSI {a['rsi']:.1f} | "
+                f"E20 Rising: {'YES' if ema20_rising else 'NO'}"
+            )
+
+            if not trend_ok and not rebound_ok:
                 continue
 
-            # سيناريو 15M
+            # سيناريو 15M - دون تخفيف
             setup_ok = (
                 b["close"] > b["ema20"] > b["ema50"]
                 and b["hist"] > 0
@@ -353,12 +389,13 @@ def main():
                 stats["setup_fail"] += 1
                 continue
 
-            # تأكيد 5M
+            # تأكيد 5M - دون تخفيف
             volume_avg = sum(
                 x["volume"] for x in m5[-21:-1]
             ) / 20
 
             volume_ok = m5[-1]["volume"] > volume_avg
+
             entry = item["ask"]
             vwap = daily_vwap(m5)
 
@@ -385,14 +422,23 @@ def main():
             swing_low = min(
                 x["low"] for x in m5[-12:]
             )
+
             stop = swing_low - (0.2 * volatility)
             risk_pct = (entry - stop) / entry
 
-            if not 0.003 <= risk_pct <= 0.025:
+            max_risk = (
+                MAX_TREND_RISK_PCT
+                if market_type == "TREND"
+                else MAX_REBOUND_RISK_PCT
+            )
+
+            if not MIN_RISK_PCT <= risk_pct <= max_risk:
                 stats["risk_fail"] += 1
                 continue
 
+            # حساب صافي العائد إلى المخاطرة بعد التكاليف
             cost = FEE_RATE + SLIPPAGE_RATE
+
             net_risk = (
                 entry * (1 + cost)
                 - stop * (1 - cost)
@@ -471,23 +517,23 @@ def main():
                     continue
 
             except Exception as error:
-                print(
-                    f"{symbol}: order book error - {error}"
-                )
+                print(f"{symbol}: order book error - {error}")
                 stats["depth_fail"] += 1
                 continue
 
             signal_id = (
-                f"{symbol}:{c['candle_time']}"
+                f"{symbol}:{market_type}:{c['candle_time']}"
             )
 
             opportunities.append({
                 "id": signal_id,
                 "symbol": symbol,
+                "market_type": market_type,
                 "entry": entry,
                 "stop": stop,
                 "target": target,
                 "rr": net_rr,
+                "risk_pct": risk_pct,
                 "volume": item["volume"],
                 "spread": item["spread"],
                 "bid_liquidity": bid_liquidity,
@@ -495,7 +541,6 @@ def main():
                 "candle_time": c["candle_time"]
             })
 
-            stats["qualified"] += 1
             time.sleep(0.15)
 
         except Exception as error:
@@ -507,6 +552,7 @@ def main():
         key=lambda x: x["volume"],
         reverse=True
     )
+
     opportunities = opportunities[:5]
 
     state = load_state()
@@ -522,17 +568,31 @@ def main():
             timezone.utc
         ).strftime("%Y-%m-%d %H:%M UTC")
 
+        if signal["market_type"] == "TREND":
+            classification = "اتجاه صاعد"
+            warning = "الاتجاه العام على الساعة صاعد وفق شروط النظام."
+
+        else:
+            classification = "تعافٍ مبكر"
+            warning = (
+                "تنبيه: هذه فرصة تعافٍ مبكر وليست اتجاهًا صاعدًا "
+                "مكتملًا. المخاطرة أعلى."
+            )
+
         message = (
             "فرصة Spot مرشحة - Binance\n\n"
+            f"التصنيف: {classification}\n"
             f"الزوج: {signal['symbol']}\n"
             f"الدخول التقريبي: {signal['entry']:.8g}\n"
             f"وقف الخسارة: {signal['stop']:.8g}\n"
-            f"الهدف الأول: {signal['target']:.8g}\n"
+            f"الهدف: {signal['target']:.8g}\n"
             f"صافي R:R التقديري: {signal['rr']:.2f}\n"
+            f"نسبة المخاطرة السعرية: {signal['risk_pct'] * 100:.2f}%\n"
             f"السبريد: {signal['spread'] * 100:.4f}%\n"
             f"سيولة الشراء: {signal['bid_liquidity']:,.0f} USDT\n"
             f"سيولة البيع: {signal['ask_liquidity']:,.0f} USDT\n"
             f"شمعة التأكيد: {candle_time}\n\n"
+            f"{warning}\n\n"
             "الرسوم والانزلاق افتراضات تقديرية. "
             "الأسعار والسيولة قابلة للتغيير. "
             "هذه إشارة فحص وليست ضمانًا للتنفيذ أو الربح. "
@@ -544,7 +604,7 @@ def main():
 
     save_state(state)
 
-    # تقرير التشخيص في سجل التشغيل
+    # تقرير التشغيل
     print("----- SCAN DIAGNOSTICS -----")
 
     for key, value in stats.items():
@@ -552,8 +612,9 @@ def main():
 
     print(f"New alerts: {len(new_signals)}")
 
-    # إرسال التشخيص عند التشغيل اليدوي فقط
+    # التقرير التفصيلي عند التشغيل اليدوي فقط
     if os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch":
+
         hourly_text = "\n\n".join(hourly_diagnostics)
 
         if not hourly_text:
@@ -561,32 +622,37 @@ def main():
 
         diagnostic = (
             "تقرير تشخيص ماسح Spot\n\n"
-            f"الأزواج المؤهلة للفحص الأولي: {stats['candidates']}\n"
+            f"الأزواج المؤهلة: {stats['candidates']}\n"
             f"الأزواج التي بدأ فحصها: {stats['scanned']}\n"
             f"بيانات شموع غير كافية: {stats['short_data']}\n"
-            f"فشل حساب المؤشرات: {stats['indicator_error']}\n"
-            f"لم يجتز اتجاه 1H: {stats['trend_fail']}\n"
-            f"لم يجتز سيناريو 15M: {stats['setup_fail']}\n"
-            f"لم يجتز تأكيد 5M: {stats['confirmation_fail']}\n"
-            f"فشل شروط المخاطرة: {stats['risk_fail']}\n"
-            f"فشل فحص دفتر الأوامر: {stats['depth_fail']}\n"
-            f"أخطاء API أخرى: {stats['api_error']}\n"
-            f"الفرص المطابقة: {stats['qualified']}\n"
+            f"فشل المؤشرات: {stats['indicator_error']}\n"
+            f"لم يجتز تصنيف 1H: {stats['trend_fail']}\n"
+            f"فشل سيناريو 15M: {stats['setup_fail']}\n"
+            f"فشل تأكيد 5M: {stats['confirmation_fail']}\n"
+            f"فشل المخاطرة: {stats['risk_fail']}\n"
+            f"فشل دفتر الأوامر: {stats['depth_fail']}\n"
+            f"أخطاء API: {stats['api_error']}\n"
+            f"فرص الاتجاه الصاعد المؤهلة مبدئيًا: {stats['qualified_trend']}\n"
+            f"فرص التعافي المبكر المؤهلة مبدئيًا: {stats['qualified_rebound']}\n"
             f"الإشارات الجديدة: {len(new_signals)}\n\n"
             "----- تفاصيل فريم الساعة 1H -----\n"
-            "YES = اجتاز الشرط | NO = لم يجتزه\n\n"
             f"{hourly_text}\n\n"
-            "النظام يفحص Spot فقط ولا ينفذ صفقات."
+            "النظام يفحص Binance Spot فقط ولا ينفذ صفقات."
         )
 
-        # حد Telegram للرسالة الواحدة 4096 حرفًا
-        if len(diagnostic) <= 4000:
+        # إرسال التقرير على أجزاء إذا تجاوز حد Telegram
+        max_length = 3800
+
+        if len(diagnostic) <= max_length:
             send_telegram(diagnostic)
         else:
-            send_telegram(
-                diagnostic[:3900]
-                + "\n\nتم اختصار التقرير لتجاوز حد طول رسالة Telegram."
-            )
+            send_telegram(diagnostic[:max_length])
+
+            remaining = diagnostic[max_length:]
+
+            while remaining:
+                send_telegram(remaining[:max_length])
+                remaining = remaining[max_length:]
 
 
 if __name__ == "__main__":
