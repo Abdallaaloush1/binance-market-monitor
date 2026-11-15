@@ -1,67 +1,441 @@
-BTC/USDT - التقرير الفني وفحص السيولة
-المصدر: Binance Spot
-الشموع: مغلقة فقط
-VWAP: يوم UTC الحالي
-طريقة VWAP: Typical Price من شموع 5m مغلقة
 
---- 1H ---
-الإغلاق: 65,509.24
-EMA20: 65,178.96
-EMA50: 66,572.32
-EMA200: 71,274.20
-RSI14: 50.51
-MACD: -359.2374
-Signal: -644.4865
-Histogram: 285.2491
-Daily VWAP: 64,279.57
-Candle Close Time (UTC): 2026-11-15 12:59:59
+import os
+import json
+import time
+import urllib.request
+import urllib.parse
+from datetime import datetime, timezone
 
---- 15M ---
-الإغلاق: 65,550.01
-EMA20: 65,308.03
-EMA50: 65,068.00
-EMA200: 66,573.16
-RSI14: 58.51
-MACD: 206.4719
-Signal: 225.7634
-Histogram: -19.2915
-Daily VWAP: 64,279.57
-Candle Close Time (UTC): 2026-11-15 13:14:59
+BASE_URL = "https://data-api.binance.vision"
+TELEGRAM_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
 
---- 5M ---
-الإغلاق: 65,624.00
-EMA20: 65,492.67
-EMA50: 65,362.09
-EMA200: 65,106.72
-RSI14: 60.62
-MACD: 42.8136
-Signal: 32.5145
-Histogram: 10.2991
-Daily VWAP: 64,279.57
-Candle Close Time (UTC): 2026-11-15 13:19:59
+MIN_QUOTE_VOLUME = 5_000_000
+MAX_SYMBOLS = 15
+MAX_SPREAD = 0.001
+FEE_RATE = 0.001
+SLIPPAGE_RATE = 0.0005
+STATE_FILE = "signal_state.json"
 
---- فحص دفتر الأوامر ---
-وقت أخذ اللقطة (UTC): 2026-11-15 13:21:30
-عدد مستويات دفتر الأوامر المطلوبة: 500
-أفضل Bid: 65,762.00
-أفضل Ask: 65,762.01
-Spread: 0.01 USDT
-Spread %: 0.00002%
-حالة السبريد: ضمن الحد التجريبي
-نطاق حساب السيولة المطلوب:
-65,696.24 إلى 65,827.77
-أقل سعر شراء معروض: 65,618.00
-أعلى سعر بيع معروض: 65,865.77
-تغطية الشراء: مكتملة
-تغطية البيع: مكتملة
-التغطية الإجمالية: مكتملة
-السيولة المحسوبة داخل النطاق:
-شراء: 3,823,317.25 USDT
-بيع: 3,664,260.06 USDT
-نسبة سيولة الشراء/البيع: 1.043
-مستويات الشراء داخل النطاق: 286
-مستويات البيع داخل النطاق: 349
 
-تنبيه: دفتر الأوامر لقطة لحظية قابلة للتغيير أو إلغاء الأوامر.
-السبريد 0.05% حد تجريبي وليس معيار قبول نهائيًا.
-البيانات للفحص والتحليل فقط، ولا تمثل توصية أو تنفيذ تداول.
+def api(path, params=None):
+    query = urllib.parse.urlencode(params or {})
+    url = BASE_URL + path + ("?" + query if query else "")
+    req = urllib.request.Request(
+        url, headers={"User-Agent": "MarketMonitor/1.0"}
+    )
+    with urllib.request.urlopen(req, timeout=20) as response:
+        return json.loads(response.read().decode())
+
+
+def send_telegram(message):
+    if not TELEGRAM_TOKEN or not TELEGRAM_CHAT_ID:
+        raise RuntimeError("Telegram secrets are missing")
+
+    url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
+    data = urllib.parse.urlencode({
+        "chat_id": TELEGRAM_CHAT_ID,
+        "text": message
+    }).encode()
+
+    req = urllib.request.Request(url, data=data)
+    with urllib.request.urlopen(req, timeout=20) as response:
+        result = json.loads(response.read().decode())
+
+    if not result.get("ok"):
+        raise RuntimeError("Telegram message failed")
+
+
+def ema(values, period):
+    if len(values) < period:
+        return None
+
+    current = sum(values[:period]) / period
+    multiplier = 2 / (period + 1)
+
+    for value in values[period:]:
+        current = (value - current) * multiplier + current
+
+    return current
+
+
+def rsi(values, period=14):
+    if len(values) < period + 1:
+        return None
+
+    changes = [values[i] - values[i - 1]
+               for i in range(1, len(values))]
+
+    gains = [max(x, 0) for x in changes]
+    losses = [max(-x, 0) for x in changes]
+
+    avg_gain = sum(gains[:period]) / period
+    avg_loss = sum(losses[:period]) / period
+
+    for i in range(period, len(changes)):
+        avg_gain = (avg_gain * (period - 1) + gains[i]) / period
+        avg_loss = (avg_loss * (period - 1) + losses[i]) / period
+
+    if avg_loss == 0:
+        return 100.0
+
+    return 100 - (100 / (1 + avg_gain / avg_loss))
+
+
+def macd(values):
+    if len(values) < 35:
+        return None
+
+    fast = []
+    slow = []
+
+    for i in range(len(values)):
+        fast.append(ema(values[:i + 1], 12))
+        slow.append(ema(values[:i + 1], 26))
+
+    line = [
+        fast[i] - slow[i]
+        for i in range(len(values))
+        if fast[i] is not None and slow[i] is not None
+    ]
+
+    if len(line) < 9:
+        return None
+
+    signal = ema(line, 9)
+    return line[-1] - signal
+
+
+def get_candles(symbol, interval, limit=250):
+    data = api("/api/v3/klines", {
+        "symbol": symbol,
+        "interval": interval,
+        "limit": limit
+    })
+
+    now_ms = int(time.time() * 1000)
+    closed = [row for row in data if int(row[6]) < now_ms]
+
+    return [{
+        "open_time": int(row[0]),
+        "close_time": int(row[6]),
+        "open": float(row[1]),
+        "high": float(row[2]),
+        "low": float(row[3]),
+        "close": float(row[4]),
+        "volume": float(row[5]),
+    } for row in closed]
+
+
+def indicators(candles):
+    closes = [c["close"] for c in candles]
+
+    return {
+        "close": closes[-1],
+        "ema20": ema(closes, 20),
+        "ema50": ema(closes, 50),
+        "ema200": ema(closes, 200),
+        "rsi": rsi(closes),
+        "hist": macd(closes),
+        "candle_time": candles[-1]["close_time"]
+    }
+
+
+def daily_vwap(candles):
+    today = datetime.now(timezone.utc).date()
+    numerator = 0.0
+    denominator = 0.0
+
+    for c in candles:
+        candle_date = datetime.fromtimestamp(
+            c["open_time"] / 1000, timezone.utc
+        ).date()
+
+        if candle_date == today:
+            typical = (c["high"] + c["low"] + c["close"]) / 3
+            numerator += typical * c["volume"]
+            denominator += c["volume"]
+
+    return numerator / denominator if denominator else None
+
+
+def atr(candles, period=14):
+    if len(candles) < period + 1:
+        return None
+
+    ranges = []
+    for i in range(1, len(candles)):
+        current = candles[i]
+        previous_close = candles[i - 1]["close"]
+
+        ranges.append(max(
+            current["high"] - current["low"],
+            abs(current["high"] - previous_close),
+            abs(current["low"] - previous_close)
+        ))
+
+    value = sum(ranges[:period]) / period
+
+    for item in ranges[period:]:
+        value = (value * (period - 1) + item) / period
+
+    return value
+
+
+def load_state():
+    try:
+        with open(STATE_FILE, "r") as file:
+            return set(json.load(file))
+    except (FileNotFoundError, json.JSONDecodeError):
+        return set()
+
+
+def save_state(state):
+    with open(STATE_FILE, "w") as file:
+        json.dump(sorted(state), file)
+
+
+def main():
+    print("Starting Spot market scanner...")
+
+    tickers = api("/api/v3/ticker/24hr")
+    exchange = api("/api/v3/exchangeInfo")
+
+    stablecoins = {
+        "USDC", "FDUSD", "TUSD", "USDP", "USDE",
+        "DAI", "USDS", "BUSD", "EUR", "USTC"
+    }
+
+    tradable = {
+        item["symbol"]
+        for item in exchange["symbols"]
+        if item.get("status") == "TRADING"
+        and item.get("quoteAsset") == "USDT"
+        and item.get("isSpotTradingAllowed", True)
+        and item.get("baseAsset") not in stablecoins
+        and not any(tag in item.get("baseAsset", "")
+                    for tag in ("UP", "DOWN", "BULL", "BEAR"))
+    }
+
+    candidates = []
+
+    for ticker in tickers:
+        symbol = ticker.get("symbol", "")
+
+        if symbol not in tradable:
+            continue
+
+        volume = float(ticker.get("quoteVolume", 0))
+        bid = float(ticker.get("bidPrice", 0))
+        ask = float(ticker.get("askPrice", 0))
+
+        if volume < MIN_QUOTE_VOLUME or bid <= 0 or ask <= 0:
+            continue
+
+        spread = (ask - bid) / ((ask + bid) / 2)
+
+        if spread <= MAX_SPREAD:
+            candidates.append({
+                "symbol": symbol,
+                "volume": volume,
+                "bid": bid,
+                "ask": ask,
+                "spread": spread
+            })
+
+    candidates.sort(key=lambda x: x["volume"], reverse=True)
+    candidates = candidates[:MAX_SYMBOLS]
+
+    print(f"Scanning {len(candidates)} liquid USDT pairs...")
+
+    opportunities = []
+
+    for item in candidates:
+        symbol = item["symbol"]
+
+        try:
+            h1 = get_candles(symbol, "1h")
+            m15 = get_candles(symbol, "15m")
+            m5 = get_candles(symbol, "5m")
+
+            if min(len(h1), len(m15), len(m5)) < 205:
+                continue
+
+            a = indicators(h1)
+            b = indicators(m15)
+            c = indicators(m5)
+
+            if any(x is None for x in (
+                a["ema20"], a["ema50"], a["ema200"],
+                a["rsi"], a["hist"],
+                b["ema20"], b["ema50"], b["rsi"], b["hist"],
+                c["ema20"], c["ema50"], c["rsi"], c["hist"]
+            )):
+                continue
+
+            # 1H: اتجاه صاعد مبدئي
+            trend_ok = (
+                a["close"] > a["ema20"] > a["ema50"]
+                and a["close"] > a["ema200"]
+                and a["rsi"] > 45
+            )
+
+            # 15M: تأكيد السيناريو
+            setup_ok = (
+                b["close"] > b["ema20"] > b["ema50"]
+                and b["hist"] > 0
+                and 50 <= b["rsi"] <= 70
+            )
+
+            # 5M: تأكيد الدخول
+            volume_avg = sum(x["volume"] for x in m5[-21:-1]) / 20
+            volume_ok = m5[-1]["volume"] > volume_avg
+
+            entry = item["ask"]
+            vwap = daily_vwap(m5)
+
+            confirmation_ok = (
+                c["close"] > c["ema20"] > c["ema50"]
+                and c["hist"] > 0
+                and 50 <= c["rsi"] <= 68
+                and volume_ok
+                and vwap is not None
+                and c["close"] > vwap
+            )
+
+            if not (trend_ok and setup_ok and confirmation_ok):
+                continue
+
+            volatility = atr(m5)
+            if volatility is None or volatility <= 0:
+                continue
+
+            swing_low = min(x["low"] for x in m5[-12:])
+            stop = swing_low - (0.2 * volatility)
+
+            risk_pct = (entry - stop) / entry
+
+            if not 0.003 <= risk_pct <= 0.025:
+                continue
+
+            cost = FEE_RATE + SLIPPAGE_RATE
+            net_risk = entry * (1 + cost) - stop * (1 - cost)
+
+            target = (
+                2 * net_risk + entry * (1 + cost)
+            ) / (1 - cost)
+
+            net_reward = target * (1 - cost) - entry * (1 + cost)
+            net_rr = net_reward / net_risk if net_risk > 0 else 0
+
+            if net_rr < 2:
+                continue
+
+            # فحص دفتر الأوامر للفرص المرشحة فقط
+            book = api("/api/v3/depth", {
+                "symbol": symbol,
+                "limit": 500
+            })
+
+            midpoint = (item["bid"] + item["ask"]) / 2
+            lower = midpoint * 0.999
+            upper = midpoint * 1.001
+
+            bids = [
+                (float(p), float(q)) for p, q in book["bids"]
+            ]
+            asks = [
+                (float(p), float(q)) for p, q in book["asks"]
+            ]
+
+            if not bids or not asks:
+                continue
+
+            bid_coverage = min(p for p, q in bids) <= lower
+            ask_coverage = max(p for p, q in asks) >= upper
+
+            if not (bid_coverage and ask_coverage):
+                continue
+
+            bid_liquidity = sum(
+                p * q for p, q in bids if lower <= p <= midpoint
+            )
+            ask_liquidity = sum(
+                p * q for p, q in asks if midpoint <= p <= upper
+            )
+
+            if bid_liquidity + ask_liquidity <= 0:
+                continue
+
+            signal_id = f"{symbol}:{c['candle_time']}"
+
+            opportunities.append({
+                "id": signal_id,
+                "symbol": symbol,
+                "entry": entry,
+                "stop": stop,
+                "target": target,
+                "rr": net_rr,
+                "volume": item["volume"],
+                "spread": item["spread"],
+                "bid_liquidity": bid_liquidity,
+                "ask_liquidity": ask_liquidity,
+                "candle_time": c["candle_time"]
+            })
+
+            time.sleep(0.15)
+
+        except Exception as error:
+            print(f"{symbol}: skipped - {error}")
+            continue
+
+    opportunities.sort(key=lambda x: x["volume"], reverse=True)
+    opportunities = opportunities[:5]
+
+    state = load_state()
+    new_signals = [x for x in opportunities if x["id"] not in state]
+
+    for signal in new_signals:
+        candle_time = datetime.fromtimestamp(
+            signal["candle_time"] / 1000, timezone.utc
+        ).strftime("%Y-%m-%d %H:%M UTC")
+
+        message = (
+            "فرصة Spot مرشحة - Binance\n\n"
+            f"الزوج: {signal['symbol']}\n"
+            f"الدخول التقريبي: {signal['entry']:.8g}\n"
+            f"وقف الخسارة: {signal['stop']:.8g}\n"
+            f"الهدف الأول: {signal['target']:.8g}\n"
+            f"صافي R:R التقديري: {signal['rr']:.2f}\n"
+            f"السبريد: {signal['spread'] * 100:.4f}%\n"
+            f"سيولة الشراء: {signal['bid_liquidity']:,.0f} USDT\n"
+            f"سيولة البيع: {signal['ask_liquidity']:,.0f} USDT\n"
+            f"شمعة التأكيد: {candle_time}\n\n"
+            "ملاحظة: الرسوم والانزلاق افتراضات تقديرية، "
+            "والأسعار والسيولة قد تتغير. هذه إشارة فحص وليست ضمانًا "
+            "للتنفيذ أو الربح. لا يوجد تنفيذ تداول آلي."
+        )
+
+        send_telegram(message)
+        state.add(signal["id"])
+
+    save_state(state)
+
+    print(
+        f"Scan complete. Candidates: {len(opportunities)}, "
+        f"new alerts: {len(new_signals)}"
+    )
+
+    # عند التشغيل اليدوي نرسل ملخص اختبار
+    if os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch":
+        send_telegram(
+            "اكتمل اختبار ماسح Spot.\n"
+            f"الأزواج المفحوصة: {len(candidates)}\n"
+            f"الفرص المطابقة للشروط: {len(opportunities)}\n"
+            f"الإشارات الجديدة: {len(new_signals)}\n\n"
+            "النظام يفحص Spot فقط، ولا ينفذ صفقات."
+        )
+
+
+if __name__ == "__main__":
+    main()
