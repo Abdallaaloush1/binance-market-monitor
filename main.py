@@ -226,6 +226,9 @@ def main():
         "qualified": 0
     }
 
+    # تشخيص قيم وشروط فريم الساعة
+    hourly_diagnostics = []
+
     tickers = api("/api/v3/ticker/24hr")
     exchange = api("/api/v3/exchangeInfo")
 
@@ -310,7 +313,25 @@ def main():
                 stats["indicator_error"] += 1
                 continue
 
-            # اتجاه 1H
+            # تسجيل تفاصيل اتجاه 1H قبل اتخاذ قرار الاستبعاد
+            check_close_ema20 = a["close"] > a["ema20"]
+            check_ema20_ema50 = a["ema20"] > a["ema50"]
+            check_close_ema200 = a["close"] > a["ema200"]
+            check_rsi = a["rsi"] > 45
+
+            hourly_diagnostics.append(
+                f"{symbol} | Close {a['close']:.8g} | "
+                f"E20 {a['ema20']:.8g} | "
+                f"E50 {a['ema50']:.8g} | "
+                f"E200 {a['ema200']:.8g} | "
+                f"RSI {a['rsi']:.1f}\n"
+                f"  Close>E20: {'YES' if check_close_ema20 else 'NO'} | "
+                f"E20>E50: {'YES' if check_ema20_ema50 else 'NO'} | "
+                f"Close>E200: {'YES' if check_close_ema200 else 'NO'} | "
+                f"RSI>45: {'YES' if check_rsi else 'NO'}"
+            )
+
+            # اتجاه 1H - الشروط الأصلية دون تغيير
             trend_ok = (
                 a["close"] > a["ema20"] > a["ema50"]
                 and a["close"] > a["ema200"]
@@ -523,7 +544,7 @@ def main():
 
     save_state(state)
 
-    # تقرير التشخيص
+    # تقرير التشخيص في سجل التشغيل
     print("----- SCAN DIAGNOSTICS -----")
 
     for key, value in stats.items():
@@ -533,6 +554,11 @@ def main():
 
     # إرسال التشخيص عند التشغيل اليدوي فقط
     if os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch":
+        hourly_text = "\n\n".join(hourly_diagnostics)
+
+        if not hourly_text:
+            hourly_text = "لا توجد بيانات تشخيص ساعة متاحة."
+
         diagnostic = (
             "تقرير تشخيص ماسح Spot\n\n"
             f"الأزواج المؤهلة للفحص الأولي: {stats['candidates']}\n"
@@ -547,10 +573,20 @@ def main():
             f"أخطاء API أخرى: {stats['api_error']}\n"
             f"الفرص المطابقة: {stats['qualified']}\n"
             f"الإشارات الجديدة: {len(new_signals)}\n\n"
+            "----- تفاصيل فريم الساعة 1H -----\n"
+            "YES = اجتاز الشرط | NO = لم يجتزه\n\n"
+            f"{hourly_text}\n\n"
             "النظام يفحص Spot فقط ولا ينفذ صفقات."
         )
 
-        send_telegram(diagnostic)
+        # حد Telegram للرسالة الواحدة 4096 حرفًا
+        if len(diagnostic) <= 4000:
+            send_telegram(diagnostic)
+        else:
+            send_telegram(
+                diagnostic[:3900]
+                + "\n\nتم اختصار التقرير لتجاوز حد طول رسالة Telegram."
+            )
 
 
 if __name__ == "__main__":
