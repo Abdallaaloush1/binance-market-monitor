@@ -1,3 +1,4 @@
+
 name: Binance Market Monitor
 
 on:
@@ -5,12 +6,19 @@ on:
   schedule:
     - cron: "*/30 * * * *"
 
+permissions:
+  contents: write
+
+concurrency:
+  group: binance-market-monitor
+  cancel-in-progress: false
+
 jobs:
-  monitor:
+  scan:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Get repository files
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up Python
@@ -18,8 +26,20 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run monitor
-        run: python main.py
+      - name: Run market scanner
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python main.py
+
+      - name: Save signal state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add signal_state.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update signal state"
+            git push
+          else
+            echo "No signal state changes."
+          fi
