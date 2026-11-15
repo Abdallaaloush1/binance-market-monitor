@@ -1,6 +1,5 @@
 
 import json
-import math
 import os
 import time
 import urllib.parse
@@ -17,29 +16,30 @@ STATE_FILE = "signal_state.json"
 MIN_QUOTE_VOLUME = 5_000_000
 MAX_SYMBOLS = 15
 UNIVERSE_SIZE = 40
-MAX_SPREAD = 0.001          # 0.10%
+MAX_SPREAD = 0.001
 
-# Heuristic 1H ATR% filter: avoids very inactive and extreme pairs.
 MIN_ATR_PCT = 0.25
 MAX_ATR_PCT = 6.0
 
-FEE_RATE = 0.001            # 0.10% per side (assumption)
-SLIPPAGE_RATE = 0.0005      # 0.05% per side (assumption)
+FEE_RATE = 0.001
+SLIPPAGE_RATE = 0.0005
 
-MIN_RISK_PCT = 0.003        # 0.30%
-MAX_TREND_RISK_PCT = 0.025  # 2.50%
+MIN_RISK_PCT = 0.003
+MAX_TREND_RISK_PCT = 0.025
 
 DEPTH_LIMIT = 500
-BOOK_RANGE = 0.001          # +/- 0.10%
+BOOK_RANGE = 0.001
+
+MAX_SAVED_SIGNALS = 2000
 
 STABLE_BASE_ASSETS = {
     "USDC", "FDUSD", "TUSD", "USDP", "USDE", "DAI",
     "USDS", "BUSD", "EUR", "USTC", "USD1", "RLUSD",
-    "RWUSD", "USDD", "PYUSD", "USDE", "USDX",
-    "USDT", "USDE", "USDS", "GUSD", "FRAX",
-    "LUSD", "SUSD", "USDK", "EURC", "EURI",
-    "AEUR", "XAUT", "PAXG"
+    "RWUSD", "USDD", "PYUSD", "USDX", "USDT",
+    "GUSD", "FRAX", "LUSD", "SUSD", "USDK",
+    "EURC", "EURI", "AEUR", "XAUT", "PAXG"
 }
+
 
 # =========================================================
 # HTTP / BINANCE
@@ -48,7 +48,9 @@ STABLE_BASE_ASSETS = {
 def api(path, params=None):
     params = params or {}
     query = urllib.parse.urlencode(params)
+
     url = f"{BASE_URL}{path}"
+
     if query:
         url += f"?{query}"
 
@@ -69,6 +71,7 @@ def send_telegram(message):
         raise RuntimeError("Telegram secrets are missing.")
 
     url = f"https://api.telegram.org/bot{token}/sendMessage"
+
     payload = urllib.parse.urlencode({
         "chat_id": chat_id,
         "text": message,
@@ -90,10 +93,14 @@ def utc_now_ms():
 
 def utc_day_start_ms():
     now = datetime.now(timezone.utc)
+
     midnight = datetime(
-        now.year, now.month, now.day,
+        now.year,
+        now.month,
+        now.day,
         tzinfo=timezone.utc
     )
+
     return int(midnight.timestamp() * 1000)
 
 
@@ -112,7 +119,10 @@ def ema(values, period):
     result.append(current)
 
     for value in values[period:]:
-        current = (value - current) * multiplier + current
+        current = (
+            (value - current) * multiplier
+            + current
+        )
         result.append(current)
 
     return result
@@ -127,6 +137,7 @@ def rsi(values, period=14):
 
     for i in range(1, len(values)):
         change = values[i] - values[i - 1]
+
         gains.append(max(change, 0))
         losses.append(max(-change, 0))
 
@@ -134,13 +145,19 @@ def rsi(values, period=14):
     avg_loss = sum(losses[:period]) / period
 
     for i in range(period, len(gains)):
-        avg_gain = ((avg_gain * (period - 1)) + gains[i]) / period
-        avg_loss = ((avg_loss * (period - 1)) + losses[i]) / period
+        avg_gain = (
+            (avg_gain * (period - 1)) + gains[i]
+        ) / period
+
+        avg_loss = (
+            (avg_loss * (period - 1)) + losses[i]
+        ) / period
 
     if avg_loss == 0:
         return 100.0
 
     rs = avg_gain / avg_loss
+
     return 100 - (100 / (1 + rs))
 
 
@@ -152,20 +169,24 @@ def macd(values):
         return None
 
     line = []
+
     for i in range(len(values)):
         if fast[i] is None or slow[i] is None:
             line.append(None)
         else:
             line.append(fast[i] - slow[i])
 
-    valid = [x for x in line if x is not None]
-    signal_valid = ema(valid, 9)
+    valid = [
+        value for value in line
+        if value is not None
+    ]
 
-    if not signal_valid:
+    signal_values = ema(valid, 9)
+
+    if not signal_values:
         return None
 
-    histogram = valid[-1] - signal_valid[-1]
-    return histogram
+    return valid[-1] - signal_values[-1]
 
 
 def true_ranges(candles):
@@ -194,7 +215,9 @@ def atr(candles, period=14):
     value = sum(ranges[:period]) / period
 
     for item in ranges[period:]:
-        value = ((value * (period - 1)) + item) / period
+        value = (
+            (value * (period - 1)) + item
+        ) / period
 
     return value
 
@@ -214,24 +237,26 @@ def indicators(candles):
     current_macd = macd(closes)
 
     if (
-        not e20 or not e50 or not e200
+        not e20
+        or not e50
+        or not e200
         or current_rsi is None
         or current_macd is None
     ):
         return None
 
-    # Compare the latest EMA20 with its value one candle earlier.
     ema20_rising = e20[-1] > e20[-2]
 
-    # Compare latest volume with the previous 20 closed candles.
     previous_volumes = volumes[-21:-1]
+
     average_volume = (
         sum(previous_volumes) / len(previous_volumes)
         if previous_volumes else 0
     )
 
     volume_ok = (
-        average_volume > 0 and volumes[-1] > average_volume
+        average_volume > 0
+        and volumes[-1] > average_volume
     )
 
     return {
@@ -250,8 +275,13 @@ def indicators(candles):
 # CANDLE DATA
 # =========================================================
 
-def get_candles(symbol, interval, limit=250, start_time=None,
-                end_time=None):
+def get_candles(
+    symbol,
+    interval,
+    limit=250,
+    start_time=None,
+    end_time=None
+):
     params = {
         "symbol": symbol,
         "interval": interval,
@@ -272,7 +302,7 @@ def get_candles(symbol, interval, limit=250, start_time=None,
     for row in raw:
         close_time = int(row[6])
 
-        # Never use the still-forming candle.
+        # Closed candles only.
         if close_time >= now_ms:
             continue
 
@@ -309,10 +339,15 @@ def daily_vwap(symbol):
 
     for candle in candles:
         typical_price = (
-            candle["high"] + candle["low"] + candle["close"]
+            candle["high"]
+            + candle["low"]
+            + candle["close"]
         ) / 3
 
-        total_price_volume += typical_price * candle["volume"]
+        total_price_volume += (
+            typical_price * candle["volume"]
+        )
+
         total_volume += candle["volume"]
 
     if total_volume == 0:
@@ -361,7 +396,10 @@ def get_market_candidates():
         if symbol not in allowed_symbols:
             continue
 
-        quote_volume = float(ticker.get("quoteVolume", 0))
+        quote_volume = float(
+            ticker.get("quoteVolume", 0)
+        )
+
         bid = float(ticker.get("bidPrice", 0))
         ask = float(ticker.get("askPrice", 0))
 
@@ -372,6 +410,7 @@ def get_market_candidates():
             continue
 
         midpoint = (bid + ask) / 2
+
         spread = (ask - bid) / midpoint
 
         if spread > MAX_SPREAD:
@@ -399,7 +438,11 @@ def select_symbols():
         symbol = item["symbol"]
 
         try:
-            candles_1h = get_candles(symbol, "1h", 250)
+            candles_1h = get_candles(
+                symbol,
+                "1h",
+                250
+            )
 
             if len(candles_1h) < 210:
                 continue
@@ -414,17 +457,24 @@ def select_symbols():
             if current_close <= 0:
                 continue
 
-            atr_pct = (current_atr / current_close) * 100
+            atr_pct = (
+                current_atr / current_close
+            ) * 100
 
-            if not (MIN_ATR_PCT <= atr_pct <= MAX_ATR_PCT):
+            if not (
+                MIN_ATR_PCT <= atr_pct <= MAX_ATR_PCT
+            ):
                 continue
 
             item["atr_pct"] = atr_pct
             item["candles_1h"] = candles_1h
+
             selected.append(item)
 
         except Exception as error:
-            print(f"Universe filter error {symbol}: {error}")
+            print(
+                f"Universe filter error {symbol}: {error}"
+            )
 
         if len(selected) >= MAX_SYMBOLS:
             break
@@ -462,6 +512,7 @@ def check_order_book(symbol):
         return False, 0.0, 0.0
 
     midpoint = (best_bid + best_ask) / 2
+
     lower = midpoint * (1 - BOOK_RANGE)
     upper = midpoint * (1 + BOOK_RANGE)
 
@@ -477,33 +528,88 @@ def check_order_book(symbol):
         if price <= upper
     )
 
-    # Require meaningful liquidity on both sides.
-    passed = bid_value >= 10_000 and ask_value >= 10_000
+    passed = (
+        bid_value >= 10_000
+        and ask_value >= 10_000
+    )
 
     return passed, bid_value, ask_value
 
 
 # =========================================================
-# SIGNAL STATE
+# SIGNAL STATE - PERSISTENT FILE
 # =========================================================
 
 def load_state():
+    if not os.path.exists(STATE_FILE):
+        return {"sent_signals": []}
+
     try:
         with open(STATE_FILE, "r", encoding="utf-8") as file:
             data = json.load(file)
 
-        if isinstance(data, dict):
-            return data
+    except json.JSONDecodeError as error:
+        raise RuntimeError(
+            f"Invalid JSON in {STATE_FILE}: {error}"
+        )
 
-    except (FileNotFoundError, json.JSONDecodeError):
-        pass
+    if not isinstance(data, dict):
+        raise RuntimeError(
+            f"{STATE_FILE} must contain a JSON object."
+        )
 
-    return {"sent_signals": []}
+    signals = data.get("sent_signals", [])
+
+    if not isinstance(signals, list):
+        raise RuntimeError(
+            "sent_signals must be a JSON list."
+        )
+
+    cleaned_signals = []
+
+    for signal in signals:
+        if not isinstance(signal, str):
+            continue
+
+        if not signal:
+            continue
+
+        # Remove temporary test IDs.
+        if signal.startswith("TEST_"):
+            continue
+
+        if signal not in cleaned_signals:
+            cleaned_signals.append(signal)
+
+    return {
+        "sent_signals": cleaned_signals[-MAX_SAVED_SIGNALS:]
+    }
 
 
 def save_state(state):
-    with open(STATE_FILE, "w", encoding="utf-8") as file:
-        json.dump(state, file, ensure_ascii=False, indent=2)
+    temporary_file = STATE_FILE + ".tmp"
+
+    with open(
+        temporary_file,
+        "w",
+        encoding="utf-8"
+    ) as file:
+        json.dump(
+            state,
+            file,
+            ensure_ascii=False,
+            indent=2
+        )
+
+        file.write("\n")
+
+    # Replace the old file only after the new file is complete.
+    os.replace(temporary_file, STATE_FILE)
+
+    print(
+        f"Signal state saved: "
+        f"{len(state['sent_signals'])} signal IDs"
+    )
 
 
 # =========================================================
@@ -519,7 +625,7 @@ def trend_1h(data):
 
 
 def watch_1h(data):
-    # Early recovery observation only. This is NOT an entry signal.
+    # Monitoring only. Never an entry signal.
     return (
         data["close"] > data["ema20"]
         and data["ema20_rising"]
@@ -554,8 +660,11 @@ def calculate_trade(candles_5m):
 
     entry = candles_5m[-1]["close"]
 
-    # Swing low from the latest 12 closed candles.
-    swing_low = min(c["low"] for c in candles_5m[-12:])
+    swing_low = min(
+        candle["low"]
+        for candle in candles_5m[-12:]
+    )
+
     stop = swing_low - (0.2 * current_atr)
 
     if stop <= 0 or stop >= entry:
@@ -563,25 +672,34 @@ def calculate_trade(candles_5m):
 
     risk_pct = (entry - stop) / entry
 
-    if not (MIN_RISK_PCT <= risk_pct <= MAX_TREND_RISK_PCT):
+    if not (
+        MIN_RISK_PCT
+        <= risk_pct
+        <= MAX_TREND_RISK_PCT
+    ):
         return None
 
-    # Round-trip entry/exit cost assumption.
     cost = FEE_RATE + SLIPPAGE_RATE
 
-    net_risk = entry * (1 + cost) - stop * (1 - cost)
+    net_risk = (
+        entry * (1 + cost)
+        - stop * (1 - cost)
+    )
 
     if net_risk <= 0:
         return None
 
-    # Solve target so net reward / net risk is at least 2.
     target = (
-        entry * (1 + cost) + (2 * net_risk)
+        entry * (1 + cost)
+        + (2 * net_risk)
     ) / (1 - cost)
 
-    net_reward = target * (1 - cost) - entry * (1 + cost)
+    net_reward = (
+        target * (1 - cost)
+        - entry * (1 + cost)
+    )
 
-    net_rr = net_reward / net_risk if net_risk > 0 else 0
+    net_rr = net_reward / net_risk
 
     if net_rr < 2:
         return None
@@ -602,8 +720,10 @@ def calculate_trade(candles_5m):
 def fmt_price(value):
     if value >= 1000:
         return f"{value:,.3f}"
+
     if value >= 1:
         return f"{value:.5f}"
+
     return f"{value:.8f}"
 
 
@@ -630,21 +750,29 @@ def diagnostic_message(stats, details, watch_items):
         "تفاصيل فريم الساعة 1H:"
     ]
 
-    lines.extend(details or ["لا توجد تفاصيل متاحة."])
+    lines.extend(
+        details or ["لا توجد تفاصيل متاحة."]
+    )
 
-    lines.extend(["", "قائمة المراقبة WATCH:"])
+    lines.extend([
+        "",
+        "قائمة المراقبة WATCH:"
+    ])
 
     if watch_items:
         for item in watch_items:
             lines.append(
-                f"{item['symbol']} | Close {fmt_price(item['close'])}"
+                f"{item['symbol']} | "
+                f"Close {fmt_price(item['close'])}"
                 f" | EMA20 {fmt_price(item['ema20'])}"
                 f" | EMA50 {fmt_price(item['ema50'])}"
                 f" | RSI {item['rsi']:.1f}"
                 " | مراقبة فقط، لا دخول"
             )
     else:
-        lines.append("لا توجد أزواج تحقق شروط WATCH حاليًا.")
+        lines.append(
+            "لا توجد أزواج تحقق شروط WATCH حاليًا."
+        )
 
     lines.extend([
         "",
@@ -656,7 +784,6 @@ def diagnostic_message(stats, details, watch_items):
 
 
 def send_long_telegram_message(message):
-    # Telegram message limit is 4096 characters.
     max_length = 3800
 
     while message:
@@ -664,12 +791,17 @@ def send_long_telegram_message(message):
             send_telegram(message)
             break
 
-        split_at = message.rfind("\n", 0, max_length)
+        split_at = message.rfind(
+            "\n",
+            0,
+            max_length
+        )
 
         if split_at < 1:
             split_at = max_length
 
         send_telegram(message[:split_at])
+
         message = message[split_at:].lstrip()
 
 
@@ -678,7 +810,10 @@ def send_long_telegram_message(message):
 # =========================================================
 
 def main():
-    manual_run = os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+    manual_run = (
+        os.environ.get("GITHUB_EVENT_NAME")
+        == "workflow_dispatch"
+    )
 
     stats = {
         "eligible": 0,
@@ -697,14 +832,25 @@ def main():
 
     details = []
     watch_items = []
+
+    # Load previously saved signals.
     state = load_state()
-    sent_signals = set(state.get("sent_signals", []))
+
+    sent_signals = list(state["sent_signals"])
+    sent_signal_set = set(sent_signals)
+
+    print(
+        f"Loaded signal state: "
+        f"{len(sent_signals)} saved IDs"
+    )
 
     selected = select_symbols()
+
     stats["eligible"] = len(selected)
 
     for item in selected:
         symbol = item["symbol"]
+
         stats["checked"] += 1
 
         try:
@@ -716,13 +862,19 @@ def main():
                 continue
 
             trend_ok = trend_1h(data_1h)
-            watch_ok = watch_1h(data_1h) and not trend_ok
+
+            watch_ok = (
+                watch_1h(data_1h)
+                and not trend_ok
+            )
 
             if trend_ok:
                 stats["trend_1h"] += 1
                 status = "TREND"
+
             elif watch_ok:
                 status = "WATCH"
+
                 watch_items.append({
                     "symbol": symbol,
                     "close": data_1h["close"],
@@ -730,6 +882,7 @@ def main():
                     "ema50": data_1h["ema50"],
                     "rsi": data_1h["rsi"]
                 })
+
             else:
                 status = "NO SETUP"
                 stats["failed_1h"] += 1
@@ -746,14 +899,28 @@ def main():
                 f" | ATR% {item['atr_pct']:.2f}"
             )
 
-            # WATCH is diagnostic-only. It cannot become an entry.
+            # WATCH is never an entry.
             if not trend_ok:
                 continue
 
-            candles_15m = get_candles(symbol, "15m", 250)
-            candles_5m = get_candles(symbol, "5m", 250)
+            candles_15m = get_candles(
+                symbol,
+                "15m",
+                250
+            )
 
-            if len(candles_15m) < 210 or len(candles_5m) < 30:
+            candles_5m = get_candles(
+                symbol,
+                "5m",
+                250
+            )
+
+            # Both timeframes need at least 210 candles
+            # because indicators() requires 210.
+            if (
+                len(candles_15m) < 210
+                or len(candles_5m) < 210
+            ):
                 stats["insufficient"] += 1
                 continue
 
@@ -780,16 +947,22 @@ def main():
                 stats["failed_risk"] += 1
                 continue
 
-            book_ok, bid_liquidity, ask_liquidity = check_order_book(symbol)
+            (
+                book_ok,
+                bid_liquidity,
+                ask_liquidity
+            ) = check_order_book(symbol)
 
             if not book_ok:
                 stats["failed_book"] += 1
                 continue
 
-            # One signal identity per symbol and closed 5m candle.
-            signal_id = f"{symbol}_{candles_5m[-1]['close_time']}"
+            signal_id = (
+                f"{symbol}_{candles_5m[-1]['close_time']}"
+            )
 
-            if signal_id in sent_signals:
+            # Do not resend an already saved signal.
+            if signal_id in sent_signal_set:
                 continue
 
             message = (
@@ -810,27 +983,56 @@ def main():
                 f"تنبيه تحليلي فقط؛ لا يتم تنفيذ أي صفقة."
             )
 
+            # Send first. Save the ID only after Telegram confirms.
             send_telegram(message)
 
-            sent_signals.add(signal_id)
+            sent_signals.append(signal_id)
+            sent_signal_set.add(signal_id)
+
+            # Keep the latest 2000 signal IDs.
+            if len(sent_signals) > MAX_SAVED_SIGNALS:
+                sent_signals = sent_signals[
+                    -MAX_SAVED_SIGNALS:
+                ]
+
+                sent_signal_set = set(sent_signals)
+
             stats["new_signals"] += 1
 
         except Exception as error:
             stats["errors"] += 1
-            print(f"Error processing {symbol}: {error}")
 
-        # Small pause to avoid unnecessary request bursts.
+            print(
+                f"Error processing {symbol}: {error}"
+            )
+
         time.sleep(0.15)
 
-    state["sent_signals"] = list(sent_signals)[-2000:]
+    # Save state on every successful scanner run.
+    # This also removes the temporary TEST_ ID.
+    state["sent_signals"] = sent_signals[
+        -MAX_SAVED_SIGNALS:
+    ]
+
     save_state(state)
 
     print("Scanner completed.")
-    print(json.dumps(stats, ensure_ascii=False, indent=2))
 
-    # Detailed diagnostic is sent only for manual runs.
+    print(
+        json.dumps(
+            stats,
+            ensure_ascii=False,
+            indent=2
+        )
+    )
+
     if manual_run:
-        report = diagnostic_message(stats, details, watch_items)
+        report = diagnostic_message(
+            stats,
+            details,
+            watch_items
+        )
+
         send_long_telegram_message(report)
 
 
