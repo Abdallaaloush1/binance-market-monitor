@@ -1,4 +1,3 @@
-
 import json
 import os
 import time
@@ -7,11 +6,12 @@ import urllib.request
 import urllib.error
 from datetime import datetime, timezone
 
+from futures_multi import run_multi_futures_safely
+
 # =========================================================
 # CONFIGURATION
 # =========================================================
 SPOT_URL = "https://data-api.binance.vision"
-FUTURES_URL = "https://fapi.binance.com"
 STATE_FILE = "signal_state.json"
 
 MIN_QUOTE_VOLUME = 5_000_000
@@ -355,7 +355,7 @@ def daily_vwap(base_url, path, symbol):
 
 
 # =========================================================
-# MARKET DATA + UNIVERSE
+# SPOT MARKET DATA + UNIVERSE
 # =========================================================
 def get_spot_symbols():
     info = api(SPOT_URL, "/api/v3/exchangeInfo")
@@ -369,38 +369,16 @@ def get_spot_symbols():
     }
 
 
-def get_futures_symbols():
-    info = api(FUTURES_URL, "/fapi/v1/exchangeInfo")
-
-    return {
-        x["symbol"] for x in info["symbols"]
-        if x.get("status") == "TRADING"
-        and x.get("contractType") == "PERPETUAL"
-        and x.get("quoteAsset") == "USDT"
-        and x.get("marginAsset") == "USDT"
-        and x.get("baseAsset") not in STABLE_BASE_ASSETS
-    }
-
-
 def market_candidates(market):
-    if market == "SPOT":
-        base = SPOT_URL
-        ticker_path = "/api/v3/ticker/24hr"
-        allowed = get_spot_symbols()
-    else:
-        base = FUTURES_URL
-        ticker_path = "/fapi/v1/ticker/24hr"
-        allowed = get_futures_symbols()
+    if market != "SPOT":
+        raise ValueError("main.py handles Spot only; Futures uses futures_multi.py")
+
+    base = SPOT_URL
+    ticker_path = "/api/v3/ticker/24hr"
+    allowed = get_spot_symbols()
 
     tickers = api(base, ticker_path)
-
-    book_path = (
-        "/api/v3/ticker/bookTicker"
-        if market == "SPOT"
-        else "/fapi/v1/ticker/bookTicker"
-    )
-
-    book_rows = api(base, book_path)
+    book_rows = api(base, "/api/v3/ticker/bookTicker")
     book_by_symbol = {
         row["symbol"]: row for row in book_rows
     }
@@ -446,14 +424,11 @@ def market_candidates(market):
 
 
 def select_symbols(market):
-    base = SPOT_URL if market == "SPOT" else FUTURES_URL
+    if market != "SPOT":
+        raise ValueError("select_symbols is reserved for Spot.")
 
-    path = (
-        "/api/v3/klines"
-        if market == "SPOT"
-        else "/fapi/v1/klines"
-    )
-
+    base = SPOT_URL
+    path = "/api/v3/klines"
     selected = []
 
     for item in market_candidates(market):
@@ -494,17 +469,17 @@ def select_symbols(market):
 
 
 # =========================================================
-# ORDER BOOK / LIVE ENTRY QUOTE / FUTURES METRICS
+# SPOT ORDER BOOK / LIVE ENTRY QUOTE
 # =========================================================
 def get_entry_quote(market, symbol, direction):
-    if market == "SPOT":
-        base = SPOT_URL
-        path = "/api/v3/ticker/bookTicker"
-    else:
-        base = FUTURES_URL
-        path = "/fapi/v1/ticker/bookTicker"
+    if market != "SPOT":
+        raise ValueError("Live quote in main.py is Spot-only.")
 
-    quote = api(base, path, {"symbol": symbol})
+    quote = api(
+        SPOT_URL,
+        "/api/v3/ticker/bookTicker",
+        {"symbol": symbol}
+    )
 
     bid = float(quote.get("bidPrice", 0))
     ask = float(quote.get("askPrice", 0))
@@ -512,7 +487,6 @@ def get_entry_quote(market, symbol, direction):
     if bid <= 0 or ask <= 0 or ask < bid:
         raise RuntimeError("Invalid live bid/ask quote.")
 
-    # A long entry buys at ask; a short entry sells at bid.
     return ask if direction == "LONG" else bid
 
 
@@ -531,16 +505,12 @@ def check_entry_drift(entry, stop, live_quote):
 
 
 def check_order_book(market, symbol):
-    if market == "SPOT":
-        base = SPOT_URL
-        path = "/api/v3/depth"
-    else:
-        base = FUTURES_URL
-        path = "/fapi/v1/depth"
+    if market != "SPOT":
+        raise ValueError("Order book in main.py is Spot-only.")
 
     book = api(
-        base,
-        path,
+        SPOT_URL,
+        "/api/v3/depth",
         {"symbol": symbol, "limit": DEPTH_LIMIT}
     )
 
@@ -578,73 +548,8 @@ def check_order_book(market, symbol):
     )
 
 
-def futures_metrics(symbol):
-    result = {
-        "mark_price": None,
-        "funding_rate": None,
-        "next_funding_time": None,
-        "open_interest": None,
-        "oi_value_change_pct": None
-    }
-
-    premium = api(
-        FUTURES_URL,
-        "/fapi/v1/premiumIndex",
-        {"symbol": symbol}
-    )
-
-    result["mark_price"] = float(premium["markPrice"])
-    result["funding_rate"] = float(premium["lastFundingRate"])
-    result["next_funding_time"] = int(
-        premium["nextFundingTime"]
-    )
-
-    oi_now = api(
-        FUTURES_URL,
-        "/fapi/v1/openInterest",
-        {"symbol": symbol}
-    )
-
-    result["open_interest"] = float(
-        oi_now["openInterest"]
-    )
-
-    try:
-        oi_history = api(
-            FUTURES_URL,
-            "/futures/data/openInterestHist",
-            {
-                "symbol": symbol,
-                "period": "5m",
-                "limit": 2
-            }
-        )
-
-        if isinstance(oi_history, list) and len(oi_history) >= 2:
-            old = float(
-                oi_history[-2].get("sumOpenInterestValue", 0)
-            )
-
-            new = float(
-                oi_history[-1].get("sumOpenInterestValue", 0)
-            )
-
-            if old > 0:
-                result["oi_value_change_pct"] = (
-                    (new / old - 1) * 100
-                )
-
-    except Exception as error:
-        print(
-            f"Optional OI history unavailable for "
-            f"{symbol}: {error}"
-        )
-
-    return result
-
-
 # =========================================================
-# SIGNAL RULES
+# SPOT SIGNAL RULES
 # =========================================================
 def trend_direction(data):
     bullish = (
@@ -865,7 +770,7 @@ def save_state(state):
 
 
 # =========================================================
-# FORMATTING / SCANNER
+# FORMATTING / SPOT SCANNER
 # =========================================================
 def fmt(value):
     if value >= 1000:
@@ -878,22 +783,13 @@ def fmt(value):
 
 
 def process_market(market, state):
-    state_key = (
-        "spot" if market == "SPOT" else "futures"
-    )
+    if market != "SPOT":
+        raise ValueError("process_market in main.py is Spot-only.")
 
+    state_key = "spot"
     saved_ids = state[state_key]
-
-    base = (
-        SPOT_URL if market == "SPOT"
-        else FUTURES_URL
-    )
-
-    kline_path = (
-        "/api/v3/klines"
-        if market == "SPOT"
-        else "/fapi/v1/klines"
-    )
+    base = SPOT_URL
+    kline_path = "/api/v3/klines"
 
     stats = {
         "eligible": 0,
@@ -926,11 +822,7 @@ def process_market(market, state):
                 if d1 else None
             )
 
-            if market == "SPOT" and direction != "LONG":
-                stats["failed_1h"] += 1
-                continue
-
-            if market == "FUTURES" and direction is None:
+            if direction != "LONG":
                 stats["failed_1h"] += 1
                 continue
 
@@ -980,7 +872,6 @@ def process_market(market, state):
                 stats["failed_risk"] += 1
                 continue
 
-            # Check the live executable-side quote before sending.
             live_quote = get_entry_quote(
                 market, symbol, direction
             )
@@ -1007,56 +898,6 @@ def process_market(market, state):
                 stats["failed_book"] += 1
                 continue
 
-            extra = ""
-
-            if market == "FUTURES":
-                try:
-                    metrics = futures_metrics(symbol)
-
-                    mark = (
-                        fmt(metrics["mark_price"])
-                        if metrics["mark_price"] is not None
-                        else "غير متاح"
-                    )
-
-                    funding = (
-                        f"{metrics['funding_rate'] * 100:.4f}%"
-                        if metrics["funding_rate"] is not None
-                        else "غير متاح"
-                    )
-
-                    oi = (
-                        f"{metrics['open_interest']:,.4f} contracts"
-                        if metrics["open_interest"] is not None
-                        else "غير متاح"
-                    )
-
-                    oi_change = (
-                        f"{metrics['oi_value_change_pct']:+.2f}%"
-                        if metrics["oi_value_change_pct"] is not None
-                        else "غير متاح"
-                    )
-
-                    extra = (
-                        f"\nMark Price: {mark}"
-                        f"\nFunding Rate: {funding}"
-                        f"\nOpen Interest: {oi}"
-                        f"\nOI Value Change (5m): {oi_change}"
-                    )
-
-                except Exception as error:
-                    print(
-                        f"Futures context data unavailable "
-                        f"for {symbol}: {error}"
-                    )
-
-                    extra = (
-                        "\nMark Price: غير متاح"
-                        "\nFunding Rate: غير متاح"
-                        "\nOpen Interest: غير متاح"
-                        "\nOI Value Change (5m): غير متاح"
-                    )
-
             signal_id = (
                 f"{market}_{symbol}_{direction}_"
                 f"{candle_close_time}"
@@ -1065,21 +906,10 @@ def process_market(market, state):
             if signal_id in id_set:
                 continue
 
-            market_label = (
-                "Binance Spot"
-                if market == "SPOT"
-                else "Binance USDⓈ-M Perpetual Futures"
-            )
-
-            side_label = (
-                "BUY" if market == "SPOT"
-                else direction
-            )
-
             message = (
-                f"إشارة تداول جديدة | {market_label}\n\n"
+                f"إشارة تداول جديدة | Binance Spot\n\n"
                 f"الزوج: {symbol}\n"
-                f"الاتجاه: {side_label}\n"
+                f"الاتجاه: BUY\n"
                 f"سعر الدخول المرجعي: {fmt(trade['entry'])}\n"
                 f"السعر الحالي التقريبي: {fmt(live_quote)}\n"
                 f"ابتعاد السعر عن الدخول: {drift_r:.3f}R\n"
@@ -1090,8 +920,7 @@ def process_market(market, state):
                 f"تأكيد الشموع: 1H / 15M / 5M\n"
                 f"VWAP UTC: {fmt(vwap)}\n"
                 f"Bid liquidity ±0.10%: ${bid_liq:,.0f}\n"
-                f"Ask liquidity ±0.10%: ${ask_liq:,.0f}"
-                f"{extra}\n\n"
+                f"Ask liquidity ±0.10%: ${ask_liq:,.0f}\n\n"
                 f"وقت إغلاق شمعة 5M: "
                 f"{datetime.fromtimestamp(candle_close_time / 1000, timezone.utc).isoformat()}\n"
                 f"عمر الإشارة عند الفحص: {age / 1000:.0f} ثانية\n"
@@ -1112,12 +941,7 @@ def process_market(market, state):
                 id_set = set(new_ids)
 
             stats["new_signals"] += 1
-
-            # Persist locally immediately after Telegram confirms delivery.
-            state[state_key] = (
-                new_ids[-MAX_SAVED_SIGNALS:]
-            )
-
+            state[state_key] = new_ids[-MAX_SAVED_SIGNALS:]
             save_state(state)
 
         except Exception as error:
@@ -1128,15 +952,12 @@ def process_market(market, state):
 
         time.sleep(0.15)
 
-    state[state_key] = (
-        new_ids[-MAX_SAVED_SIGNALS:]
-    )
-
+    state[state_key] = new_ids[-MAX_SAVED_SIGNALS:]
     return state[state_key], stats
 
 
 # =========================================================
-# INDEPENDENT MARKET EXECUTION
+# SAFE MARKET EXECUTION
 # =========================================================
 def empty_market_stats():
     return {
@@ -1161,7 +982,6 @@ def run_market_safely(market, state):
 
     try:
         _, market_stats = process_market(market, state)
-
         stats.update(market_stats)
         stats["status"] = "OK"
 
@@ -1169,10 +989,7 @@ def run_market_safely(market, state):
         stats["status"] = "UNAVAILABLE"
         stats["error"] = str(error)
         stats["errors"] += 1
-
-        print(
-            f"{market} market unavailable: {error}"
-        )
+        print(f"{market} market unavailable: {error}")
 
     return stats
 
@@ -1182,41 +999,59 @@ def run_market_safely(market, state):
 # =========================================================
 def diagnostic_message(spot_stats, futures_stats):
     lines = [
-        "تقرير تشخيص Binance Spot + USDⓈ-M Futures",
+        "تقرير تشخيص Binance Spot + Multi-Exchange Perpetuals",
         ""
     ]
 
-    for title, stats in (
-        ("SPOT", spot_stats),
-        ("FUTURES", futures_stats)
-    ):
+    sections = [
+        ("SPOT | Binance", spot_stats),
+        ("PERPETUAL FUTURES | Multi-Exchange", futures_stats)
+    ]
+
+    for title, stats in sections:
         lines.extend([
             f"--- {title} ---",
-            f"الحالة: {stats['status']}",
-            f"الأزواج المؤهلة: {stats['eligible']}",
-            f"الأزواج التي بدأ فحصها: {stats['checked']}",
-            f"فشل اتجاه 1H: {stats['failed_1h']}",
-            f"فشل سيناريو 15M: {stats['failed_15m']}",
-            f"فشل تأكيد 5M: {stats['failed_5m']}",
-            f"فشل المخاطرة: {stats['failed_risk']}",
-            f"رفض ابتعاد سعر الدخول: {stats['failed_entry_drift']}",
-            f"فشل دفتر الأوامر: {stats['failed_book']}",
-            f"إشارات قديمة مستبعدة: {stats['stale']}",
-            f"أخطاء: {stats['errors']}",
-            f"إشارات جديدة: {stats['new_signals']}"
+            f"الحالة: {stats.get('status', 'UNKNOWN')}",
+            f"الأزواج المؤهلة: {stats.get('eligible', 0)}",
+            f"الأزواج التي بدأ فحصها: {stats.get('checked', 0)}",
+            f"فشل اتجاه 1H: {stats.get('failed_1h', 0)}",
+            f"فشل سيناريو 15M: {stats.get('failed_15m', 0)}",
+            f"فشل تأكيد 5M: {stats.get('failed_5m', 0)}",
+            f"فشل المخاطرة: {stats.get('failed_risk', 0)}",
+            f"رفض ابتعاد سعر الدخول: {stats.get('failed_entry_drift', 0)}",
+            f"فشل دفتر الأوامر: {stats.get('failed_book', 0)}",
+            f"إشارات قديمة مستبعدة: {stats.get('stale', 0)}",
+            f"أخطاء: {stats.get('errors', 0)}",
+            f"إشارات جديدة: {stats.get('new_signals', 0)}"
         ])
 
-        if stats["error"]:
+        if stats.get("error"):
             lines.append(
-                f"سبب تعذر السوق: {stats['error'][:500]}"
+                f"سبب تعذر السوق: {str(stats['error'])[:500]}"
             )
+
+        if title.startswith("PERPETUAL"):
+            exchanges = stats.get("exchanges", {})
+            for exchange_id, exchange_stats in exchanges.items():
+                lines.extend([
+                    "",
+                    f"المنصة: {exchange_id.upper()}",
+                    f"الحالة: {exchange_stats.get('status', 'UNKNOWN')}",
+                    f"الأزواج المؤهلة: {exchange_stats.get('eligible', 0)}",
+                    f"الأزواج المفحوصة: {exchange_stats.get('checked', 0)}",
+                    f"الإشارات الجديدة: {exchange_stats.get('new_signals', 0)}",
+                    f"الأخطاء: {exchange_stats.get('errors', 0)}"
+                ])
+                if exchange_stats.get("error"):
+                    lines.append(
+                        f"سبب التعذر: {str(exchange_stats['error'])[:300]}"
+                    )
 
         lines.append("")
 
     lines.append(
         "بيانات عامة فقط؛ لا توجد صلاحية تداول أو سحب."
     )
-
     return "\n".join(lines)
 
 
@@ -1237,20 +1072,19 @@ def main():
         f"Futures={len(state['futures'])}"
     )
 
-    # Run Spot independently.
+    # Spot scan remains on Binance and runs independently.
     print("Starting SPOT market scan...")
     spot_stats = run_market_safely("SPOT", state)
 
-    # Run Futures independently.
-    # A Futures API error must never stop the Spot result.
-    print("Starting FUTURES market scan...")
-    futures_stats = run_market_safely("FUTURES", state)
+    # Perpetual futures are scanned independently through CCXT exchanges.
+    # No Binance USD-M Futures endpoint is called from this main flow.
+    print("Starting MULTI-EXCHANGE PERPETUAL FUTURES scan...")
+    futures_stats = run_multi_futures_safely(state, send_telegram)
 
-    # Persist state even if one market is unavailable.
+    # Persist both Spot and multi-exchange Futures signal IDs.
     save_state(state)
 
     print("Scanner completed.")
-
     print(json.dumps(
         {
             "spot": spot_stats,
