@@ -1,0 +1,12 @@
+# دمج الماسح متعدد المنصات في main.py
+
+# 1) أضف هذا الاستيراد أعلى main.py مع بقية imports:
+from futures_multi import run_multi_futures_safely
+
+# 2) داخل main() استبدل تشغيل Futures القديم:
+#    futures_stats = run_market_safely("FUTURES", state)
+#    بهذا السطر:
+futures_stats = run_multi_futures_safely(state, send_telegram)
+
+# 3) في diagnostic_message استخدم stats.get(...) بدل stats["..."]
+#    وأضف عرض تفاصيل stats["exchanges"] كما في الرد السابق.
