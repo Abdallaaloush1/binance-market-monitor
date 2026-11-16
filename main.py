@@ -4,6 +4,7 @@ import os
 import time
 import urllib.parse
 import urllib.request
+import urllib.error
 from datetime import datetime, timezone
 
 # =========================================================
@@ -62,17 +63,35 @@ def api(base_url, path, params=None):
                 url,
                 headers={"User-Agent": "Mozilla/5.0 market-monitor/2.1"}
             )
+
             with urllib.request.urlopen(
                 request, timeout=REQUEST_TIMEOUT
             ) as response:
                 return json.loads(response.read().decode("utf-8"))
 
-        except Exception as error:
+        except urllib.error.HTTPError as error:
+            # HTTP 451 is a restriction response.
+            # Retrying the same request will not solve it.
+            if error.code == 451:
+                raise RuntimeError(
+                    f"HTTP 451: Service unavailable due to "
+                    f"regional or legal restrictions: {path}"
+                ) from error
+
             last_error = error
+
             if attempt < REQUEST_RETRIES - 1:
                 time.sleep(1.5 * (2 ** attempt))
 
-    raise RuntimeError(f"API request failed: {path}: {last_error}")
+        except Exception as error:
+            last_error = error
+
+            if attempt < REQUEST_RETRIES - 1:
+                time.sleep(1.5 * (2 ** attempt))
+
+    raise RuntimeError(
+        f"API request failed: {path}: {last_error}"
+    )
 
 
 def send_telegram(message):
@@ -83,6 +102,7 @@ def send_telegram(message):
         raise RuntimeError("Telegram secrets are missing.")
 
     url = f"https://api.telegram.org/bot{token}/sendMessage"
+
     payload = urllib.parse.urlencode({
         "chat_id": chat_id,
         "text": message,
@@ -1115,6 +1135,51 @@ def process_market(market, state):
     return state[state_key], stats
 
 
+# =========================================================
+# INDEPENDENT MARKET EXECUTION
+# =========================================================
+def empty_market_stats():
+    return {
+        "eligible": 0,
+        "checked": 0,
+        "failed_1h": 0,
+        "failed_15m": 0,
+        "failed_5m": 0,
+        "failed_risk": 0,
+        "failed_entry_drift": 0,
+        "failed_book": 0,
+        "stale": 0,
+        "errors": 0,
+        "new_signals": 0,
+        "status": "NOT_RUN",
+        "error": ""
+    }
+
+
+def run_market_safely(market, state):
+    stats = empty_market_stats()
+
+    try:
+        _, market_stats = process_market(market, state)
+
+        stats.update(market_stats)
+        stats["status"] = "OK"
+
+    except Exception as error:
+        stats["status"] = "UNAVAILABLE"
+        stats["error"] = str(error)
+        stats["errors"] += 1
+
+        print(
+            f"{market} market unavailable: {error}"
+        )
+
+    return stats
+
+
+# =========================================================
+# DIAGNOSTIC REPORT
+# =========================================================
 def diagnostic_message(spot_stats, futures_stats):
     lines = [
         "تقرير تشخيص Binance Spot + USDⓈ-M Futures",
@@ -1127,6 +1192,7 @@ def diagnostic_message(spot_stats, futures_stats):
     ):
         lines.extend([
             f"--- {title} ---",
+            f"الحالة: {stats['status']}",
             f"الأزواج المؤهلة: {stats['eligible']}",
             f"الأزواج التي بدأ فحصها: {stats['checked']}",
             f"فشل اتجاه 1H: {stats['failed_1h']}",
@@ -1137,9 +1203,15 @@ def diagnostic_message(spot_stats, futures_stats):
             f"فشل دفتر الأوامر: {stats['failed_book']}",
             f"إشارات قديمة مستبعدة: {stats['stale']}",
             f"أخطاء: {stats['errors']}",
-            f"إشارات جديدة: {stats['new_signals']}",
-            ""
+            f"إشارات جديدة: {stats['new_signals']}"
         ])
+
+        if stats["error"]:
+            lines.append(
+                f"سبب تعذر السوق: {stats['error'][:500]}"
+            )
+
+        lines.append("")
 
     lines.append(
         "بيانات عامة فقط؛ لا توجد صلاحية تداول أو سحب."
@@ -1148,6 +1220,9 @@ def diagnostic_message(spot_stats, futures_stats):
     return "\n".join(lines)
 
 
+# =========================================================
+# MAIN
+# =========================================================
 def main():
     manual_run = (
         os.environ.get("GITHUB_EVENT_NAME")
@@ -1162,14 +1237,16 @@ def main():
         f"Futures={len(state['futures'])}"
     )
 
-    spot_ids, spot_stats = process_market(
-        "SPOT", state
-    )
+    # Run Spot independently.
+    print("Starting SPOT market scan...")
+    spot_stats = run_market_safely("SPOT", state)
 
-    futures_ids, futures_stats = process_market(
-        "FUTURES", state
-    )
+    # Run Futures independently.
+    # A Futures API error must never stop the Spot result.
+    print("Starting FUTURES market scan...")
+    futures_stats = run_market_safely("FUTURES", state)
 
+    # Persist state even if one market is unavailable.
     save_state(state)
 
     print("Scanner completed.")
