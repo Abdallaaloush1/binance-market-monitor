@@ -7,8 +7,8 @@ import ccxt
 # Public market data only. No API keys and no order execution.
 
 MIN_QUOTE_VOLUME = 5_000_000
-MAX_SYMBOLS = 15
-UNIVERSE_SIZE = 40
+MAX_SYMBOLS = 80
+UNIVERSE_SIZE = 150
 MAX_SPREAD = 0.001
 MIN_ATR_PCT = 0.25
 MAX_ATR_PCT = 6.0
@@ -40,7 +40,7 @@ REVERSAL_ONLY = True
 
 TIMEFRAME_MAP = {"1h": "1h", "15m": "15m", "5m": "5m"}
 
-EXCHANGE_IDS = ("bybit", "okx", "bitget", "gate", "hyperliquid")
+EXCHANGE_IDS = ("okx", "bitget", "gate")  # شلنا Bybit 403 و Hyperliquid USDC
 
 STABLE_BASE_ASSETS = {
     "USDC", "FDUSD", "TUSD", "USDP", "USDE", "DAI", "USDS",
@@ -48,6 +48,7 @@ STABLE_BASE_ASSETS = {
     "PYUSD", "USDX", "USDT", "GUSD", "FRAX", "LUSD", "SUSD",
     "USDK", "EURC", "EURI", "AEUR", "XAUT", "PAXG"
 }
+
 
 def _ema(values, period):
     if len(values) < period:
@@ -60,6 +61,7 @@ def _ema(values, period):
         current = (value - current) * multiplier + current
         out.append(current)
     return out
+
 
 def _rsi(values, period=14):
     if len(values) <= period:
@@ -81,6 +83,7 @@ def _rsi(values, period=14):
     rs = avg_gain / avg_loss
     return 100 - (100 / (1 + rs))
 
+
 def _macd_histogram(values):
     fast = _ema(values, 12)
     slow = _ema(values, 26)
@@ -90,6 +93,7 @@ def _macd_histogram(values):
     valid = [x for x in line if x is not None]
     signal = _ema(valid, 9)
     return valid[-1] - signal[-1] if signal else None
+
 
 def _atr(candles, period=14):
     ranges = []
@@ -102,6 +106,7 @@ def _atr(candles, period=14):
     for item in ranges[period:]:
         value = (value * (period - 1) + item) / period
     return value
+
 
 def _indicators(candles):
     if len(candles) < 210:
@@ -116,6 +121,7 @@ def _indicators(candles):
     avg_volume = sum(prior) / len(prior) if prior else 0
     return {"close": closes[-1], "ema20": e20[-1], "ema50": e50[-1], "ema200": e200[-1], "rsi": current_rsi, "macd_hist": current_macd, "volume_ok": (avg_volume > 0 and volumes[-1] > avg_volume)}
 
+
 def _trend(data):
     if (data["close"] > data["ema20"] > data["ema50"] and data["close"] > data["ema200"] and data["rsi"] > 45):
         return "LONG"
@@ -123,16 +129,19 @@ def _trend(data):
         return "SHORT"
     return None
 
+
 def _setup(data, direction):
     if direction == "LONG":
         return (data["close"] > data["ema20"] > data["ema50"] and data["macd_hist"] > 0 and 50 <= data["rsi"] <= 70)
     return (data["close"] < data["ema20"] < data["ema50"] and data["macd_hist"] < 0 and 30 <= data["rsi"] <= 50)
+
 
 def _confirm(data, vwap, direction):
     common = data["volume_ok"] and vwap is not None
     if direction == "LONG":
         return (common and data["close"] > data["ema20"] > data["ema50"] and data["macd_hist"] > 0 and 50 <= data["rsi"] <= 68 and data["close"] > vwap)
     return (common and data["close"] < data["ema20"] < data["ema50"] and data["macd_hist"] < 0 and 32 <= data["rsi"] <= 50 and data["close"] < vwap)
+
 
 def _trade(candles, direction):
     current_atr = _atr(candles)
@@ -160,6 +169,7 @@ def _trade(candles, direction):
     if (not MIN_RISK_PCT <= risk_pct <= MAX_RISK_PCT or net_rr < 2):
         return None
     return {"entry": entry, "stop": stop, "target": target, "risk_pct": risk_pct * 100, "net_rr": net_rr}
+
 
 # =========================================================
 # NEW: الارتداد LONG بعد ضغط بيع - للفيوتشر
@@ -203,15 +213,17 @@ def _reversal_check_1h(d1, change_24h, c1, funding_rate):
         return False, []
     if funding_rate is not None:
         reasons.append(f"فاندينج {funding_rate*100:.4f}% (شورتات بتدفع)")
+    # الانماط كلها للتأكيد فقط - مش شرط اساسي
+    # في عملات بتهبط وترتد من غير نمط كلاسيكي
     sweep = _detect_sweep(c1); dbl = _detect_double_bottom(c1); recl = _detect_reclaim(c1)
     if sweep:
-        reasons.append("نمط: كنس سيولة + استرجاع")
-    elif dbl:
-        reasons.append("نمط: دبل بوتوم")
-    elif recl:
-        reasons.append("نمط: استرجاع فوق الدعم")
-    else:
-        return False, []
+        reasons.append("نمط: كنس سيولة + استرجاع (تأكيد)")
+    if dbl:
+        reasons.append("نمط: دبل بوتوم (تأكيد)")
+    if recl:
+        reasons.append("نمط: استرجاع فوق الدعم (تأكيد)")
+    if not (sweep or dbl or recl):
+        reasons.append("بدون نمط كلاسيكي - التأكيد من RSI + فاندينج + فوليوم")
     return True, reasons
 
 def _reversal_confirm_5m(d5, vwap):
@@ -241,6 +253,7 @@ def _reversal_trade(c5, c1):
     tp3 = max(tp3, entry * 1.036)
     return {"entry": entry, "stop": stop, "tp1": tp1, "tp2": tp2, "tp3": tp3, "risk_pct": risk_pct*100, "tp1_rr": (tp1-entry)/risk, "tp2_rr": (tp2-entry)/risk, "net_rr": (tp1-entry)/risk}
 
+
 def _fmt(value):
     if value >= 1000:
         return f"{value:,.3f}"
@@ -248,11 +261,13 @@ def _fmt(value):
         return f"{value:.5f}"
     return f"{value:.8f}"
 
+
 def _closed_candles(exchange, symbol, timeframe, limit=250):
     rows = exchange.fetch_ohlcv(symbol, timeframe=timeframe, limit=limit)
     now = exchange.milliseconds()
     duration = exchange.parse_timeframe(timeframe) * 1000
     return [x for x in rows if int(x[0]) + duration <= now]
+
 
 def _daily_vwap(exchange, symbol):
     now = exchange.milliseconds()
@@ -267,9 +282,11 @@ def _daily_vwap(exchange, symbol):
     pv = sum(((x[2] + x[3] + x[4]) / 3) * x[5] for x in rows)
     return pv / volume
 
+
 def _capabilities(exchange):
     has = exchange.has or {}
     return {"ohlcv": has.get("fetchOHLCV") is True, "order_book": has.get("fetchOrderBook") is True, "funding": has.get("fetchFundingRate") is True, "open_interest": has.get("fetchOpenInterest") is True}
+
 
 def _market_is_usdt_perpetual(market):
     if not market.get("active", True):
@@ -285,12 +302,14 @@ def _market_is_usdt_perpetual(market):
         return False
     return True
 
+
 def _exchange_instance(exchange_id):
     exchange_classes = {"bybit": ccxt.bybit, "okx": ccxt.okx, "bitget": ccxt.bitget, "gate": ccxt.gate, "hyperliquid": ccxt.hyperliquid}
     klass = exchange_classes.get(exchange_id)
     if klass is None:
         raise RuntimeError(f"Exchange غير مدعوم في CCXT: {exchange_id}")
     return klass({"enableRateLimit": True, "timeout": 20000, "options": {"defaultType": "swap"}})
+
 
 def _scan_one_exchange(exchange_id, state, send_telegram):
     stats = {"status": "STARTING", "eligible": 0, "checked": 0, "failed_1h": 0, "failed_15m": 0, "failed_5m": 0, "failed_risk": 0, "failed_entry_drift": 0, "failed_book": 0, "stale": 0, "errors": 0, "new_signals": 0, "error": "", "capabilities": {}}
@@ -525,6 +544,7 @@ def _scan_one_exchange(exchange_id, state, send_telegram):
             except Exception:
                 pass
     return stats
+
 
 def run_multi_futures_safely(state, send_telegram):
     combined = {"status": "OK", "eligible": 0, "checked": 0, "failed_1h": 0, "failed_15m": 0, "failed_5m": 0, "failed_risk": 0, "failed_entry_drift": 0, "failed_book": 0, "stale": 0, "errors": 0, "new_signals": 0, "error": "", "exchanges": {}}
