@@ -36,6 +36,8 @@ FUNDING_MAX = 0.0001              # فاندينج سالب او قريب من �
 PRICE_CHANGE_24H_MIN = -15.0      # نازل بس مش ميت
 PRICE_CHANGE_24H_MAX = -1.5       # لازم يكون نازل شوية = ضغط بيع
 MIN_SCORE = 7                     # لازم يجيب 7 نقط عشان نبعت اشارة
+# أسهم / ETF / سلع على Bitget - مش كريبتو، بنستبعدها
+STOCK_BLACKLIST = {"TQQQ","MSTR","AAPL","MSFT","NVDA","TSLA","AMZN","GOOGL","GOOG","META","SPY","QQQ","COIN","NFLX","AMD","PLTR","XAU","XAG","US30","NAS100","SPX500","USTECH","CRUDE","GOLD","SILVER","EURUSD","GBPUSD","USDJPY","NVDAUSDT","AAPLUSDT"}
 
 # ===== ادوات =====
 def log(msg):
@@ -118,6 +120,8 @@ def get_tickers():
                 continue
             if '_' in sym or 'USDC' in sym:
                 continue
+            if sym[:-4] in STOCK_BLACKLIST:
+                continue  # سهم مش كريبتو - TQQQ, MSTR, AAPL...
             try:
                 qv = float(t['quoteVolume'])
                 pc = float(t['priceChangePercent'])
@@ -143,6 +147,8 @@ def get_tickers():
             sym = t.get('symbol','')
             if not sym.endswith('USDT'):
                 continue
+            if sym[:-4] in STOCK_BLACKLIST:
+                continue  # سهم مش كريبتو
             try:
                 price = float(t.get('lastPr', 0))
                 qv = float(t.get('usdtVolume', 0))
@@ -183,19 +189,37 @@ def get_klines(symbol, interval, limit=100, source='BINANCE'):
     vols = [float(x[5]) for x in data]
     return closes, highs, lows, vols, data
 
-def get_funding(symbol):
+def get_funding(symbol, source='BINANCE'):
+    if source == 'BITGET':
+        try:
+            d = get_json("https://api.bitget.com/api/v2/mix/market/funding-rate", {'symbol': symbol, 'productType': 'USDT-FUTURES'})
+            arr = d.get('data', [])
+            if arr:
+                return float(arr[0].get('fundingRate', 0))
+            return None
+        except:
+            return None
     try:
         d = get_json(f"{BASE}/fapi/v1/fundingRate", {'symbol': symbol, 'limit': 1})
         return float(d[0]['fundingRate']) if d else 0
     except:
-        return 0
+        return None
 
-def get_oi(symbol):
+def get_oi(symbol, source='BINANCE'):
+    if source == 'BITGET':
+        try:
+            d = get_json("https://api.bitget.com/api/v2/mix/market/open-interest", {'symbol': symbol, 'productType': 'USDT-FUTURES'})
+            arr = d.get('data', [])
+            if arr:
+                return float(arr[0].get('openInterest', 0))
+            return None
+        except:
+            return None
     try:
         d = get_json(f"{BASE}/fapi/v1/openInterest", {'symbol': symbol})
         return float(d['openInterestVal'])
     except:
-        return 0
+        return None
 
 def get_taker_ratio(symbol):
     # taker buy/sell ratio - لو فوق 1 يبقى الشراء اقوى
@@ -258,9 +282,9 @@ def analyze_symbol(t):
     atr1 = atr(h1, l1, c1, 14)
     atr_pct = atr1/price*100 if price else 1
     is_bitget = t.get('source','BINANCE') == 'BITGET'
-    funding = get_funding(sym) if not is_bitget else 0
-    oi = get_oi(sym) if not is_bitget else 10_000_000
-    taker = 1.0 if is_bitget else get_taker_ratio(sym)  # Bitget taker مش متاح من غير API key - مننقصش السكور على الفاضي
+    funding = get_funding(sym, source='BITGET' if is_bitget else 'BINANCE')
+    oi = get_oi(sym, source='BITGET' if is_bitget else 'BINANCE')
+    taker = None if is_bitget else get_taker_ratio(sym)  # Bitget taker مش متاح من غير API key - مش بندي سكور فيك
     ls_ratio = 1.0 if is_bitget else get_long_short_ratio(sym)
     patterns = detect_patterns(c1, h1, l1)
 
@@ -271,13 +295,13 @@ def analyze_symbol(t):
         score += 2; reasons.append(f"RSI ساعة {rsi1:.1f} تشبع بيع")
     if rsi4 < RSI_4H_MAX:
         score += 1; reasons.append(f"RSI 4س {rsi4:.1f}")
-    if funding <= FUNDING_MAX:
+    if funding is not None and funding <= FUNDING_MAX:
         score += 1; reasons.append(f"فاندينج {funding*100:.4f}% (شورتات بتدفع)")
-    if taker > 1.05:
+    if taker is not None and taker > 1.05:
         score += 2; reasons.append(f"شراء Taker {taker:.2f} اقوى من البيع")
-    elif taker > 1.0:
+    elif taker is not None and taker > 1.0:
         score += 1; reasons.append(f"Taker {taker:.2f} متوازن مائل للشرا")
-    if oi >= MIN_OPEN_INTEREST:
+    if oi is not None and oi >= MIN_OPEN_INTEREST:
         score += 1; reasons.append(f"OI ${oi/1e6:.1f}M سيولة عالية")
     if patterns:
         score += 2; reasons.append("نمط: " + " + ".join(patterns))
@@ -290,7 +314,10 @@ def analyze_symbol(t):
     if price < e7 and price > low_4h:
         score += 1; reasons.append("تحت EMA7 بس فوق الدعم = ارتداد محتمل")
 
-    log(f"{sym} score={score} rsi1={rsi1:.1f} rsi4={rsi4:.1f} fund={funding} taker={taker:.2f} oi={oi/1e6:.1f}M patterns={patterns}")
+    _f = f"{funding*100:.4f}%" if funding is not None else "غير متاح"
+    _o = f"${oi/1e6:.1f}M" if oi is not None else "غير متاح"
+    _tk = f"{taker:.2f}" if taker is not None else "غير متاح"
+    log(f"{sym} score={score} rsi1={rsi1:.1f} rsi4={rsi4:.1f} fund={_f} taker={_tk} oi={_o} patterns={patterns}")
 
     if score < MIN_SCORE:
         return None
@@ -358,9 +385,9 @@ def format_msg(s):
 📊 التحليل:
 • سكور: {s['score']}/11
 • RSI ساعة: {s['rsi1']:.1f} | RSI 4س: {s['rsi4']:.1f}
-• فاندينج: {s['funding']*100:.4f}%
-• Taker شرا/بيع: {s['taker']:.2f}
-• OI: ${s['oi']/1e6:.1f}M | فوليوم 24س: ${s['quoteVolume']/1e6:.1f}M
+• فاندينج: {f"{s['funding']*100:.4f}%" if s['funding'] is not None else 'غير متاح'}
+• Taker شرا/بيع: {f"{s['taker']:.2f}" if s['taker'] is not None else 'غير متاح'}
+• OI: {f"${s['oi']/1e6:.1f}M" if s['oi'] is not None else 'غير متاح'} | فوليوم 24س: {s['quoteVolume']/1e6:.1f}M دولار
 • تغير 24س: {s['change24h']:.2f}%
 • EMA7: {s['ema7']:.4f} | EMA25: {s['ema25']:.4f}
 • الأنماط: {', '.join(s['patterns']) if s['patterns'] else 'استرجاع من دعم'}
