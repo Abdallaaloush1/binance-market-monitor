@@ -1,1107 +1,383 @@
-import json
+
+"""
+binance-market-monitor - main.py
+استراتيجية: LONG ارتداد بعد ضغط بيع عالي + سيولة + دخول شرا
+- سكانر لكل عملات Binance Futures
+- فلتر سيولة + ضغط بيع + دخول شرا
+- تحليل شارت زي TradingView: EMA, RSI, MACD, ATR, انماط (كنس سيولة / دبل بوتوم / استرجاع)
+- يطلع صفقة: دخول / وقف / 3 اهداف
+- يبعتها تليجرام + يمنع التكرار بـ signal_state.json
+- مصمم يشتغل على GitHub Actions كل ساعة
+
+Secrets المطلوبة في GitHub:
+TELEGRAM_BOT_TOKEN
+TELEGRAM_CHAT_ID
+"""
+
 import os
+import json
 import time
-import urllib.parse
-import urllib.request
-import urllib.error
+import requests
 from datetime import datetime, timezone
 
-from futures_multi import run_multi_futures_safely
-
-# =========================================================
-# CONFIGURATION
-# =========================================================
-SPOT_URL = "https://data-api.binance.vision"
+BASE = "https://fapi.binance.com"
+TELEGRAM_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
+TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
 STATE_FILE = "signal_state.json"
+COOLDOWN_HOURS = 6
+
+# ===== اعدادات الاستراتيجية - تقدر تغيرها من هنا =====
+MIN_QUOTE_VOLUME_24H = 20_000_000  # سيولة: اقل فوليوم 20 مليون
+MIN_OPEN_INTEREST = 5_000_000     # اقل OI 5 مليون
+MAX_SYMBOLS_TO_SCAN = 120         # عشان GitHub Actions ميطولش
+RSI_1H_MAX = 42                   # ضغط بيع: RSI ساعة اقل من 42
+RSI_4H_MAX = 48
+FUNDING_MAX = 0.0001              # فاندينج سالب او قريب من صفر = شورتات كتير
+PRICE_CHANGE_24H_MIN = -15.0      # نازل بس مش ميت
+PRICE_CHANGE_24H_MAX = -1.5       # لازم يكون نازل شوية = ضغط بيع
+MIN_SCORE = 7                     # لازم يجيب 7 نقط عشان نبعت اشارة
+
+# ===== ادوات =====
+def log(msg):
+    print(f"[{datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')} UTC] {msg}", flush=True)
+
+def get_json(url, params=None, timeout=15):
+    r = requests.get(url, params=params, timeout=timeout)
+    r.raise_for_status()
+    return r.json()
 
-MIN_QUOTE_VOLUME = 5_000_000
-MAX_SYMBOLS = 15
-UNIVERSE_SIZE = 40
-MAX_SPREAD = 0.001
-MIN_ATR_PCT = 0.25
-MAX_ATR_PCT = 6.0
-
-# Illustrative taker-fee assumption per side + slippage per side.
-# These are NOT the user's actual Binance fees or guaranteed costs.
-FEE_RATE = 0.001
-SLIPPAGE_RATE = 0.0005
-COST_PER_SIDE = FEE_RATE + SLIPPAGE_RATE
-
-MIN_RISK_PCT = 0.003
-MAX_RISK_PCT = 0.025
-
-# Reject an entry if live quote drifts more than 0.25R
-# from the candle-close reference entry.
-MAX_ENTRY_DRIFT_R = 0.25
-
-DEPTH_LIMIT = 100
-BOOK_RANGE = 0.001
-MIN_BOOK_SIDE_USDT = 10_000
-MAX_SAVED_SIGNALS = 2000
-MAX_SIGNAL_AGE_MS = 8 * 60 * 1000
-REQUEST_TIMEOUT = 20
-REQUEST_RETRIES = 3
-
-STABLE_BASE_ASSETS = {
-    "USDC", "FDUSD", "TUSD", "USDP", "USDE", "DAI", "USDS",
-    "BUSD", "EUR", "USTC", "USD1", "RLUSD", "RWUSD", "USDD",
-    "PYUSD", "USDX", "USDT", "GUSD", "FRAX", "LUSD", "SUSD",
-    "USDK", "EURC", "EURI", "AEUR", "XAUT", "PAXG"
-}
-
-# =========================================================
-# HTTP
-# =========================================================
-def api(base_url, path, params=None):
-    query = urllib.parse.urlencode(params or {})
-    url = f"{base_url}{path}" + (f"?{query}" if query else "")
-    last_error = None
-
-    for attempt in range(REQUEST_RETRIES):
-        try:
-            request = urllib.request.Request(
-                url,
-                headers={"User-Agent": "Mozilla/5.0 market-monitor/2.1"}
-            )
-
-            with urllib.request.urlopen(
-                request, timeout=REQUEST_TIMEOUT
-            ) as response:
-                return json.loads(response.read().decode("utf-8"))
-
-        except urllib.error.HTTPError as error:
-            # HTTP 451 is a restriction response.
-            # Retrying the same request will not solve it.
-            if error.code == 451:
-                raise RuntimeError(
-                    f"HTTP 451: Service unavailable due to "
-                    f"regional or legal restrictions: {path}"
-                ) from error
-
-            last_error = error
-
-            if attempt < REQUEST_RETRIES - 1:
-                time.sleep(1.5 * (2 ** attempt))
-
-        except Exception as error:
-            last_error = error
-
-            if attempt < REQUEST_RETRIES - 1:
-                time.sleep(1.5 * (2 ** attempt))
-
-    raise RuntimeError(
-        f"API request failed: {path}: {last_error}"
-    )
-
-
-def send_telegram(message):
-    token = os.environ.get("TELEGRAM_BOT_TOKEN")
-    chat_id = os.environ.get("TELEGRAM_CHAT_ID")
-
-    if not token or not chat_id:
-        raise RuntimeError("Telegram secrets are missing.")
-
-    url = f"https://api.telegram.org/bot{token}/sendMessage"
-
-    payload = urllib.parse.urlencode({
-        "chat_id": chat_id,
-        "text": message,
-        "disable_web_page_preview": "true"
-    }).encode("utf-8")
-
-    request = urllib.request.Request(url, data=payload)
-
-    with urllib.request.urlopen(
-        request, timeout=REQUEST_TIMEOUT
-    ) as response:
-        result = json.loads(response.read().decode("utf-8"))
-
-    if not result.get("ok"):
-        raise RuntimeError("Telegram rejected the message.")
-
-
-def utc_now_ms():
-    return int(time.time() * 1000)
-
-
-def utc_day_start_ms():
-    now = datetime.now(timezone.utc)
-    midnight = datetime(
-        now.year, now.month, now.day, tzinfo=timezone.utc
-    )
-    return int(midnight.timestamp() * 1000)
-
-
-# =========================================================
-# INDICATORS
-# =========================================================
-def ema(values, period):
-    if len(values) < period:
-        return []
-
-    multiplier = 2 / (period + 1)
-    result = [None] * (period - 1)
-
-    current = sum(values[:period]) / period
-    result.append(current)
-
-    for value in values[period:]:
-        current = (value - current) * multiplier + current
-        result.append(current)
-
-    return result
-
-
-def rsi(values, period=14):
-    if len(values) <= period:
-        return None
-
-    changes = [
-        values[i] - values[i - 1]
-        for i in range(1, len(values))
-    ]
-
-    gains = [max(x, 0) for x in changes]
-    losses = [max(-x, 0) for x in changes]
-
-    avg_gain = sum(gains[:period]) / period
-    avg_loss = sum(losses[:period]) / period
-
-    for i in range(period, len(gains)):
-        avg_gain = (
-            avg_gain * (period - 1) + gains[i]
-        ) / period
-
-        avg_loss = (
-            avg_loss * (period - 1) + losses[i]
-        ) / period
-
-    if avg_gain == 0 and avg_loss == 0:
-        return 50.0
-
-    if avg_loss == 0:
-        return 100.0
-
-    if avg_gain == 0:
-        return 0.0
-
-    rs = avg_gain / avg_loss
-    return 100 - (100 / (1 + rs))
-
-
-def macd_histogram(values):
-    fast = ema(values, 12)
-    slow = ema(values, 26)
-
-    if not fast or not slow:
-        return None
-
-    line = [
-        None if fast[i] is None or slow[i] is None
-        else fast[i] - slow[i]
-        for i in range(len(values))
-    ]
-
-    valid = [x for x in line if x is not None]
-    signal = ema(valid, 9)
-
-    if not signal:
-        return None
-
-    return valid[-1] - signal[-1]
-
-
-def atr(candles, period=14):
-    ranges = []
-
-    for i in range(1, len(candles)):
-        high = candles[i]["high"]
-        low = candles[i]["low"]
-        previous_close = candles[i - 1]["close"]
-
-        ranges.append(max(
-            high - low,
-            abs(high - previous_close),
-            abs(low - previous_close)
-        ))
-
-    if len(ranges) < period:
-        return None
-
-    value = sum(ranges[:period]) / period
-
-    for item in ranges[period:]:
-        value = (
-            value * (period - 1) + item
-        ) / period
-
-    return value
-
-
-def indicators(candles):
-    if len(candles) < 210:
-        return None
-
-    closes = [c["close"] for c in candles]
-    volumes = [c["volume"] for c in candles]
-
-    e20 = ema(closes, 20)
-    e50 = ema(closes, 50)
-    e200 = ema(closes, 200)
-
-    current_rsi = rsi(closes)
-    current_macd = macd_histogram(closes)
-
-    if (
-        not e20 or not e50 or not e200
-        or current_rsi is None
-        or current_macd is None
-    ):
-        return None
-
-    previous_volumes = volumes[-21:-1]
-
-    avg_volume = (
-        sum(previous_volumes) / len(previous_volumes)
-        if previous_volumes else 0
-    )
-
-    return {
-        "close": closes[-1],
-        "ema20": e20[-1],
-        "ema50": e50[-1],
-        "ema200": e200[-1],
-        "ema20_rising": e20[-1] > e20[-2],
-        "rsi": current_rsi,
-        "macd_hist": current_macd,
-        "volume_ok": (
-            avg_volume > 0
-            and volumes[-1] > avg_volume
-        )
-    }
-
-
-# =========================================================
-# CANDLES / VWAP
-# =========================================================
-def get_candles(
-    base_url,
-    path,
-    symbol,
-    interval,
-    limit=250,
-    start_time=None,
-    end_time=None
-):
-    params = {
-        "symbol": symbol,
-        "interval": interval,
-        "limit": limit
-    }
-
-    if start_time is not None:
-        params["startTime"] = start_time
-
-    if end_time is not None:
-        params["endTime"] = end_time
-
-    raw = api(base_url, path, params)
-    now = utc_now_ms()
-    result = []
-
-    for row in raw:
-        close_time = int(row[6])
-
-        if close_time >= now:
-            continue
-
-        result.append({
-            "open_time": int(row[0]),
-            "open": float(row[1]),
-            "high": float(row[2]),
-            "low": float(row[3]),
-            "close": float(row[4]),
-            "volume": float(row[5]),
-            "close_time": close_time
-        })
-
-    return result
-
-
-def daily_vwap(base_url, path, symbol):
-    candles = get_candles(
-        base_url,
-        path,
-        symbol,
-        "5m",
-        1000,
-        start_time=utc_day_start_ms(),
-        end_time=utc_now_ms()
-    )
-
-    if not candles:
-        return None
-
-    pv = sum(
-        (
-            (c["high"] + c["low"] + c["close"]) / 3
-        ) * c["volume"]
-        for c in candles
-    )
-
-    volume = sum(c["volume"] for c in candles)
-
-    return pv / volume if volume > 0 else None
-
-
-# =========================================================
-# SPOT MARKET DATA + UNIVERSE
-# =========================================================
-def get_spot_symbols():
-    info = api(SPOT_URL, "/api/v3/exchangeInfo")
-
-    return {
-        x["symbol"] for x in info["symbols"]
-        if x.get("status") == "TRADING"
-        and x.get("quoteAsset") == "USDT"
-        and x.get("isSpotTradingAllowed", False)
-        and x.get("baseAsset") not in STABLE_BASE_ASSETS
-    }
-
-
-def market_candidates(market):
-    if market != "SPOT":
-        raise ValueError("main.py handles Spot only; Futures uses futures_multi.py")
-
-    base = SPOT_URL
-    ticker_path = "/api/v3/ticker/24hr"
-    allowed = get_spot_symbols()
-
-    tickers = api(base, ticker_path)
-    book_rows = api(base, "/api/v3/ticker/bookTicker")
-    book_by_symbol = {
-        row["symbol"]: row for row in book_rows
-    }
-
-    candidates = []
-
-    for ticker in tickers:
-        symbol = ticker.get("symbol")
-
-        if symbol not in allowed:
-            continue
-
-        quote_volume = float(ticker.get("quoteVolume", 0))
-        book_row = book_by_symbol.get(symbol, {})
-
-        bid = float(book_row.get("bidPrice", 0))
-        ask = float(book_row.get("askPrice", 0))
-
-        if (
-            quote_volume < MIN_QUOTE_VOLUME
-            or bid <= 0
-            or ask <= 0
-            or ask < bid
-        ):
-            continue
-
-        mid = (bid + ask) / 2
-        spread = (ask - bid) / mid
-
-        if spread <= MAX_SPREAD:
-            candidates.append({
-                "symbol": symbol,
-                "quote_volume": quote_volume,
-                "spread": spread
-            })
-
-    candidates.sort(
-        key=lambda x: x["quote_volume"],
-        reverse=True
-    )
-
-    return candidates[:UNIVERSE_SIZE]
-
-
-def select_symbols(market):
-    if market != "SPOT":
-        raise ValueError("select_symbols is reserved for Spot.")
-
-    base = SPOT_URL
-    path = "/api/v3/klines"
-    selected = []
-
-    for item in market_candidates(market):
-        try:
-            candles = get_candles(
-                base, path, item["symbol"], "1h", 250
-            )
-
-            if len(candles) < 210:
-                continue
-
-            current_atr = atr(candles)
-            close = candles[-1]["close"]
-
-            if current_atr is None or close <= 0:
-                continue
-
-            atr_pct = current_atr / close * 100
-
-            if MIN_ATR_PCT <= atr_pct <= MAX_ATR_PCT:
-                item.update({
-                    "atr_pct": atr_pct,
-                    "candles_1h": candles
-                })
-
-                selected.append(item)
-
-            if len(selected) >= MAX_SYMBOLS:
-                break
-
-        except Exception as error:
-            print(
-                f"{market} universe filter error "
-                f"{item['symbol']}: {error}"
-            )
-
-    return selected
-
-
-# =========================================================
-# SPOT ORDER BOOK / LIVE ENTRY QUOTE
-# =========================================================
-def get_entry_quote(market, symbol, direction):
-    if market != "SPOT":
-        raise ValueError("Live quote in main.py is Spot-only.")
-
-    quote = api(
-        SPOT_URL,
-        "/api/v3/ticker/bookTicker",
-        {"symbol": symbol}
-    )
-
-    bid = float(quote.get("bidPrice", 0))
-    ask = float(quote.get("askPrice", 0))
-
-    if bid <= 0 or ask <= 0 or ask < bid:
-        raise RuntimeError("Invalid live bid/ask quote.")
-
-    return ask if direction == "LONG" else bid
-
-
-def check_entry_drift(entry, stop, live_quote):
-    risk_distance = abs(entry - stop)
-
-    if risk_distance <= 0:
-        return False, None
-
-    drift_r = abs(live_quote - entry) / risk_distance
-
-    return (
-        drift_r <= MAX_ENTRY_DRIFT_R,
-        drift_r
-    )
-
-
-def check_order_book(market, symbol):
-    if market != "SPOT":
-        raise ValueError("Order book in main.py is Spot-only.")
-
-    book = api(
-        SPOT_URL,
-        "/api/v3/depth",
-        {"symbol": symbol, "limit": DEPTH_LIMIT}
-    )
-
-    bids = [
-        (float(p), float(q))
-        for p, q in book.get("bids", [])
-    ]
-
-    asks = [
-        (float(p), float(q))
-        for p, q in book.get("asks", [])
-    ]
-
-    if not bids or not asks:
-        return False, 0.0, 0.0
-
-    midpoint = (bids[0][0] + asks[0][0]) / 2
-
-    lower = midpoint * (1 - BOOK_RANGE)
-    upper = midpoint * (1 + BOOK_RANGE)
-
-    bid_value = sum(
-        p * q for p, q in bids if p >= lower
-    )
-
-    ask_value = sum(
-        p * q for p, q in asks if p <= upper
-    )
-
-    return (
-        bid_value >= MIN_BOOK_SIDE_USDT
-        and ask_value >= MIN_BOOK_SIDE_USDT,
-        bid_value,
-        ask_value
-    )
-
-
-# =========================================================
-# SPOT SIGNAL RULES
-# =========================================================
-def trend_direction(data):
-    bullish = (
-        data["close"] > data["ema20"] > data["ema50"]
-        and data["close"] > data["ema200"]
-        and data["rsi"] > 45
-    )
-
-    bearish = (
-        data["close"] < data["ema20"] < data["ema50"]
-        and data["close"] < data["ema200"]
-        and data["rsi"] < 55
-    )
-
-    return (
-        "LONG" if bullish
-        else "SHORT" if bearish
-        else None
-    )
-
-
-def setup_direction(data, direction):
-    if direction == "LONG":
-        return (
-            data["close"] > data["ema20"] > data["ema50"]
-            and data["macd_hist"] > 0
-            and 50 <= data["rsi"] <= 70
-        )
-
-    return (
-        data["close"] < data["ema20"] < data["ema50"]
-        and data["macd_hist"] < 0
-        and 30 <= data["rsi"] <= 50
-    )
-
-
-def confirm_direction(data, vwap, direction):
-    common = (
-        data["volume_ok"]
-        and vwap is not None
-    )
-
-    if direction == "LONG":
-        return (
-            common
-            and data["close"] > data["ema20"] > data["ema50"]
-            and data["macd_hist"] > 0
-            and 50 <= data["rsi"] <= 68
-            and data["close"] > vwap
-        )
-
-    return (
-        common
-        and data["close"] < data["ema20"] < data["ema50"]
-        and data["macd_hist"] < 0
-        and 32 <= data["rsi"] <= 50
-        and data["close"] < vwap
-    )
-
-
-def calculate_trade(candles, direction):
-    current_atr = atr(candles)
-
-    if current_atr is None:
-        return None
-
-    entry = candles[-1]["close"]
-
-    if direction == "LONG":
-        stop = (
-            min(c["low"] for c in candles[-12:])
-            - 0.2 * current_atr
-        )
-
-        if stop <= 0 or stop >= entry:
-            return None
-
-        risk = (
-            entry * (1 + COST_PER_SIDE)
-            - stop * (1 - COST_PER_SIDE)
-        )
-
-        target = (
-            entry * (1 + COST_PER_SIDE) + 2 * risk
-        ) / (1 - COST_PER_SIDE)
-
-        reward = (
-            target * (1 - COST_PER_SIDE)
-            - entry * (1 + COST_PER_SIDE)
-        )
-
-    else:
-        stop = (
-            max(c["high"] for c in candles[-12:])
-            + 0.2 * current_atr
-        )
-
-        if stop <= entry:
-            return None
-
-        risk = (
-            stop * (1 + COST_PER_SIDE)
-            - entry * (1 - COST_PER_SIDE)
-        )
-
-        target = (
-            entry * (1 - COST_PER_SIDE) - 2 * risk
-        ) / (1 + COST_PER_SIDE)
-
-        reward = (
-            entry * (1 - COST_PER_SIDE)
-            - target * (1 + COST_PER_SIDE)
-        )
-
-        if target <= 0 or target >= entry:
-            return None
-
-    risk_pct = abs(entry - stop) / entry
-    net_rr = reward / risk if risk > 0 else 0
-
-    if (
-        not MIN_RISK_PCT <= risk_pct <= MAX_RISK_PCT
-        or net_rr < 2
-    ):
-        return None
-
-    return {
-        "entry": entry,
-        "stop": stop,
-        "target": target,
-        "risk_pct": risk_pct * 100,
-        "net_rr": net_rr
-    }
-
-
-# =========================================================
-# STATE
-# =========================================================
 def load_state():
-    if not os.path.exists(STATE_FILE):
-        return {"spot": [], "futures": []}
-
     try:
-        with open(
-            STATE_FILE, "r", encoding="utf-8"
-        ) as file:
-            data = json.load(file)
-
-    except json.JSONDecodeError as error:
-        raise RuntimeError(
-            f"Invalid JSON in {STATE_FILE}: {error}"
-        )
-
-    if not isinstance(data, dict):
-        raise RuntimeError(
-            f"{STATE_FILE} must contain a JSON object"
-        )
-
-    # Backward compatibility: old sent_signals are Spot IDs.
-    spot = data.get(
-        "spot_signals",
-        data.get("sent_signals", [])
-    )
-
-    futures = data.get("futures_signals", [])
-
-    def clean(items):
-        if not isinstance(items, list):
-            raise RuntimeError(
-                "Signal state values must be JSON lists"
-            )
-
-        result = []
-
-        for value in items:
-            if (
-                isinstance(value, str)
-                and value
-                and not value.startswith("TEST_")
-                and value not in result
-            ):
-                result.append(value)
-
-        return result[-MAX_SAVED_SIGNALS:]
-
-    return {
-        "spot": clean(spot),
-        "futures": clean(futures)
-    }
-
+        with open(STATE_FILE, "r") as f:
+            return json.load(f)
+    except:
+        return {}
 
 def save_state(state):
-    payload = {
-        "spot_signals": state["spot"][-MAX_SAVED_SIGNALS:],
-        "futures_signals": state["futures"][-MAX_SAVED_SIGNALS:]
-    }
+    with open(STATE_FILE, "w") as f:
+        json.dump(state, f, indent=2)
 
-    temp = STATE_FILE + ".tmp"
+# ===== مؤشرات =====
+def ema(values, period):
+    if len(values) < period:
+        return [None]*len(values)
+    k = 2/(period+1)
+    out = [None]*(period-1)
+    e = sum(values[:period])/period
+    out.append(e)
+    for v in values[period:]:
+        e = v*k + e*(1-k)
+        out.append(e)
+    return out
 
-    with open(
-        temp, "w", encoding="utf-8"
-    ) as file:
-        json.dump(
-            payload,
-            file,
-            ensure_ascii=False,
-            indent=2
-        )
-        file.write("\n")
+def rsi(values, period=14):
+    if len(values) < period+1:
+        return 50
+    gains, losses = [], []
+    for i in range(1, len(values)):
+        d = values[i]-values[i-1]
+        gains.append(max(d,0)); losses.append(max(-d,0))
+    # Wilder
+    avg_g = sum(gains[:period])/period
+    avg_l = sum(losses[:period])/period
+    for i in range(period, len(gains)):
+        avg_g = (avg_g*(period-1)+gains[i])/period
+        avg_l = (avg_l*(period-1)+losses[i])/period
+    if avg_l == 0:
+        return 100
+    rs = avg_g/avg_l
+    return 100 - (100/(1+rs))
 
-    os.replace(temp, STATE_FILE)
+def atr(highs, lows, closes, period=14):
+    if len(closes) < 2:
+        return closes[-1]*0.01
+    trs=[]
+    for i in range(1, len(closes)):
+        tr = max(highs[i]-lows[i], abs(highs[i]-closes[i-1]), abs(lows[i]-closes[i-1]))
+        trs.append(tr)
+    if len(trs) < period:
+        return sum(trs)/len(trs) if trs else closes[-1]*0.01
+    return sum(trs[-period:])/period
 
-    print(
-        "Signal state saved: "
-        f"Spot={len(payload['spot_signals'])}, "
-        f"Futures={len(payload['futures_signals'])}"
-    )
+def macd(values):
+    if len(values) < 26:
+        return 0, 0
+    e12 = ema(values, 12)[-1]
+    e26 = ema(values, 26)[-1]
+    return e12-e26, 0
 
-
-# =========================================================
-# FORMATTING / SPOT SCANNER
-# =========================================================
-def fmt(value):
-    if value >= 1000:
-        return f"{value:,.3f}"
-
-    if value >= 1:
-        return f"{value:.5f}"
-
-    return f"{value:.8f}"
-
-
-def process_market(market, state):
-    if market != "SPOT":
-        raise ValueError("process_market in main.py is Spot-only.")
-
-    state_key = "spot"
-    saved_ids = state[state_key]
-    base = SPOT_URL
-    kline_path = "/api/v3/klines"
-
-    stats = {
-        "eligible": 0,
-        "checked": 0,
-        "failed_1h": 0,
-        "failed_15m": 0,
-        "failed_5m": 0,
-        "failed_risk": 0,
-        "failed_entry_drift": 0,
-        "failed_book": 0,
-        "stale": 0,
-        "errors": 0,
-        "new_signals": 0
-    }
-
-    selected = select_symbols(market)
-    stats["eligible"] = len(selected)
-
-    new_ids = list(saved_ids)
-    id_set = set(new_ids)
-
-    for item in selected:
-        symbol = item["symbol"]
-        stats["checked"] += 1
-
+# ===== بيانات Binance =====
+def get_tickers():
+    data = get_json(f"{BASE}/fapi/v1/ticker/24hr")
+    out=[]
+    for t in data:
+        sym = t['symbol']
+        if not sym.endswith('USDT'):
+            continue
+        if '_' in sym or 'USDC' in sym:
+            continue
         try:
-            d1 = indicators(item["candles_1h"])
-            direction = (
-                trend_direction(d1)
-                if d1 else None
-            )
+            qv = float(t['quoteVolume'])
+            pc = float(t['priceChangePercent'])
+            price = float(t['lastPrice'])
+        except:
+            continue
+        if qv < MIN_QUOTE_VOLUME_24H:
+            continue
+        if not (PRICE_CHANGE_24H_MIN <= pc <= PRICE_CHANGE_24H_MAX):
+            continue
+        out.append({'symbol': sym, 'price': price, 'quoteVolume': qv, 'change24h': pc})
+    out.sort(key=lambda x: x['quoteVolume'], reverse=True)
+    return out[:MAX_SYMBOLS_TO_SCAN]
 
-            if direction != "LONG":
-                stats["failed_1h"] += 1
-                continue
+def get_klines(symbol, interval, limit=100):
+    data = get_json(f"{BASE}/fapi/v1/klines", {'symbol': symbol, 'interval': interval, 'limit': limit})
+    closes = [float(x[4]) for x in data]
+    highs = [float(x[2]) for x in data]
+    lows = [float(x[3]) for x in data]
+    vols = [float(x[5]) for x in data]
+    return closes, highs, lows, vols, data
 
-            c15 = get_candles(
-                base, kline_path, symbol, "15m", 250
-            )
+def get_funding(symbol):
+    try:
+        d = get_json(f"{BASE}/fapi/v1/fundingRate", {'symbol': symbol, 'limit': 1})
+        return float(d[0]['fundingRate']) if d else 0
+    except:
+        return 0
 
-            c5 = get_candles(
-                base, kline_path, symbol, "5m", 250
-            )
+def get_oi(symbol):
+    try:
+        d = get_json(f"{BASE}/fapi/v1/openInterest", {'symbol': symbol})
+        return float(d['openInterestVal'])
+    except:
+        return 0
 
-            if len(c15) < 210 or len(c5) < 210:
-                stats["failed_15m"] += 1
-                continue
+def get_taker_ratio(symbol):
+    # taker buy/sell ratio - لو فوق 1 يبقى الشراء اقوى
+    try:
+        d = get_json(f"{BASE}/futures/data/takerlongshortRatio", {'symbol': symbol, 'period': '1h', 'limit': 1})
+        return float(d[0]['buySellRatio']) if d else 1.0
+    except:
+        return 1.0
 
-            d15 = indicators(c15)
-            d5 = indicators(c5)
+def get_long_short_ratio(symbol):
+    try:
+        d = get_json(f"{BASE}/futures/data/globalLongShortAccountRatio", {'symbol': symbol, 'period': '1h', 'limit': 1})
+        return float(d[0]['longShortRatio']) if d else 1.0
+    except:
+        return 1.0
 
-            if (
-                d15 is None
-                or d5 is None
-                or not setup_direction(d15, direction)
-            ):
-                stats["failed_15m"] += 1
-                continue
+# ===== كشف الانماط - زي TradingView =====
+def detect_patterns(closes, highs, lows):
+    patterns = []
+    if len(closes) < 30:
+        return patterns
+    last_close = closes[-1]
+    prev_low = min(lows[-20:-1])
+    last_low = lows[-1]
+    # 1) كنس سيولة: لو عمل لو جديد تحت لو الـ 20 شمعة اللي فاتت وبعدين قفل فوقه
+    if last_low < prev_low and last_close > prev_low:
+        patterns.append("كنس سيولة + استرجاع")
+    # 2) دبل بوتوم: قاعين قريبين من بعض
+    # نبسطها: اقل قاعين في اخر 30 شمعة الفرق بينهم اقل من 0.5%
+    sorted_lows = sorted(lows[-30:])
+    if len(sorted_lows) >= 2:
+        l1, l2 = sorted_lows[0], sorted_lows[1]
+        if abs(l1-l2)/l1 < 0.005 and last_close > (l1*1.005):
+            patterns.append("دبل بوتوم")
+    # 3) استرجاع فوق لو سابق
+    if last_close > closes[-3] and last_close > min(lows[-5:]):
+        patterns.append("استرجاع فوق الدعم")
+    # 4) وتد هابط: قمم بتنزل وقيعان بتنزل بس ببطء
+    highs_last = highs[-10:]
+    if highs_last[-1] < highs_last[0] and lows[-1] > lows[-10]:
+        patterns.append("وتد هابط / انضغاط")
+    return patterns
 
-            vwap = daily_vwap(
-                base, kline_path, symbol
-            )
+def analyze_symbol(t):
+    sym = t['symbol']
+    price = t['price']
+    try:
+        c1, h1, l1, v1, _ = get_klines(sym, '1h', 100)
+        c4, h4, l4, v4, _ = get_klines(sym, '4h', 100)
+    except Exception as e:
+        log(f"{sym} klines fail: {e}")
+        return None
 
-            if not confirm_direction(
-                d5, vwap, direction
-            ):
-                stats["failed_5m"] += 1
-                continue
+    rsi1 = rsi(c1, 14)
+    rsi4 = rsi(c4, 14)
+    e7 = ema(c1, 7)[-1]
+    e25 = ema(c1, 25)[-1]
+    e99 = ema(c1, 99)[-1] if len(c1)>=99 else c1[-1]
+    atr1 = atr(h1, l1, c1, 14)
+    atr_pct = atr1/price*100 if price else 1
+    funding = get_funding(sym)
+    oi = get_oi(sym)
+    taker = get_taker_ratio(sym)
+    ls_ratio = get_long_short_ratio(sym)
+    patterns = detect_patterns(c1, h1, l1)
 
-            candle_close_time = c5[-1]["close_time"]
-            age = utc_now_ms() - candle_close_time
+    # ===== السكور =====
+    score = 0
+    reasons = []
+    if rsi1 < RSI_1H_MAX:
+        score += 2; reasons.append(f"RSI ساعة {rsi1:.1f} تشبع بيع")
+    if rsi4 < RSI_4H_MAX:
+        score += 1; reasons.append(f"RSI 4س {rsi4:.1f}")
+    if funding <= FUNDING_MAX:
+        score += 1; reasons.append(f"فاندينج {funding*100:.4f}% (شورتات بتدفع)")
+    if taker > 1.05:
+        score += 2; reasons.append(f"شراء Taker {taker:.2f} اقوى من البيع")
+    elif taker > 1.0:
+        score += 1; reasons.append(f"Taker {taker:.2f} متوازن مائل للشرا")
+    if oi >= MIN_OPEN_INTEREST:
+        score += 1; reasons.append(f"OI ${oi/1e6:.1f}M سيولة عالية")
+    if patterns:
+        score += 2; reasons.append("نمط: " + " + ".join(patterns))
+    # السعر قريب من الدعم (اقل لو في 4 ساعات)
+    low_4h = min(l4[-20:])
+    dist_to_low = (price - low_4h)/low_4h*100
+    if 0 <= dist_to_low <= 2.0:
+        score += 1; reasons.append(f"قريب من دعم 4س ({dist_to_low:.2f}%)")
+    # لو لسه تحت EMA بس بيحاول يرجع
+    if price < e7 and price > low_4h:
+        score += 1; reasons.append("تحت EMA7 بس فوق الدعم = ارتداد محتمل")
 
-            if age < 0 or age > MAX_SIGNAL_AGE_MS:
-                stats["stale"] += 1
-                continue
+    log(f"{sym} score={score} rsi1={rsi1:.1f} rsi4={rsi4:.1f} fund={funding} taker={taker:.2f} oi={oi/1e6:.1f}M patterns={patterns}")
 
-            trade = calculate_trade(c5, direction)
+    if score < MIN_SCORE:
+        return None
 
-            if trade is None:
-                stats["failed_risk"] += 1
-                continue
+    # ===== بناء الصفقة =====
+    # الدخول: سعر الاغلاق الحالي او منطقة الدخول
+    entry = price
+    # الوقف: تحت اقل لو في الساعة + 0.5 ATR
+    sl = min(l1[-5:]) - atr1*0.3
+    # لو الوقف بعيد اكتر من 3% ظبطه على 2.5%
+    if (entry - sl)/entry > 0.03:
+        sl = entry * 0.975
+    risk = entry - sl
+    if risk <= 0:
+        return None
+    # الاهداف: على اساس ATR + مستويات تصفية الشورت زي استراتيجيتك بتاعة BTC
+    tp1 = entry + risk*1.5
+    tp2 = entry + risk*2.6
+    tp3 = entry + risk*4.0
+    # او على الاقل 1.5% / 2.6% / 3.6% زي BTC
+    tp1 = max(tp1, entry*1.015)
+    tp2 = max(tp2, entry*1.026)
+    tp3 = max(tp3, entry*1.036)
 
-            live_quote = get_entry_quote(
-                market, symbol, direction
-            )
+    rr1 = (tp1-entry)/risk
+    rr2 = (tp2-entry)/risk
 
-            drift_ok, drift_r = check_entry_drift(
-                trade["entry"],
-                trade["stop"],
-                live_quote
-            )
-
-            if not drift_ok:
-                stats["failed_entry_drift"] += 1
-                print(
-                    f"{market} {symbol}: entry drift rejected "
-                    f"({drift_r:.3f}R)"
-                )
-                continue
-
-            book_ok, bid_liq, ask_liq = check_order_book(
-                market, symbol
-            )
-
-            if not book_ok:
-                stats["failed_book"] += 1
-                continue
-
-            signal_id = (
-                f"{market}_{symbol}_{direction}_"
-                f"{candle_close_time}"
-            )
-
-            if signal_id in id_set:
-                continue
-
-            message = (
-                f"إشارة تداول جديدة | Binance Spot\n\n"
-                f"الزوج: {symbol}\n"
-                f"الاتجاه: BUY\n"
-                f"سعر الدخول المرجعي: {fmt(trade['entry'])}\n"
-                f"السعر الحالي التقريبي: {fmt(live_quote)}\n"
-                f"ابتعاد السعر عن الدخول: {drift_r:.3f}R\n"
-                f"Stop Loss: {fmt(trade['stop'])}\n"
-                f"Take Profit: {fmt(trade['target'])}\n"
-                f"المخاطرة السعرية: {trade['risk_pct']:.2f}%\n"
-                f"صافي R:R التقديري: 1:{trade['net_rr']:.2f}\n"
-                f"تأكيد الشموع: 1H / 15M / 5M\n"
-                f"VWAP UTC: {fmt(vwap)}\n"
-                f"Bid liquidity ±0.10%: ${bid_liq:,.0f}\n"
-                f"Ask liquidity ±0.10%: ${ask_liq:,.0f}\n\n"
-                f"وقت إغلاق شمعة 5M: "
-                f"{datetime.fromtimestamp(candle_close_time / 1000, timezone.utc).isoformat()}\n"
-                f"عمر الإشارة عند الفحص: {age / 1000:.0f} ثانية\n"
-                f"حد ابتعاد الدخول: {MAX_ENTRY_DRIFT_R:.2f}R\n"
-                f"التكاليف افتراضية وليست رسوم حسابك الفعلية.\n"
-                f"سعر الدخول هو إغلاق شمعة مؤكدة وليس ضمانًا لسعر تنفيذ متاح.\n"
-                f"السعر الحالي للتقييم فقط وقد يتغير قبل التنفيذ.\n"
-                f"تنبيه تحليلي فقط؛ لا يتم تنفيذ أي صفقة آليًا."
-            )
-
-            send_telegram(message)
-
-            new_ids.append(signal_id)
-            id_set.add(signal_id)
-
-            if len(new_ids) > MAX_SAVED_SIGNALS:
-                new_ids = new_ids[-MAX_SAVED_SIGNALS:]
-                id_set = set(new_ids)
-
-            stats["new_signals"] += 1
-            state[state_key] = new_ids[-MAX_SAVED_SIGNALS:]
-            save_state(state)
-
-        except Exception as error:
-            stats["errors"] += 1
-            print(
-                f"{market} error processing {symbol}: {error}"
-            )
-
-        time.sleep(0.15)
-
-    state[state_key] = new_ids[-MAX_SAVED_SIGNALS:]
-    return state[state_key], stats
-
-
-# =========================================================
-# SAFE MARKET EXECUTION
-# =========================================================
-def empty_market_stats():
     return {
-        "eligible": 0,
-        "checked": 0,
-        "failed_1h": 0,
-        "failed_15m": 0,
-        "failed_5m": 0,
-        "failed_risk": 0,
-        "failed_entry_drift": 0,
-        "failed_book": 0,
-        "stale": 0,
-        "errors": 0,
-        "new_signals": 0,
-        "status": "NOT_RUN",
-        "error": ""
+        'symbol': sym,
+        'price': price,
+        'entry': entry,
+        'sl': sl,
+        'tp1': tp1,
+        'tp2': tp2,
+        'tp3': tp3,
+        'score': score,
+        'rsi1': rsi1,
+        'rsi4': rsi4,
+        'funding': funding,
+        'oi': oi,
+        'taker': taker,
+        'ls_ratio': ls_ratio,
+        'atr_pct': atr_pct,
+        'change24h': t['change24h'],
+        'quoteVolume': t['quoteVolume'],
+        'patterns': patterns,
+        'reasons': reasons,
+        'rr1': rr1,
+        'rr2': rr2,
+        'ema7': e7,
+        'ema25': e25,
+        'ema99': e99,
     }
 
+def format_msg(s):
+    return f"""🟢 LONG - {s['symbol']}
+━━━━━━━━━━━━
+📍 الدخول: {s['entry']:.4f} - {s['entry']*1.001:.4f}
+🛑 الوقف: {s['sl']:.4f} (-{(s['entry']-s['sl'])/s['entry']*100:.2f}%)
+🎯 هدف 1: {s['tp1']:.4f} (+{(s['tp1']-s['entry'])/s['entry']*100:.2f}%)
+🎯 هدف 2: {s['tp2']:.4f} (+{(s['tp2']-s['entry'])/s['entry']*100:.2f}%)
+🎯 هدف 3: {s['tp3']:.4f} (+{(s['tp3']-s['entry'])/s['entry']*100:.2f}%)
+⚖️ ريسك/ريوارد هدف 1: 1:{s['rr1']:.1f}
 
-def run_market_safely(market, state):
-    stats = empty_market_stats()
+📊 التحليل:
+• سكور: {s['score']}/11
+• RSI ساعة: {s['rsi1']:.1f} | RSI 4س: {s['rsi4']:.1f}
+• فاندينج: {s['funding']*100:.4f}%
+• Taker شرا/بيع: {s['taker']:.2f}
+• OI: ${s['oi']/1e6:.1f}M | فوليوم 24س: ${s['quoteVolume']/1e6:.1f}M
+• تغير 24س: {s['change24h']:.2f}%
+• EMA7: {s['ema7']:.4f} | EMA25: {s['ema25']:.4f}
+• الأنماط: {', '.join(s['patterns']) if s['patterns'] else 'استرجاع من دعم'}
+• الأسباب: { ' | '.join(s['reasons'][:3]) }
 
+⚠️ إدارة: بيع 50% عند هدف 1 وانقل الوقف على الدخول. رافعة max 5x معزول، مخاطرة 1-2% فقط. ليست نصيحة مالية.
+"""
+
+def send_telegram(msg):
+    if not TELEGRAM_TOKEN or not TELEGRAM_CHAT_ID:
+        log("Telegram token/chat_id ناقص - بطبع الرسالة بس")
+        print(msg)
+        return False
+    url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
     try:
-        _, market_stats = process_market(market, state)
-        stats.update(market_stats)
-        stats["status"] = "OK"
+        r = requests.post(url, json={"chat_id": TELEGRAM_CHAT_ID, "text": msg}, timeout=15)
+        log(f"Telegram status {r.status_code}")
+        return r.status_code == 200
+    except Exception as e:
+        log(f"Telegram fail {e}")
+        return False
 
-    except Exception as error:
-        stats["status"] = "UNAVAILABLE"
-        stats["error"] = str(error)
-        stats["errors"] += 1
-        print(f"{market} market unavailable: {error}")
-
-    return stats
-
-
-# =========================================================
-# DIAGNOSTIC REPORT
-# =========================================================
-def diagnostic_message(spot_stats, futures_stats):
-    lines = [
-        "تقرير تشخيص Binance Spot + Multi-Exchange Perpetuals",
-        ""
-    ]
-
-    sections = [
-        ("SPOT | Binance", spot_stats),
-        ("PERPETUAL FUTURES | Multi-Exchange", futures_stats)
-    ]
-
-    for title, stats in sections:
-        lines.extend([
-            f"--- {title} ---",
-            f"الحالة: {stats.get('status', 'UNKNOWN')}",
-            f"الأزواج المؤهلة: {stats.get('eligible', 0)}",
-            f"الأزواج التي بدأ فحصها: {stats.get('checked', 0)}",
-            f"فشل اتجاه 1H: {stats.get('failed_1h', 0)}",
-            f"فشل سيناريو 15M: {stats.get('failed_15m', 0)}",
-            f"فشل تأكيد 5M: {stats.get('failed_5m', 0)}",
-            f"فشل المخاطرة: {stats.get('failed_risk', 0)}",
-            f"رفض ابتعاد سعر الدخول: {stats.get('failed_entry_drift', 0)}",
-            f"فشل دفتر الأوامر: {stats.get('failed_book', 0)}",
-            f"إشارات قديمة مستبعدة: {stats.get('stale', 0)}",
-            f"أخطاء: {stats.get('errors', 0)}",
-            f"إشارات جديدة: {stats.get('new_signals', 0)}"
-        ])
-
-        if stats.get("error"):
-            lines.append(
-                f"سبب تعذر السوق: {str(stats['error'])[:500]}"
-            )
-
-        if title.startswith("PERPETUAL"):
-            exchanges = stats.get("exchanges", {})
-            for exchange_id, exchange_stats in exchanges.items():
-                lines.extend([
-                    "",
-                    f"المنصة: {exchange_id.upper()}",
-                    f"الحالة: {exchange_stats.get('status', 'UNKNOWN')}",
-                    f"الأزواج المؤهلة: {exchange_stats.get('eligible', 0)}",
-                    f"الأزواج المفحوصة: {exchange_stats.get('checked', 0)}",
-                    f"الإشارات الجديدة: {exchange_stats.get('new_signals', 0)}",
-                    f"الأخطاء: {exchange_stats.get('errors', 0)}"
-                ])
-                if exchange_stats.get("error"):
-                    lines.append(
-                        f"سبب التعذر: {str(exchange_stats['error'])[:300]}"
-                    )
-
-        lines.append("")
-
-    lines.append(
-        "بيانات عامة فقط؛ لا توجد صلاحية تداول أو سحب."
-    )
-    return "\n".join(lines)
-
-
-# =========================================================
-# MAIN
-# =========================================================
 def main():
-    manual_run = (
-        os.environ.get("GITHUB_EVENT_NAME")
-        == "workflow_dispatch"
-    )
-
+    log("=== بدء السكانر ===")
     state = load_state()
+    now = time.time()
+    try:
+        tickers = get_tickers()
+    except Exception as e:
+        log(f"tickers fail {e}")
+        return
+    log(f"هفحص {len(tickers)} عملة")
+    signals = []
+    for t in tickers:
+        # منع التكرار
+        last = state.get(t['symbol'], 0)
+        if now - last < COOLDOWN_HOURS*3600:
+            continue
+        try:
+            sig = analyze_symbol(t)
+            if sig:
+                signals.append(sig)
+        except Exception as e:
+            log(f"{t['symbol']} error {e}")
+            continue
+        time.sleep(0.15)  # عشان منعديش Rate Limit
 
-    print(
-        f"Loaded signal state: "
-        f"Spot={len(state['spot'])}, "
-        f"Futures={len(state['futures'])}"
-    )
+    # رتب بالسكور و خد احسن 3 بس عشان القناة متتسبامش
+    signals.sort(key=lambda x: x['score'], reverse=True)
+    signals = signals[:3]
 
-    # Spot scan remains on Binance and runs independently.
-    print("Starting SPOT market scan...")
-    spot_stats = run_market_safely("SPOT", state)
+    if not signals:
+        log("مفيش اشارات النهاردة")
+        send_telegram("🔍 السكانر خلص - مفيش عملة حققت شروط LONG ارتداد (سكور 7+) دلوقتي. هستنى الساعة الجاية.")
+        return
 
-    # Perpetual futures are scanned independently through CCXT exchanges.
-    # No Binance USD-M Futures endpoint is called from this main flow.
-    print("Starting MULTI-EXCHANGE PERPETUAL FUTURES scan...")
-    futures_stats = run_multi_futures_safely(state, send_telegram)
+    for s in signals:
+        msg = format_msg(s)
+        send_telegram(msg)
+        state[s['symbol']] = now
+        log(f"بعت اشارة {s['symbol']}")
 
-    # Persist both Spot and multi-exchange Futures signal IDs.
     save_state(state)
-
-    print("Scanner completed.")
-    print(json.dumps(
-        {
-            "spot": spot_stats,
-            "futures": futures_stats
-        },
-        ensure_ascii=False,
-        indent=2
-    ))
-
-    if manual_run:
-        send_telegram(
-            diagnostic_message(
-                spot_stats,
-                futures_stats
-            )
-        )
-
+    log(f"خلص - بعت {len(signals)} اشارة")
 
 if __name__ == "__main__":
     main()
