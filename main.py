@@ -264,13 +264,16 @@ def detect_patterns(closes, highs, lows):
     return patterns
 
 def get_btc_filter():
-    # لو البيتكوين نازل بقوة، كل العملات هتنزل معاه حتى لو RSI متشبع - منبعتش إشارات
+    # BTC Market Filter - حماية من موجات هبوط السوق
+    # ملاحظة: مش كل العملات بتتحرك مع BTC بنفس النسبة، الفلتر ده للحماية مش ادعاء ارتباط 100%
+    # بيطبق على Spot و Futures لأنه في main() قبل أي سكانر
     try:
-        # جرب Binance الأول
+        # تغير 24س
         try:
             d = get_json(f"{BASE}/fapi/v1/ticker/24hr", {'symbol': 'BTCUSDT'})
             btc_change = float(d['priceChangePercent'])
             btc_price = float(d['lastPrice'])
+            src = 'BINANCE'
         except:
             d = get_json("https://api.bitget.com/api/v2/mix/market/tickers", {'productType': 'USDT-FUTURES'})
             arr = [x for x in d.get('data', []) if x.get('symbol') == 'BTCUSDT']
@@ -280,17 +283,35 @@ def get_btc_filter():
             if abs(btc_change) < 1:
                 btc_change *= 100
             btc_price = float(arr[0].get('lastPr', 0))
-        # RSI بيتكوين 1H
+            src = 'BITGET'
+
+        # اتجاه BTC على 1H + 15M
         try:
-            c_btc, _, _, _, _ = get_klines('BTCUSDT', '1h', 100, source='BINANCE')
+            c1h, _, _, _, _ = get_klines('BTCUSDT', '1h', 100, source=src)
+            # 15M على Binance شغال، على Bitget هنستخدم 1H كبديل لو مش متاح
+            try:
+                c15, _, _, _, _ = get_klines('BTCUSDT', '15m', 100, source=src)
+            except:
+                c15 = c1h
         except:
-            c_btc, _, _, _, _ = get_klines('BTCUSDT', '1h', 100, source='BITGET')
-        btc_rsi = rsi(c_btc, 14)
-        if btc_change < -3.0:
-            return False, f"BTC نازل {btc_change:.2f}% في 24س - السوق كله هابط، مفيش ارتداد", btc_change
-        if btc_rsi < 28:
-            return False, f"BTC RSI {btc_rsi:.1f} انهيار - استنى", btc_change
-        return True, f"BTC {btc_change:.2f}% | RSI {btc_rsi:.1f} - السوق يسمح بالارتداد", btc_change
+            c1h, _, _, _, _ = get_klines('BTCUSDT', '1h', 100, source='BITGET')
+            c15 = c1h
+            src = 'BITGET'
+
+        btc_rsi_1h = rsi(c1h, 14)
+        btc_rsi_15m = rsi(c15, 14)
+        e7_1h = ema(c1h, 7)[-1]
+        e25_1h = ema(c1h, 25)[-1]
+        e20_15m = ema(c15, 20)[-1]
+        btc_price = c1h[-1]
+
+        # هبوط قوي: السعر تحت EMA7 وتحت EMA25 على الساعة + تحت EMA20 على 15م + RSI ساعة ضعيف
+        strong_down = (btc_price < e7_1h and e7_1h < e25_1h and btc_price < e20_15m and btc_rsi_1h < 45)
+
+        if btc_change < -3.0 or btc_rsi_1h < 28 or strong_down:
+            return False, f"تم إيقاف إشارات LONG بسبب ضعف اتجاه BTC - BTC {btc_change:.2f}% | 1H تحت EMA7/EMA25 و RSI {btc_rsi_1h:.1f} | 15M تحت EMA20 و RSI {btc_rsi_15m:.1f} - السوق هابط", btc_change
+
+        return True, f"BTC مستقر / بيعكس - {btc_change:.2f}% | RSI 1H {btc_rsi_1h:.1f} | RSI 15M {btc_rsi_15m:.1f} - السوق يسمح بالارتداد", btc_change
     except Exception as e:
         log(f"BTC filter fail {e} - هنكمل بحذر")
         return True, "BTC غير متاح", 0
