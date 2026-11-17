@@ -36,8 +36,6 @@ FUNDING_MAX = 0.0001              # فاندينج سالب او قريب من �
 PRICE_CHANGE_24H_MIN = -15.0      # نازل بس مش ميت
 PRICE_CHANGE_24H_MAX = -1.5       # لازم يكون نازل شوية = ضغط بيع
 MIN_SCORE = 7                     # لازم يجيب 7 نقط عشان نبعت اشارة
-# أسهم / ETF / سلع على Bitget - مش كريبتو، بنستبعدها
-STOCK_BLACKLIST = {"TQQQ","MSTR","AAPL","MSFT","NVDA","TSLA","AMZN","GOOGL","GOOG","META","SPY","QQQ","COIN","NFLX","AMD","PLTR","XAU","XAG","US30","NAS100","SPX500","USTECH","CRUDE","GOLD","SILVER","EURUSD","GBPUSD","USDJPY","NVDAUSDT","AAPLUSDT"}
 
 # ===== ادوات =====
 def log(msg):
@@ -110,78 +108,29 @@ def macd(values):
 
 # ===== بيانات Binance =====
 def get_tickers():
-    # المحاولة 1: Binance Futures - شغال من مصر بس محظور من سيرفر GitHub الامريكي
-    try:
-        data = get_json(f"{BASE}/fapi/v1/ticker/24hr")
-        out=[]
-        for t in data:
-            sym = t['symbol']
-            if not sym.endswith('USDT'):
-                continue
-            if '_' in sym or 'USDC' in sym:
-                continue
-            if sym[:-4] in STOCK_BLACKLIST:
-                continue  # سهم مش كريبتو - TQQQ, MSTR, AAPL...
-            try:
-                qv = float(t['quoteVolume'])
-                pc = float(t['priceChangePercent'])
-                price = float(t['lastPrice'])
-            except:
-                continue
-            if qv < MIN_QUOTE_VOLUME_24H:
-                continue
-            if not (PRICE_CHANGE_24H_MIN <= pc <= PRICE_CHANGE_24H_MAX):
-                continue
-            out.append({'symbol': sym, 'price': price, 'quoteVolume': qv, 'change24h': pc, 'source': 'BINANCE'})
-        out.sort(key=lambda x: x['quoteVolume'], reverse=True)
-        log(f"Binance tickers OK - {len(out)} عملة مطابقة")
-        return out[:MAX_SYMBOLS_TO_SCAN]
-    except Exception as e:
-        log(f"Binance fapi فشل من GitHub (غالبا حظر جغرافي): {e} - هجرب Bitget")
-    # المحاولة 2: Bitget - شغال من GitHub
-    try:
-        d = get_json("https://api.bitget.com/api/v2/mix/market/tickers", {'productType': 'USDT-FUTURES'})
-        arr = d.get('data', [])
-        out=[]
-        for t in arr:
-            sym = t.get('symbol','')
-            if not sym.endswith('USDT'):
-                continue
-            if sym[:-4] in STOCK_BLACKLIST:
-                continue  # سهم مش كريبتو
-            try:
-                price = float(t.get('lastPr', 0))
-                qv = float(t.get('usdtVolume', 0))
-                # Bitget بيدي change 24h كرقم عشري او نسبة
-                pc_raw = t.get('priceChangePercent', t.get('change24h', 0))
-                pc = float(pc_raw) * 100 if abs(float(pc_raw)) < 1 else float(pc_raw)
-            except:
-                continue
-            if qv < MIN_QUOTE_VOLUME_24H:
-                continue
-            if not (PRICE_CHANGE_24H_MIN <= pc <= PRICE_CHANGE_24H_MAX):
-                continue
-            out.append({'symbol': sym, 'price': price, 'quoteVolume': qv, 'change24h': pc, 'source': 'BITGET'})
-        out.sort(key=lambda x: x['quoteVolume'], reverse=True)
-        log(f"Bitget tickers OK - {len(out)} عملة مطابقة")
-        return out[:MAX_SYMBOLS_TO_SCAN]
-    except Exception as e2:
-        log(f"Bitget فشل كمان: {e2}")
-        raise
+    data = get_json(f"{BASE}/fapi/v1/ticker/24hr")
+    out=[]
+    for t in data:
+        sym = t['symbol']
+        if not sym.endswith('USDT'):
+            continue
+        if '_' in sym or 'USDC' in sym:
+            continue
+        try:
+            qv = float(t['quoteVolume'])
+            pc = float(t['priceChangePercent'])
+            price = float(t['lastPrice'])
+        except:
+            continue
+        if qv < MIN_QUOTE_VOLUME_24H:
+            continue
+        if not (PRICE_CHANGE_24H_MIN <= pc <= PRICE_CHANGE_24H_MAX):
+            continue
+        out.append({'symbol': sym, 'price': price, 'quoteVolume': qv, 'change24h': pc})
+    out.sort(key=lambda x: x['quoteVolume'], reverse=True)
+    return out[:MAX_SYMBOLS_TO_SCAN]
 
-def get_klines(symbol, interval, limit=100, source='BINANCE'):
-    # Bitget بيستخدم granularity مختلف
-    if source == 'BITGET':
-        gran_map = {'1h': '1H', '4h': '4H'}
-        gran = gran_map.get(interval, '1H')
-        d = get_json("https://api.bitget.com/api/v2/mix/market/candles", {'symbol': symbol, 'granularity': gran, 'limit': str(limit), 'productType': 'USDT-FUTURES'})
-        arr = d.get('data', [])
-        arr = sorted(arr, key=lambda x: int(x[0]))
-        closes = [float(x[4]) for x in arr]
-        highs = [float(x[2]) for x in arr]
-        lows = [float(x[3]) for x in arr]
-        vols = [float(x[5]) for x in arr]
-        return closes, highs, lows, vols, arr
+def get_klines(symbol, interval, limit=100):
     data = get_json(f"{BASE}/fapi/v1/klines", {'symbol': symbol, 'interval': interval, 'limit': limit})
     closes = [float(x[4]) for x in data]
     highs = [float(x[2]) for x in data]
@@ -189,37 +138,19 @@ def get_klines(symbol, interval, limit=100, source='BINANCE'):
     vols = [float(x[5]) for x in data]
     return closes, highs, lows, vols, data
 
-def get_funding(symbol, source='BINANCE'):
-    if source == 'BITGET':
-        try:
-            d = get_json("https://api.bitget.com/api/v2/mix/market/funding-rate", {'symbol': symbol, 'productType': 'USDT-FUTURES'})
-            arr = d.get('data', [])
-            if arr:
-                return float(arr[0].get('fundingRate', 0))
-            return None
-        except:
-            return None
+def get_funding(symbol):
     try:
         d = get_json(f"{BASE}/fapi/v1/fundingRate", {'symbol': symbol, 'limit': 1})
         return float(d[0]['fundingRate']) if d else 0
     except:
-        return None
+        return 0
 
-def get_oi(symbol, source='BINANCE'):
-    if source == 'BITGET':
-        try:
-            d = get_json("https://api.bitget.com/api/v2/mix/market/open-interest", {'symbol': symbol, 'productType': 'USDT-FUTURES'})
-            arr = d.get('data', [])
-            if arr:
-                return float(arr[0].get('openInterest', 0))
-            return None
-        except:
-            return None
+def get_oi(symbol):
     try:
         d = get_json(f"{BASE}/fapi/v1/openInterest", {'symbol': symbol})
         return float(d['openInterestVal'])
     except:
-        return None
+        return 0
 
 def get_taker_ratio(symbol):
     # taker buy/sell ratio - لو فوق 1 يبقى الشراء اقوى
@@ -267,9 +198,8 @@ def analyze_symbol(t):
     sym = t['symbol']
     price = t['price']
     try:
-        src = t.get('source', 'BINANCE')
-        c1, h1, l1, v1, _ = get_klines(sym, '1h', 100, source=src)
-        c4, h4, l4, v4, _ = get_klines(sym, '4h', 100, source=src)
+        c1, h1, l1, v1, _ = get_klines(sym, '1h', 100)
+        c4, h4, l4, v4, _ = get_klines(sym, '4h', 100)
     except Exception as e:
         log(f"{sym} klines fail: {e}")
         return None
@@ -281,11 +211,10 @@ def analyze_symbol(t):
     e99 = ema(c1, 99)[-1] if len(c1)>=99 else c1[-1]
     atr1 = atr(h1, l1, c1, 14)
     atr_pct = atr1/price*100 if price else 1
-    is_bitget = t.get('source','BINANCE') == 'BITGET'
-    funding = get_funding(sym, source='BITGET' if is_bitget else 'BINANCE')
-    oi = get_oi(sym, source='BITGET' if is_bitget else 'BINANCE')
-    taker = None if is_bitget else get_taker_ratio(sym)  # Bitget taker مش متاح من غير API key - مش بندي سكور فيك
-    ls_ratio = 1.0 if is_bitget else get_long_short_ratio(sym)
+    funding = get_funding(sym)
+    oi = get_oi(sym)
+    taker = get_taker_ratio(sym)
+    ls_ratio = get_long_short_ratio(sym)
     patterns = detect_patterns(c1, h1, l1)
 
     # ===== السكور =====
@@ -295,13 +224,13 @@ def analyze_symbol(t):
         score += 2; reasons.append(f"RSI ساعة {rsi1:.1f} تشبع بيع")
     if rsi4 < RSI_4H_MAX:
         score += 1; reasons.append(f"RSI 4س {rsi4:.1f}")
-    if funding is not None and funding <= FUNDING_MAX:
+    if funding <= FUNDING_MAX:
         score += 1; reasons.append(f"فاندينج {funding*100:.4f}% (شورتات بتدفع)")
-    if taker is not None and taker > 1.05:
+    if taker > 1.05:
         score += 2; reasons.append(f"شراء Taker {taker:.2f} اقوى من البيع")
-    elif taker is not None and taker > 1.0:
+    elif taker > 1.0:
         score += 1; reasons.append(f"Taker {taker:.2f} متوازن مائل للشرا")
-    if oi is not None and oi >= MIN_OPEN_INTEREST:
+    if oi >= MIN_OPEN_INTEREST:
         score += 1; reasons.append(f"OI ${oi/1e6:.1f}M سيولة عالية")
     if patterns:
         score += 2; reasons.append("نمط: " + " + ".join(patterns))
@@ -314,10 +243,7 @@ def analyze_symbol(t):
     if price < e7 and price > low_4h:
         score += 1; reasons.append("تحت EMA7 بس فوق الدعم = ارتداد محتمل")
 
-    _f = f"{funding*100:.4f}%" if funding is not None else "غير متاح"
-    _o = f"${oi/1e6:.1f}M" if oi is not None else "غير متاح"
-    _tk = f"{taker:.2f}" if taker is not None else "غير متاح"
-    log(f"{sym} score={score} rsi1={rsi1:.1f} rsi4={rsi4:.1f} fund={_f} taker={_tk} oi={_o} patterns={patterns}")
+    log(f"{sym} score={score} rsi1={rsi1:.1f} rsi4={rsi4:.1f} fund={funding} taker={taker:.2f} oi={oi/1e6:.1f}M patterns={patterns}")
 
     if score < MIN_SCORE:
         return None
@@ -385,9 +311,9 @@ def format_msg(s):
 📊 التحليل:
 • سكور: {s['score']}/11
 • RSI ساعة: {s['rsi1']:.1f} | RSI 4س: {s['rsi4']:.1f}
-• فاندينج: {f"{s['funding']*100:.4f}%" if s['funding'] is not None else 'غير متاح'}
-• Taker شرا/بيع: {f"{s['taker']:.2f}" if s['taker'] is not None else 'غير متاح'}
-• OI: {f"${s['oi']/1e6:.1f}M" if s['oi'] is not None else 'غير متاح'} | فوليوم 24س: {s['quoteVolume']/1e6:.1f}M دولار
+• فاندينج: {s['funding']*100:.4f}%
+• Taker شرا/بيع: {s['taker']:.2f}
+• OI: ${s['oi']/1e6:.1f}M | فوليوم 24س: ${s['quoteVolume']/1e6:.1f}M
 • تغير 24س: {s['change24h']:.2f}%
 • EMA7: {s['ema7']:.4f} | EMA25: {s['ema25']:.4f}
 • الأنماط: {', '.join(s['patterns']) if s['patterns'] else 'استرجاع من دعم'}
@@ -398,7 +324,7 @@ def format_msg(s):
 
 def send_telegram(msg):
     if not TELEGRAM_TOKEN or not TELEGRAM_CHAT_ID:
-        log("❌ Telegram token/chat_id ناقص - اتأكد ان Secrets في GitHub فيها TELEGRAM_BOT_TOKEN و TELEGRAM_CHAT_ID وان الـ workflow بيباصيهم")
+        log("Telegram token/chat_id ناقص - بطبع الرسالة بس")
         print(msg)
         return False
     url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
@@ -412,20 +338,12 @@ def send_telegram(msg):
 
 def main():
     log("=== بدء السكانر ===")
-    log(f"Telegram token موجود؟ {'ايوه' if TELEGRAM_TOKEN else 'لا'} | chat_id موجود؟ {'ايوه' if TELEGRAM_CHAT_ID else 'لا'}")
-    # رسالة اختبار - لو دي موصلتش يبقى المشكلة في التليجرام مش في الفلاتر
-    send_telegram("🔍 البوت بدأ السكان على GitHub - لو وصلك دي يبقى التليجرام شغال ✅")
     state = load_state()
     now = time.time()
     try:
         tickers = get_tickers()
     except Exception as e:
         log(f"tickers fail {e}")
-        send_telegram(f"❌ السكانر وقف: tickers fail: {e}\nالسبب غالبا حظر Binance من سيرفر GitHub الامريكي. جربت Bitget كبديل وفشل كمان. افتح Logs في GitHub وشوف السطر اللي قبل ده.")
-        return
-    if not tickers:
-        log("0 tickers مطابقة للفلتر الاولي")
-        send_telegram("🔍 السكانر خلص - 0 عملة عدت الفلتر الاولي (فوليوم 20M + نزول -15% لـ -1.5%). السوق مفيهوش نزول دلوقتي.")
         return
     log(f"هفحص {len(tickers)} عملة")
     signals = []
