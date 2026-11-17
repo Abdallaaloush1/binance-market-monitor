@@ -473,7 +473,9 @@ def send_telegram(msg):
     url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
     try:
         r = requests.post(url, json={"chat_id": TELEGRAM_CHAT_ID, "text": msg}, timeout=15)
-        log(f"Telegram status {r.status_code}")
+        log(f"Telegram status {r.status_code} | رد: {r.text[:200]}")
+        if r.status_code != 200:
+            log(f"❌ Telegram فشل - اتأكد انك عملت /start للبوت وان CHAT_ID صح")
         return r.status_code == 200
     except Exception as e:
         log(f"Telegram fail {e}")
@@ -482,8 +484,7 @@ def send_telegram(msg):
 def main():
     log("=== بدء السكانر ===")
     log(f"Telegram token موجود؟ {'ايوه' if TELEGRAM_TOKEN else 'لا'} | chat_id موجود؟ {'ايوه' if TELEGRAM_CHAT_ID else 'لا'}")
-    # رسالة الاختبار اتشالت - خلاص التليجرام اشتغل، مش عاوزين رسالتين كل ساعة
-    # لو حصل مشكلة في التليجرام بعد كده، رجع السطر ده تاني
+    # رسالة الاختبار اتشالت تاني - خلاص تعديل البيتكوين أكد ان التليجرام شغال
     state = load_state()
     now = time.time()
     # فلتر البيتكوين - لو BTC بينهار، منبعتش إشارات خالص
