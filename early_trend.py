@@ -18,12 +18,46 @@ WATCH_MIN_SCORE = 6
 ENTRY_MIN_SCORE = 8
 
 # فلاتر صارمة - لا تخفيف
-MIN_QUOTE_VOLUME = 2_000_000  # 2M
+MIN_QUOTE_VOLUME = 10_000_000  # رفعناه من 2M لـ 10M عشان السبام
 UNIVERSE_SIZE = 150
 MAX_SYMBOLS = 80
-MAX_PUMP_24H = 50.0  # لو طارت اكتر من 50% في 24 ساعة -> متأخرين، استبعد
-MAX_FUNDING = 0.001  # لو الفاندينج عالي اوي -> زحمة لونجات، استبعد
-MIN_VOLUME_SPIKE = 2.0  # الفوليوم ضعف المتوسط
+MAX_PUMP_24H = 50.0
+MAX_FUNDING = 0.001
+MIN_VOLUME_SPIKE = 2.0
+MAX_WATCH_PER_RUN = 5
+MAX_ENTRY_PER_RUN = 5
+
+STABLECOINS = {"USDT","USDC","USDE","DAI","FDUSD","TUSD","USDG","USDD","USDP","GUSD","FRAX","LUSD","SUSDE","USDS","PYUSD","EURI","XUSD","USD1","USDJ","USDK"}
+STOCK_TOKENS = {"RGLD","RWMT","RCSCO","RQQQ","RASML","RXLF","RNVDA","RAAPL","RMSFT","RTSLA","RGOOG","RAMZN","RMETA","RCOIN","RHOOD","RPLTR","RAMD","RINTC","RABNB","RJPM","RV","RSPX","RNDX","RDJI","RTSM","RARM","RUAL","RDAL","RBA","RCAT","RHD","RMA","RVISA","RMAST","RPYPL","RGOOGL","RBRK","RCRM","RADBE","RORCL"}
+
+def fmt_price(p):
+    try:
+        p = float(p)
+    except:
+        return "0"
+    if p == 0:
+        return "0.0000"
+    if p >= 1000:
+        return f"{p:.2f}"
+    if p >= 100:
+        return f"{p:.2f}"
+    if p >= 1:
+        return f"{p:.4f}"
+    if p >= 0.01:
+        return f"{p:.6f}"
+    if p >= 0.0001:
+        return f"{p:.8f}"
+    return f"{p:.10f}"
+
+def is_valid_symbol(sym):
+    base = sym.split("/")[0].split(":")[0].strip().upper()
+    if base in STABLECOINS:
+        return False
+    if base in STOCK_TOKENS:
+        return False
+    if base.endswith(("UP","DOWN","3L","3S","BULL","BEAR")) and len(base) > 4:
+        return False
+    return True
 
 
 # ---------- حسابات فنية بدون مكتبات خارجية ----------
@@ -106,9 +140,9 @@ def format_watch_msg(item, score_detail):
     return (
         f"👀 [EARLY TREND - WATCH] {item['symbol']} | {item['exchange']}\n"
         f"التقييم: {item['score']}/10 | مراقبة فقط - متدخلش\n"
-        f"كسر: {item['breakout_price']:.4f} | السعر الحالي: {item['current_price']:.4f}\n"
-        f"مستني ترييحة لـ: {item['entry_zone_low']:.4f} - {item['entry_zone_high']:.4f}\n"
-        f"الإلغاء: قفلة ساعة تحت {item['invalidation']:.4f}\n"
+        f"كسر: {fmt_price(item['breakout_price'])} | السعر الحالي: {fmt_price(item['current_price'])}\n"
+        f"مستني ترييحة لـ: {fmt_price(item['entry_zone_low'])} - {fmt_price(item['entry_zone_high'])}\n"
+        f"الإلغاء: قفلة ساعة تحت {fmt_price(item['invalidation'])}\n"
         f"التفاصيل: {score_detail}\n"
         f"الصلاحية: 12 ساعة"
     )
@@ -118,9 +152,9 @@ def format_entry_msg(item, score_detail):
     return (
         f"🟢 [EARLY TREND - ENTRY] {item['symbol']} | {item['exchange']}\n"
         f"التقييم: {item['score']}/10 | استراتيجية: Early Trend\n"
-        f"دخول: {item['entry_price']:.4f}\n"
-        f"وقف: قفلة ساعة تحت {item['stop']:.4f}\n"
-        f"هدف 1: {item['tp1']:.4f} | هدف 2: {item['tp2']:.4f} | هدف 3: {item['tp3']:.4f}\n"
+        f"دخول: {fmt_price(item['entry_price'])}\n"
+        f"وقف: قفلة ساعة تحت {fmt_price(item['stop'])}\n"
+        f"هدف 1: {fmt_price(item['tp1'])} | هدف 2: {fmt_price(item['tp2'])} | هدف 3: {fmt_price(item['tp3'])}\n"
         f"التفاصيل: {score_detail}\n"
         f"إدارة: بيع 50% عند هدف 1 وانقل الوقف على الدخول"
     )
@@ -132,6 +166,8 @@ def analyze_watch(symbol, exchange, ohlcv_1h, ticker, funding, oi_change):
     ترجع dict او None
     """
     if len(ohlcv_1h) < 60:
+        return None
+    if not is_valid_symbol(symbol):
         return None
     closes = [c[4] for c in ohlcv_1h]
     volumes = [c[5] for c in ohlcv_1h]
@@ -264,7 +300,7 @@ def analyze_entry(watch, ohlcv_1h, ticker, funding):
     dist_support = abs(current - support) / support * 100 if support else 100
     if dist_support <= 3:
         score += 2
-        details.append(f"عند الدعم {support:.4f} +2")
+        details.append(f"عند الدعم {fmt_price(support)} +2")
     elif dist_support <= 6:
         score += 1
         details.append(f"قريب من الدعم {dist_support:.1f}% +1")
@@ -352,10 +388,14 @@ def run_early_trend(send_func):
                 continue
             ex.load_markets()
             tickers = ex.fetch_tickers()
-            # فلتر الفوليوم + USDT Perpetual
             candidates = []
             for sym, t in tickers.items():
                 if "/USDT" not in sym:
+                    continue
+                if not is_valid_symbol(sym):
+                    continue
+                base = sym.split("/")[0].split(":")[0].upper()
+                if ex_name == "bitget" and base in STOCK_TOKENS:
                     continue
                 vol = t.get("quoteVolume") or 0
                 if vol < MIN_QUOTE_VOLUME:
@@ -402,10 +442,12 @@ def run_early_trend(send_func):
                             watchlist = [w for w in watchlist if (w["symbol"], w["exchange"]) != key]
                             continue
                         if entry:
-                            new_entries.append(entry)
-                            # شيل من المراقبة بعد الدخول
-                            watchlist = [w for w in watchlist if (w["symbol"], w["exchange"]) != key]
-                            send_func(format_entry_msg(entry, entry["details"]))
+                            if len(new_entries) < MAX_ENTRY_PER_RUN:
+                                new_entries.append(entry)
+                                watchlist = [w for w in watchlist if (w["symbol"], w["exchange"]) != key]
+                                send_func(format_entry_msg(entry, entry["details"]))
+                            else:
+                                watchlist = [w for w in watchlist if (w["symbol"], w["exchange"]) != key]
                         # حدث اعلى سعر في المراقبة
                         else:
                             closes = [c[4] for c in ohlcv]
@@ -416,11 +458,15 @@ def run_early_trend(send_func):
                     # لو مش في المراقبة -> جرب Watch جديد
                     w = analyze_watch(sym, ex_name, ohlcv, ticker, funding, oi_change)
                     if w:
-                        # متكررش نفس العملة
                         if key not in existing:
-                            watchlist.append(w)
-                            new_watches.append(w)
-                            send_func(format_watch_msg(w, w["details"]))
+                            # أقصى 5 WATCH في التشغيلة الواحدة عشان السبام
+                            if len(new_watches) < MAX_WATCH_PER_RUN:
+                                watchlist.append(w)
+                                new_watches.append(w)
+                                send_func(format_watch_msg(w, w["details"]))
+                            else:
+                                # لو عدى الحد، ضيفه للمراقبة من غير ما تبعت
+                                watchlist.append(w)
                 except Exception:
                     failed += 1
                     continue
