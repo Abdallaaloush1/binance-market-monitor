@@ -18,14 +18,18 @@ STABLECOINS = {"USDT","USDC","USDE","DAI","FDUSD","TUSD","USDG","USDD","USDP","G
 # أسهم مرمزة على Bitget - كلها بتبدأ بـ R: RUNH=UnitedHealth, RGDX=Gold miners, RAVGO=Broadcom, RIWM=Russell, RTTWO=TakeTwo, RCRWD=CrowdStrike, RTGT=Target
 # القاعدة: أي عملة على Bitget بتبدأ بـ R ومش في القايمة البيضا دي، تبقى سهم مش كريبتو
 R_CRYPTO_WHITELIST = {"RENDER","RUNE","ROSE","RAY","RLC","RNDR","RSR","RVN","RPL","REQ","RIF","RAD","RARE","RBN","RARI","RDNT","RATS","RNS","RBX","RBC","RNT","RING","RIDE","RND","RACA","RFOX","RMRK","RWA","RHEA"}
+# OKX / Gate أسهم مرمزة بتبدأ بـ X: XNVDA=Nvidia, XAAPL=Apple, XTSLA=Tesla - مش كريبتو
+X_CRYPTO_WHITELIST = {"XRP","XLM","XMR","XTZ","XCH","XEC","XRD","XDC","XPR","XAI","XNO","XEM","XCN","XEN","XAVA","XAUT","XBT","XVS","XVG","XEM","XFT","XPLA","XPRT","XNY","XEP","XCAD","XDEFI","XDB","XKI","XMD","XNL","XRD","XRT"}
 STOCK_TOKENS = {"RGLD","RWMT","RCSCO","RQQQ","RASML","RXLF","RNVDA","RAAPL","RMSFT","RTSLA","RGOOG","RAMZN","RMETA","RCOIN","RHOOD","RPLTR","RAMD","RINTC","RABNB","RJPM","RV","RSPX","RNDX","RDJI","RTSM","RARM","RUAL","RDAL","RBA","RCAT","RHD","RMA","RVISA","RMAST","RPYPL","RGOOGL","RBRK","RCRM","RADBE","RORCL","RUNH","RGDX","RAVGO","RIWM","RTTWO","RCRWD","RTGT","RCRWD","RTTWO","RUNH","RGDX","RAVGO"}
 
 def is_stock_token(base, exchange):
     base = base.upper()
+    ex = exchange.lower()
     if base in STOCK_TOKENS:
         return True
-    # القاعدة العامة: Bitget + يبدأ بـ R + مش عملة كريبتو معروفة = سهم مرمز
-    if exchange.lower() == "bitget" and base.startswith("R") and base not in R_CRYPTO_WHITELIST:
+    if ex == "bitget" and base.startswith("R") and base not in R_CRYPTO_WHITELIST:
+        return True
+    if ex in ("okx", "gate", "bitget") and base.startswith("X") and base not in X_CRYPTO_WHITELIST:
         return True
     return False
 
