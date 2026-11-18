@@ -1,4 +1,7 @@
+# Binance Market Monitor - keep-alive: 18 Nov
+# بيشغل main.py كل ساعة أوتوماتيك + يدوي
 name: Binance Market Monitor
+
 on:
   schedule:
     - cron: '0 * * * *'
@@ -7,19 +10,21 @@ on:
 jobs:
   scan:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+
       - name: Install dependencies
         run: pip install requests
+
       - name: Run market scanner
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python main.py
-      - name: Save signal state
-        if: always()
-        run: |
-          if [ -f signal_state.json ]; then echo "state exists"; fi
