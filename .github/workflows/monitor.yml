@@ -1,4 +1,4 @@
-name: 【entity-Binance¦canonical_name=Binance】 Market Monitor
+name: Binance Market Monitor
 
 on:
   schedule:
