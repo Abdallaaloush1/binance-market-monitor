@@ -28,7 +28,16 @@ MAX_WATCH_PER_RUN = 5
 MAX_ENTRY_PER_RUN = 5
 
 STABLECOINS = {"USDT","USDC","USDE","DAI","FDUSD","TUSD","USDG","USDD","USDP","GUSD","FRAX","LUSD","SUSDE","USDS","PYUSD","EURI","XUSD","USD1","USDJ","USDK"}
-STOCK_TOKENS = {"RGLD","RWMT","RCSCO","RQQQ","RASML","RXLF","RNVDA","RAAPL","RMSFT","RTSLA","RGOOG","RAMZN","RMETA","RCOIN","RHOOD","RPLTR","RAMD","RINTC","RABNB","RJPM","RV","RSPX","RNDX","RDJI","RTSM","RARM","RUAL","RDAL","RBA","RCAT","RHD","RMA","RVISA","RMAST","RPYPL","RGOOGL","RBRK","RCRM","RADBE","RORCL"}
+R_CRYPTO_WHITELIST = {"RENDER","RUNE","ROSE","RAY","RLC","RNDR","RSR","RVN","RPL","REQ","RIF","RAD","RARE","RBN","RARI","RDNT","RATS","RNS","RBX","RBC","RNT","RING","RIDE","RND","RACA","RFOX","RMRK","RWA","RHEA"}
+STOCK_TOKENS = {"RGLD","RWMT","RCSCO","RQQQ","RASML","RXLF","RNVDA","RAAPL","RMSFT","RTSLA","RGOOG","RAMZN","RMETA","RCOIN","RHOOD","RPLTR","RAMD","RINTC","RABNB","RJPM","RV","RSPX","RNDX","RDJI","RTSM","RARM","RUAL","RDAL","RBA","RCAT","RHD","RMA","RVISA","RMAST","RPYPL","RGOOGL","RBRK","RCRM","RADBE","RORCL","RUNH","RGDX","RAVGO","RIWM","RTTWO","RCRWD","RTGT"}
+
+def is_stock_token(base, exchange):
+    base = base.upper()
+    if base in STOCK_TOKENS:
+        return True
+    if exchange.lower() == "bitget" and base.startswith("R") and base not in R_CRYPTO_WHITELIST:
+        return True
+    return False
 
 def fmt_price(p):
     try:
@@ -49,11 +58,11 @@ def fmt_price(p):
         return f"{p:.8f}"
     return f"{p:.10f}"
 
-def is_valid_symbol(sym):
+def is_valid_symbol(sym, exchange=""):
     base = sym.split("/")[0].split(":")[0].strip().upper()
     if base in STABLECOINS:
         return False
-    if base in STOCK_TOKENS:
+    if is_stock_token(base, exchange):
         return False
     if base.endswith(("UP","DOWN","3L","3S","BULL","BEAR")) and len(base) > 4:
         return False
@@ -167,7 +176,7 @@ def analyze_watch(symbol, exchange, ohlcv_1h, ticker, funding, oi_change):
     """
     if len(ohlcv_1h) < 60:
         return None
-    if not is_valid_symbol(symbol):
+    if not is_valid_symbol(symbol, exchange):
         return None
     closes = [c[4] for c in ohlcv_1h]
     volumes = [c[5] for c in ohlcv_1h]
@@ -392,10 +401,10 @@ def run_early_trend(send_func):
             for sym, t in tickers.items():
                 if "/USDT" not in sym:
                     continue
-                if not is_valid_symbol(sym):
+                if not is_valid_symbol(sym, ex_name):
                     continue
                 base = sym.split("/")[0].split(":")[0].upper()
-                if ex_name == "bitget" and base in STOCK_TOKENS:
+                if is_stock_token(base, ex_name):
                     continue
                 vol = t.get("quoteVolume") or 0
                 if vol < MIN_QUOTE_VOLUME:
@@ -464,9 +473,7 @@ def run_early_trend(send_func):
                                 watchlist.append(w)
                                 new_watches.append(w)
                                 send_func(format_watch_msg(w, w["details"]))
-                            else:
-                                # لو عدى الحد، ضيفه للمراقبة من غير ما تبعت
-                                watchlist.append(w)
+                            # لو عدى الحد، متضيفوش خالص عشان Watchlist متكبرش على الفاضي
                 except Exception:
                     failed += 1
                     continue
