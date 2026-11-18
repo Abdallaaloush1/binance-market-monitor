@@ -15,8 +15,19 @@ from datetime import datetime, timezone
 # عملات مستقرة - سعرها ثابت، مفيش ترند
 STABLECOINS = {"USDT","USDC","USDE","DAI","FDUSD","TUSD","USDG","USDD","USDP","GUSD","FRAX","LUSD","SUSDE","USDS","PYUSD","EUR","EURI","XUSD","USD1","USDJ","USDK"}
 
-# أسهم مرمزة على Bitget - مش كريبتو، بتبدأ بـ R
-STOCK_TOKENS = {"RGLD","RWMT","RCSCO","RQQQ","RASML","RXLF","RNVDA","RAAPL","RMSFT","RTSLA","RGOOG","RAMZN","RMETA","RCOIN","RHOOD","RPLTR","RAMD","RINTC","RABNB","RJPM","RV","RSPX","RNDX","RDJI","RTSM","RARM","RUAL","RDAL","RBA","RCAT","RHD","RMA","RVISA","RMAST","RPYPL","R NFLX".replace(" ",""),"RGOOGL","RBRK","RCRM","RADBE","RORCL"}
+# أسهم مرمزة على Bitget - كلها بتبدأ بـ R: RUNH=UnitedHealth, RGDX=Gold miners, RAVGO=Broadcom, RIWM=Russell, RTTWO=TakeTwo, RCRWD=CrowdStrike, RTGT=Target
+# القاعدة: أي عملة على Bitget بتبدأ بـ R ومش في القايمة البيضا دي، تبقى سهم مش كريبتو
+R_CRYPTO_WHITELIST = {"RENDER","RUNE","ROSE","RAY","RLC","RNDR","RSR","RVN","RPL","REQ","RIF","RAD","RARE","RBN","RARI","RDNT","RATS","RNS","RBX","RBC","RNT","RING","RIDE","RND","RACA","RFOX","RMRK","RWA","RHEA"}
+STOCK_TOKENS = {"RGLD","RWMT","RCSCO","RQQQ","RASML","RXLF","RNVDA","RAAPL","RMSFT","RTSLA","RGOOG","RAMZN","RMETA","RCOIN","RHOOD","RPLTR","RAMD","RINTC","RABNB","RJPM","RV","RSPX","RNDX","RDJI","RTSM","RARM","RUAL","RDAL","RBA","RCAT","RHD","RMA","RVISA","RMAST","RPYPL","RGOOGL","RBRK","RCRM","RADBE","RORCL","RUNH","RGDX","RAVGO","RIWM","RTTWO","RCRWD","RTGT","RCRWD","RTTWO","RUNH","RGDX","RAVGO"}
+
+def is_stock_token(base, exchange):
+    base = base.upper()
+    if base in STOCK_TOKENS:
+        return True
+    # القاعدة العامة: Bitget + يبدأ بـ R + مش عملة كريبتو معروفة = سهم مرمز
+    if exchange.lower() == "bitget" and base.startswith("R") and base not in R_CRYPTO_WHITELIST:
+        return True
+    return False
 
 def fmt_price(p):
     try:
@@ -37,25 +48,14 @@ def fmt_price(p):
         return f"{p:.8f}"
     return f"{p:.10f}"
 
-def is_valid_symbol(sym):
-    # sym زي BTC/USDT أو BTC/USDT:USDT
+def is_valid_symbol(sym, exchange=""):
     base = sym.split("/")[0].split(":")[0].strip().upper()
     if base in STABLECOINS:
         return False
-    if base in STOCK_TOKENS:
+    if is_stock_token(base, exchange):
         return False
-    # توكنات رافعة 3x و UP/DOWN
     if base.endswith(("UP","DOWN","3L","3S","BULL","BEAR")) and len(base) > 4:
         return False
-    # توكنات أسهم R... على Bitget: R + 3-4 حروف، مش عملة معروفة
-    # نستبعد أي RXXX لو كان في قائمة الأسهم، ولو مش معروف نستبعده لو كان على Bitget وطوله 4-5 وبيبدأ بـ R
-    # لكن بنسيب العملات المعروفة زي RENDER, RUNE, ROSE
-    known_r_crypto = {"RENDER","RUNE","ROSE","RAY","RLC","RNDR","RSR","RVN","RPL","REQ","RIF"}
-    if base.startswith("R") and len(base) in (4,5) and base not in known_r_crypto:
-        # لو كان 4 حروف وكلها كابيتال وموجود في Bitget غالبا سهم، نستبعده لو كان يبدأ بـ R و تاني حرف مش من العملات المعروفة
-        # نعتمد على القائمة فوق + قاعدة عامة: R + سهم أمريكي مشهور
-        if base in STOCK_TOKENS:
-            return False
     return True
 
 def calc_rsi(closes, period=14):
@@ -174,11 +174,11 @@ def run_reversal(send_func):
             for sym, t in tickers.items():
                 if "/USDT" not in sym:
                     continue
-                if not is_valid_symbol(sym):
+                if not is_valid_symbol(sym, ex_name):
                     continue
                 # استبعد الأسهم المرمزة على Bitget بشكل صريح
                 base = sym.split("/")[0].split(":")[0].upper()
-                if ex_name == "bitget" and base in STOCK_TOKENS:
+                if is_stock_token(base, ex_name):
                     continue
                 vol = t.get("quoteVolume") or 0
                 # رجعنا لفوليوم 20M زي نسختك القديمة، مش 5M
