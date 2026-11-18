@@ -1,12 +1,62 @@
+
 """
-Reversal - كما هو دون تغيير
-فلاتر صارمة، الأنماط تأكيد بس مش شرط
-لا يتم تخفيف أي شرط هنا
+Reversal - بعد إصلاح السبام
+- استبعاد العملات المستقرة والأسهم المرمزة
+- منع تكرار نفس العملة من 3 منصات
+- النمط أصبح شرط أساسي مش تأكيد بس
+- فوليوم 20M زي النسخة القديمة بتاعتك
+- أقصى 5 إشارات في التشغيلة
+- تنسيق سعر ديناميكي عشان PEPE ميظهرش 0.0000
 """
 
 import ccxt
 from datetime import datetime, timezone
 
+# عملات مستقرة - سعرها ثابت، مفيش ترند
+STABLECOINS = {"USDT","USDC","USDE","DAI","FDUSD","TUSD","USDG","USDD","USDP","GUSD","FRAX","LUSD","SUSDE","USDS","PYUSD","EUR","EURI","XUSD","USD1","USDJ","USDK"}
+
+# أسهم مرمزة على Bitget - مش كريبتو، بتبدأ بـ R
+STOCK_TOKENS = {"RGLD","RWMT","RCSCO","RQQQ","RASML","RXLF","RNVDA","RAAPL","RMSFT","RTSLA","RGOOG","RAMZN","RMETA","RCOIN","RHOOD","RPLTR","RAMD","RINTC","RABNB","RJPM","RV","RSPX","RNDX","RDJI","RTSM","RARM","RUAL","RDAL","RBA","RCAT","RHD","RMA","RVISA","RMAST","RPYPL","R NFLX".replace(" ",""),"RGOOGL","RBRK","RCRM","RADBE","RORCL"}
+
+def fmt_price(p):
+    try:
+        p = float(p)
+    except:
+        return "0"
+    if p == 0:
+        return "0.0000"
+    if p >= 1000:
+        return f"{p:.2f}"
+    if p >= 100:
+        return f"{p:.2f}"
+    if p >= 1:
+        return f"{p:.4f}"
+    if p >= 0.01:
+        return f"{p:.6f}"
+    if p >= 0.0001:
+        return f"{p:.8f}"
+    return f"{p:.10f}"
+
+def is_valid_symbol(sym):
+    # sym زي BTC/USDT أو BTC/USDT:USDT
+    base = sym.split("/")[0].split(":")[0].strip().upper()
+    if base in STABLECOINS:
+        return False
+    if base in STOCK_TOKENS:
+        return False
+    # توكنات رافعة 3x و UP/DOWN
+    if base.endswith(("UP","DOWN","3L","3S","BULL","BEAR")) and len(base) > 4:
+        return False
+    # توكنات أسهم R... على Bitget: R + 3-4 حروف، مش عملة معروفة
+    # نستبعد أي RXXX لو كان في قائمة الأسهم، ولو مش معروف نستبعده لو كان على Bitget وطوله 4-5 وبيبدأ بـ R
+    # لكن بنسيب العملات المعروفة زي RENDER, RUNE, ROSE
+    known_r_crypto = {"RENDER","RUNE","ROSE","RAY","RLC","RNDR","RSR","RVN","RPL","REQ","RIF"}
+    if base.startswith("R") and len(base) in (4,5) and base not in known_r_crypto:
+        # لو كان 4 حروف وكلها كابيتال وموجود في Bitget غالبا سهم، نستبعده لو كان يبدأ بـ R و تاني حرف مش من العملات المعروفة
+        # نعتمد على القائمة فوق + قاعدة عامة: R + سهم أمريكي مشهور
+        if base in STOCK_TOKENS:
+            return False
+    return True
 
 def calc_rsi(closes, period=14):
     if len(closes) < period + 1:
@@ -27,47 +77,36 @@ def calc_rsi(closes, period=14):
     rs = avg_gain / avg_loss
     return 100 - (100 / (1 + rs))
 
-
 def detect_pattern(ohlcv_1h):
-    """تأكيد فقط +2، مش شرط"""
     if len(ohlcv_1h) < 10:
         return None
     lows = [c[3] for c in ohlcv_1h[-10:]]
     closes = [c[4] for c in ohlcv_1h[-10:]]
-    # كنس سيولة: لو اقل من اللو السابق وبعدين قفل فوقه
     if lows[-1] < min(lows[:-1]) and closes[-1] > min(lows[:-1]):
         return "كنس سيولة"
-    # دبل بوتوم: قاعين قريبين
     min1 = min(lows[:5])
     min2 = min(lows[5:])
     if abs(min1 - min2) / min1 < 0.01:
         return "دبل بوتوم"
-    # استرجاع
     if closes[-1] > closes[-3] > closes[-5]:
         return "استرجاع"
     return None
-
 
 def analyze_reversal(symbol, exchange, ohlcv_1h, ticker, funding):
     if len(ohlcv_1h) < 60:
         return None
     closes = [c[4] for c in ohlcv_1h]
     current = closes[-1]
-    change_1h = (current - closes[-2]) / closes[-2] * 100 if closes[-2] else 0
-    # لازم هبوط 2% لـ 15% في الحركة الأخيرة - شرط Reversal
-    # نحسب من اعلى 24 ساعة
     high_24 = max([c[2] for c in ohlcv_1h[-24:]])
     drop = (current - high_24) / high_24 * 100 if high_24 else 0
-    if not (-15 <= drop <= -2):
+    # شددنا الهبوط من -2% لـ -4% عشان السوق النازل كله كان بيعدي
+    if not (-15 <= drop <= -4):
         return None
-
     rsi_1h = calc_rsi(closes, 14)
     closes_4h = closes[::4]
     rsi_4h = calc_rsi(closes_4h, 14) if len(closes_4h) > 15 else 50
-
     score = 0
     details = []
-
     if rsi_1h is not None and rsi_1h < 42:
         score += 2
         details.append(f"RSI 1H {rsi_1h:.1f} +2")
@@ -77,35 +116,28 @@ def analyze_reversal(symbol, exchange, ohlcv_1h, ticker, funding):
     if funding is not None and funding < 0.0001:
         score += 1
         details.append(f"Funding {funding:.5f} +1")
-    # Taker + OI مبسط: لو الفوليوم عالي
     volumes = [c[5] for c in ohlcv_1h]
     avg_vol = sum(volumes[-20:-1]) / max(1, len(volumes[-20:-1]))
     if volumes[-1] > avg_vol:
         score += 2
         details.append("فوليوم بيع عالي +2")
-    # OI - لو متاح هنحسبه بره، هنا نفترض +1 لو الفوليوم عالي جدا
     if volumes[-1] > avg_vol * 1.5:
         score += 1
         details.append("OI/فوليوم قوي +1")
-
     pattern = detect_pattern(ohlcv_1h)
-    if pattern:
-        score += 2
-        details.append(f"نمط {pattern} تأكيد +2")
-    else:
-        details.append("بدون نمط كلاسيكي - التأكيد من RSI + فاندينج + فوليوم")
-
+    if not pattern:
+        # النمط بقى شرط أساسي، من غيره الإشارة تتلغي حتى لو التقييم 7
+        return None
+    score += 2
+    details.append(f"نمط {pattern} تأكيد +2")
     if score < 7:
         return None
-
-    # وقف واهداف Reversal
     low = min([c[3] for c in ohlcv_1h[-10:]])
     stop = low * 0.99
     risk = current - stop
     tp1 = current + risk * 1.5
     tp2 = current + risk * 3
     tp3 = current + risk * 5
-
     return {
         "symbol": symbol,
         "exchange": exchange,
@@ -118,65 +150,81 @@ def analyze_reversal(symbol, exchange, ohlcv_1h, ticker, funding):
         "details": ", ".join(details),
     }
 
-
 def format_reversal_msg(sig):
     return (
         f"🔄 [REVERSAL - ENTRY] {sig['symbol']} | {sig['exchange']}\n"
         f"التقييم: {sig['score']}/10 | استراتيجية: Reversal\n"
-        f"دخول: {sig['entry']:.4f}\n"
-        f"وقف: {sig['stop']:.4f}\n"
-        f"هدف 1: {sig['tp1']:.4f} | هدف 2: {sig['tp2']:.4f} | هدف 3: {sig['tp3']:.4f}\n"
+        f"دخول: {fmt_price(sig['entry'])}\n"
+        f"وقف: {fmt_price(sig['stop'])}\n"
+        f"هدف 1: {fmt_price(sig['tp1'])} | هدف 2: {fmt_price(sig['tp2'])} | هدف 3: {fmt_price(sig['tp3'])}\n"
         f"التفاصيل: {sig['details']}\n"
         f"إدارة: بيع 50% عند هدف 1 وانقل الوقف على الدخول"
     )
 
-
 def run_reversal(send_func):
     exchanges = ["okx", "bitget", "gate"]
-    checked = 0
-    failed_1h = 0
-    new_signals = 0
+    # نجمع كل المرشحين من كل المنصات الأول، وبعدين نوحد بالعملة
+    all_cands = {}  # base -> (sym, vol, ex_name, ticker)
     for ex_name in exchanges:
         try:
             cls = getattr(ccxt, ex_name)
             ex = cls({"enableRateLimit": True, "timeout": 15000})
             ex.load_markets()
             tickers = ex.fetch_tickers()
-            cands = []
             for sym, t in tickers.items():
                 if "/USDT" not in sym:
                     continue
+                if not is_valid_symbol(sym):
+                    continue
+                # استبعد الأسهم المرمزة على Bitget بشكل صريح
+                base = sym.split("/")[0].split(":")[0].upper()
+                if ex_name == "bitget" and base in STOCK_TOKENS:
+                    continue
                 vol = t.get("quoteVolume") or 0
-                if vol < 5_000_000:
+                # رجعنا لفوليوم 20M زي نسختك القديمة، مش 5M
+                if vol < 20_000_000:
                     continue
-                cands.append((sym, vol))
-            cands.sort(key=lambda x: x[1], reverse=True)
-            for sym, vol in cands[:80]:
-                checked += 1
-                try:
-                    fetch_sym = sym
-                    try:
-                        fetch_sym = sym + ":USDT"
-                        ohlcv = ex.fetch_ohlcv(fetch_sym, "1h", limit=100)
-                    except Exception:
-                        ohlcv = ex.fetch_ohlcv(sym, "1h", limit=100)
-                        fetch_sym = sym
-                    funding = None
-                    try:
-                        if ex.has.get("fetchFundingRate"):
-                            fr = ex.fetch_funding_rate(fetch_sym)
-                            funding = fr.get("fundingRate")
-                    except Exception:
-                        pass
-                    sig = analyze_reversal(sym, ex_name, ohlcv, tickers.get(sym, {}), funding)
-                    if sig:
-                        new_signals += 1
-                        send_func(format_reversal_msg(sig))
-                    else:
-                        failed_1h += 1
-                except Exception:
-                    failed_1h += 1
-                    continue
+                # احتفظ بأعلى فوليوم لنفس العملة
+                if base not in all_cands or vol > all_cands[base][1]:
+                    all_cands[base] = (sym, vol, ex_name, t)
         except Exception:
             continue
-    return {"checked": checked, "failed_1h": failed_1h, "new_signals": new_signals}
+    # رتب بأعلى فوليوم وخد أول 80 عملة فريدة فقط
+    uniq = sorted(all_cands.values(), key=lambda x: x[1], reverse=True)[:80]
+    checked = 0
+    failed_1h = 0
+    signals = []
+    for sym, vol, ex_name, ticker_obj in uniq:
+        checked += 1
+        try:
+            cls = getattr(ccxt, ex_name)
+            ex = cls({"enableRateLimit": True, "timeout": 15000})
+            fetch_sym = sym
+            try:
+                fetch_sym = sym + ":USDT"
+                ohlcv = ex.fetch_ohlcv(fetch_sym, "1h", limit=100)
+            except Exception:
+                ohlcv = ex.fetch_ohlcv(sym, "1h", limit=100)
+                fetch_sym = sym
+            funding = None
+            try:
+                if ex.has.get("fetchFundingRate"):
+                    fr = ex.fetch_funding_rate(fetch_sym)
+                    funding = fr.get("fundingRate")
+            except Exception:
+                pass
+            sig = analyze_reversal(sym, ex_name, ohlcv, ticker_obj, funding)
+            if sig:
+                sig["vol"] = vol
+                signals.append(sig)
+            else:
+                failed_1h += 1
+        except Exception:
+            failed_1h += 1
+            continue
+    # ابعت أعلى 5 بس، مش كل اللي عدوا
+    signals.sort(key=lambda s: (s["score"], s.get("vol",0)), reverse=True)
+    top = signals[:5]
+    for sig in top:
+        send_func(format_reversal_msg(sig))
+    return {"checked": checked, "failed_1h": failed_1h, "new_signals": len(top)}
