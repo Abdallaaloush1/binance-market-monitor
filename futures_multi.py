@@ -13,7 +13,7 @@ import ccxt
 from datetime import datetime, timezone
 
 # عملات مستقرة - سعرها ثابت، مفيش ترند
-STABLECOINS = {"USDT","USDC","USDE","DAI","FDUSD","TUSD","USDG","USDD","USDP","GUSD","FRAX","LUSD","SUSDE","USDS","PYUSD","EUR","EURI","XUSD","USD1","USDJ","USDK"}
+STABLECOINS = {"USDT","USDC","USDE","DAI","FDUSD","TUSD","USDG","USDGO","USDO","USDD","USDP","GUSD","FRAX","LUSD","SUSDE","USDS","PYUSD","EUR","EURI","XUSD","USD1","USDJ","USDK"}
 
 # أسهم مرمزة على Bitget - كلها بتبدأ بـ R: RUNH=UnitedHealth, RGDX=Gold miners, RAVGO=Broadcom, RIWM=Russell, RTTWO=TakeTwo, RCRWD=CrowdStrike, RTGT=Target
 # القاعدة: أي عملة على Bitget بتبدأ بـ R ومش في القايمة البيضا دي، تبقى سهم مش كريبتو
@@ -55,6 +55,12 @@ def fmt_price(p):
 def is_valid_symbol(sym, exchange=""):
     base = sym.split("/")[0].split(":")[0].strip().upper()
     if base in STABLECOINS:
+        return False
+    # أي عملة بتبدأ بـ USD تبقى مستقرة: USDGO, USDG, USD1, USDD, USDO, USDX - كلهم دولار
+    if base.startswith("USD"):
+        return False
+    # عملات مستقرة تانية بتتنكر: USDGO, USDO, EURC, EURT
+    if base in {"USDGO","USDO","USDX","USDB","USDM","USDR","EURC","EURT","EURS"}:
         return False
     if is_stock_token(base, exchange):
         return False
