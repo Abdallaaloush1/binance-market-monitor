@@ -17,10 +17,10 @@ STABLECOINS = {"USDT","USDC","USDE","DAI","FDUSD","TUSD","USDG","USDGO","USDO","
 
 # أسهم مرمزة على Bitget - كلها بتبدأ بـ R: RUNH=UnitedHealth, RGDX=Gold miners, RAVGO=Broadcom, RIWM=Russell, RTTWO=TakeTwo, RCRWD=CrowdStrike, RTGT=Target
 # القاعدة: أي عملة على Bitget بتبدأ بـ R ومش في القايمة البيضا دي، تبقى سهم مش كريبتو
-R_CRYPTO_WHITELIST = {"RENDER","RUNE","ROSE","RAY","RLC","RNDR","RSR","RVN","RPL","REQ","RIF","RAD","RARE","RBN","RARI","RDNT","RATS","RNS","RBX","RBC","RNT","RING","RIDE","RND","RACA","RFOX","RMRK","RWA","RHEA"}
+R_CRYPTO_WHITELIST = {"RENDER","RUNE","ROSE","RAY","RLC","RNDR","RSR","RVN","RPL","REQ","RIF","RAD","RARE","RBN","RARI","RDNT","RATS","RNS","RBX","RNT","RING","RIDE","RND","RACA","RMRK","RWA","RHEA"}
 # OKX / Gate أسهم مرمزة بتبدأ بـ X: XNVDA=Nvidia, XAAPL=Apple, XTSLA=Tesla - مش كريبتو
 X_CRYPTO_WHITELIST = {"XRP","XLM","XMR","XTZ","XCH","XEC","XRD","XDC","XPR","XAI","XNO","XEM","XCN","XEN","XAVA","XAUT","XBT","XVS","XVG","XEM","XFT","XPLA","XPRT","XNY","XEP","XCAD","XDEFI","XDB","XKI","XMD","XNL","XRD","XRT"}
-STOCK_TOKENS = {"RGLD","RWMT","RCSCO","RQQQ","RASML","RXLF","RNVDA","RAAPL","RMSFT","RTSLA","RGOOG","RAMZN","RMETA","RCOIN","RHOOD","RPLTR","RAMD","RINTC","RABNB","RJPM","RV","RSPX","RNDX","RDJI","RTSM","RARM","RUAL","RDAL","RBA","RCAT","RHD","RMA","RVISA","RMAST","RPYPL","RGOOGL","RBRK","RCRM","RADBE","RORCL","RUNH","RGDX","RAVGO","RIWM","RTTWO","RCRWD","RTGT","RCRWD","RTTWO","RUNH","RGDX","RAVGO"}
+STOCK_TOKENS = {"RFOX","RBC",RGLD","RWMT","RCSCO","RQQQ","RASML","RXLF","RNVDA","RAAPL","RMSFT","RTSLA","RGOOG","RAMZN","RMETA","RCOIN","RHOOD","RPLTR","RAMD","RINTC","RABNB","RJPM","RV","RSPX","RNDX","RDJI","RTSM","RARM","RUAL","RDAL","RBA","RCAT","RHD","RMA","RVISA","RMAST","RPYPL","RGOOGL","RBRK","RCRM","RADBE","RORCL","RUNH","RGDX","RAVGO","RIWM","RTTWO","RCRWD","RTGT","RCRWD","RTTWO","RUNH","RGDX","RAVGO"}
 
 def is_stock_token(base, exchange):
     base = base.upper()
@@ -191,8 +191,9 @@ def run_reversal(send_func):
                 if is_stock_token(base, ex_name):
                     continue
                 vol = t.get("quoteVolume") or 0
-                # رجعنا لفوليوم 20M زي نسختك القديمة، مش 5M
-                if vol < 20_000_000:
+                # وسعنا البحث: فوليوم 10M بدل 20M عشان نجيب ارتدادات زي RFOX و RBC اللي فوليومها متوسط
+                # الجودة زي ما هي: لازم نمط + تقييم 7+، احنا وسعنا عدد العملات بس مش خففنا الشروط
+                if vol < 10_000_000:
                     continue
                 # احتفظ بأعلى فوليوم لنفس العملة
                 if base not in all_cands or vol > all_cands[base][1]:
@@ -200,7 +201,8 @@ def run_reversal(send_func):
         except Exception:
             continue
     # رتب بأعلى فوليوم وخد أول 80 عملة فريدة فقط
-    uniq = sorted(all_cands.values(), key=lambda x: x[1], reverse=True)[:80]
+    # وسعنا عدد العملات المفحوصة من 80 لـ 120 عشان البحث يجيب ارتدادات أكتر
+    uniq = sorted(all_cands.values(), key=lambda x: x[1], reverse=True)[:120]
     checked = 0
     failed_1h = 0
     signals = []
