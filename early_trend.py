@@ -27,7 +27,7 @@ MIN_VOLUME_SPIKE = 2.0
 MAX_WATCH_PER_RUN = 5
 MAX_ENTRY_PER_RUN = 5
 
-STABLECOINS = {"USDT","USDC","USDE","DAI","FDUSD","TUSD","USDG","USDD","USDP","GUSD","FRAX","LUSD","SUSDE","USDS","PYUSD","EURI","XUSD","USD1","USDJ","USDK"}
+STABLECOINS = {"USDT","USDC","USDE","DAI","FDUSD","TUSD","USDG","USDGO","USDO","USDD","USDP","GUSD","FRAX","LUSD","SUSDE","USDS","PYUSD","EURI","XUSD","USD1","USDJ","USDK"}
 R_CRYPTO_WHITELIST = {"RENDER","RUNE","ROSE","RAY","RLC","RNDR","RSR","RVN","RPL","REQ","RIF","RAD","RARE","RBN","RARI","RDNT","RATS","RNS","RBX","RBC","RNT","RING","RIDE","RND","RACA","RFOX","RMRK","RWA","RHEA"}
 # OKX / Gate أسهم مرمزة بتبدأ بـ X: XNVDA=Nvidia, XAAPL=Apple, XTSLA=Tesla - مش كريبتو
 X_CRYPTO_WHITELIST = {"XRP","XLM","XMR","XTZ","XCH","XEC","XRD","XDC","XPR","XAI","XNO","XEM","XCN","XEN","XAVA","XAUT","XBT","XVS","XVG","XEM","XFT","XPLA","XPRT","XNY","XEP","XCAD","XDEFI","XDB","XKI","XMD","XNL","XRD","XRT"}
@@ -71,6 +71,12 @@ def fmt_price(p):
 def is_valid_symbol(sym, exchange=""):
     base = sym.split("/")[0].split(":")[0].strip().upper()
     if base in STABLECOINS:
+        return False
+    # أي عملة بتبدأ بـ USD تبقى مستقرة: USDGO, USDG, USD1, USDD, USDO, USDX - كلهم دولار
+    if base.startswith("USD"):
+        return False
+    # عملات مستقرة تانية بتتنكر: USDGO, USDO, EURC, EURT
+    if base in {"USDGO","USDO","USDX","USDB","USDM","USDR","EURC","EURT","EURS"}:
         return False
     if is_stock_token(base, exchange):
         return False
@@ -399,6 +405,7 @@ def run_early_trend(send_func):
     new_entries = []
     checked = 0
     failed = 0
+    seen_bases = set()  # منع تكرار نفس العملة من 3 منصات - SOL مرة واحدة بس
 
     for ex_name in exchanges:
         try:
@@ -424,6 +431,10 @@ def run_early_trend(send_func):
             candidates = candidates[:UNIVERSE_SIZE]
 
             for sym, vol in candidates[:MAX_SYMBOLS]:
+                _base = sym.split('/')[0].split(':')[0].upper()
+                if _base in seen_bases:
+                    continue  # SOL اتبعتت من منصة قبل كده، متكررهاش
+                seen_bases.add(_base)
                 checked += 1
                 try:
                     # حاول تجيب فيوتشر، لو مش موجود جيب سبوت
