@@ -1,4 +1,4 @@
-"""
+""
 Early Trend - نظام مستقل تماما عن Reversal
 لا يعدل ولا يخفف فلاتر Reversal
 مرحلتين: WATCH (مراقبة) -> ENTRY (دخول بعد التأكيد)
@@ -13,7 +13,7 @@ from datetime import datetime, timezone, timedelta
 import ccxt
 
 WATCHLIST_FILE = ".early_trend_watchlist.json"
-WATCH_EXPIRY_HOURS = 12
+WATCH_EXPIRY_HOURS = 4
 WATCH_MIN_SCORE = 6
 ENTRY_MIN_SCORE = 8
 
@@ -28,10 +28,10 @@ MAX_WATCH_PER_RUN = 5
 MAX_ENTRY_PER_RUN = 5
 
 STABLECOINS = {"USDT","USDC","USDE","DAI","FDUSD","TUSD","USDG","USDGO","USDO","USDD","USDP","GUSD","FRAX","LUSD","SUSDE","USDS","PYUSD","EURI","XUSD","USD1","USDJ","USDK"}
-R_CRYPTO_WHITELIST = {"RENDER","RUNE","ROSE","RAY","RLC","RNDR","RSR","RVN","RPL","REQ","RIF","RAD","RARE","RBN","RARI","RDNT","RATS","RNS","RBX","RBC","RNT","RING","RIDE","RND","RACA","RFOX","RMRK","RWA","RHEA"}
+R_CRYPTO_WHITELIST = {"RENDER","RUNE","ROSE","RAY","RLC","RNDR","RSR","RVN","RPL","REQ","RIF","RAD","RARE","RBN","RARI","RDNT","RATS","RNS","RBX","RNT","RING","RIDE","RND","RACA","RMRK","RWA","RHEA"}
 # OKX / Gate أسهم مرمزة بتبدأ بـ X: XNVDA=Nvidia, XAAPL=Apple, XTSLA=Tesla - مش كريبتو
 X_CRYPTO_WHITELIST = {"XRP","XLM","XMR","XTZ","XCH","XEC","XRD","XDC","XPR","XAI","XNO","XEM","XCN","XEN","XAVA","XAUT","XBT","XVS","XVG","XEM","XFT","XPLA","XPRT","XNY","XEP","XCAD","XDEFI","XDB","XKI","XMD","XNL","XRD","XRT"}
-STOCK_TOKENS = {"RGLD","RWMT","RCSCO","RQQQ","RASML","RXLF","RNVDA","RAAPL","RMSFT","RTSLA","RGOOG","RAMZN","RMETA","RCOIN","RHOOD","RPLTR","RAMD","RINTC","RABNB","RJPM","RV","RSPX","RNDX","RDJI","RTSM","RARM","RUAL","RDAL","RBA","RCAT","RHD","RMA","RVISA","RMAST","RPYPL","RGOOGL","RBRK","RCRM","RADBE","RORCL","RUNH","RGDX","RAVGO","RIWM","RTTWO","RCRWD","RTGT"}
+STOCK_TOKENS = {"RFOX","RBC",RGLD","RWMT","RCSCO","RQQQ","RASML","RXLF","RNVDA","RAAPL","RMSFT","RTSLA","RGOOG","RAMZN","RMETA","RCOIN","RHOOD","RPLTR","RAMD","RINTC","RABNB","RJPM","RV","RSPX","RNDX","RDJI","RTSM","RARM","RUAL","RDAL","RBA","RCAT","RHD","RMA","RVISA","RMAST","RPYPL","RGOOGL","RBRK","RCRM","RADBE","RORCL","RUNH","RGDX","RAVGO","RIWM","RTTWO","RCRWD","RTGT"}
 
 def is_stock_token(base, exchange):
     base = base.upper()
@@ -169,7 +169,7 @@ def format_watch_msg(item, score_detail):
         f"مستني ترييحة لـ: {fmt_price(item['entry_zone_low'])} - {fmt_price(item['entry_zone_high'])}\n"
         f"الإلغاء: قفلة ساعة تحت {fmt_price(item['invalidation'])}\n"
         f"التفاصيل: {score_detail}\n"
-        f"الصلاحية: 12 ساعة"
+        f"الصلاحية: 4 ساعات"
     )
 
 
@@ -466,6 +466,19 @@ def run_early_trend(send_func):
                     # لو في المراقبة -> جرب دخول
                     watch_item = next((w for w in watchlist if (w["symbol"], w["exchange"]) == key), None)
                     if watch_item:
+                        # إلغاء المراقبة القديمة: لو السعر طار أكتر من 8% فوق منطقة الدخول، فاتتنا خلاص - متخليهاش 4 ساعات على الفاضي
+                        _closes_tmp = [c[4] for c in ohlcv] if ohlcv else []
+                        _cur_tmp = _closes_tmp[-1] if _closes_tmp else watch_item.get("current_price", 0)
+                        _zone_high = float(watch_item.get("entry_zone_high", 0) or 0)
+                        if _zone_high > 0 and _cur_tmp > _zone_high * 1.08:
+                            # السعر طار بعيد، المراقبة ماتت - الغيها من غير ما تبعت
+                            watchlist = [w for w in watchlist if (w["symbol"], w["exchange"]) != key]
+                            continue
+                        # لو السعر نزل تحت الإلغاء، الغيها برضه
+                        _inv = float(watch_item.get("invalidation", 0) or 0)
+                        if _inv > 0 and _cur_tmp < _inv:
+                            watchlist = [w for w in watchlist if (w["symbol"], w["exchange"]) != key]
+                            continue
                         entry = analyze_entry(watch_item, ohlcv, ticker, funding)
                         if entry and entry.get("cancel"):
                             # الغي المراقبة
