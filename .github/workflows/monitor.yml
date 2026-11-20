@@ -1,6 +1,6 @@
-# wake - 2026-11-20 - صحي الـ Schedule اللي وقف بعد 4:56 PM
-# أي تعديل في الملف ده بيعمل كوميت جديد وبيصحي الـ Schedule بتاع GitHub
-name: Binance Market Monitor
+# wake - 2026-11-20 13:05 - صحي Schedule تاني بعد توقف 5:58 AM
+# أي تعديل في الملف ده بيعمل كوميت جديد وبيصحي Schedule بتاع 【entity-GitHub¦canonical_name=GitHub】
+name: Binanc Market Monitor
 
 on:
   schedule:
