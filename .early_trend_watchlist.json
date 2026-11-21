@@ -1,20 +1,5 @@
 [
   {
-    "symbol": "XRP/USDT",
-    "exchange": "okx",
-    "score": 7,
-    "breakout_price": 0.9306,
-    "current_price": 0.9306,
-    "high": 0.9362,
-    "entry_zone_low": 0.9056637578312389,
-    "entry_zone_high": 0.9331081141291552,
-    "invalidation": 0.8873675202992947,
-    "support": 0.914811876597211,
-    "created_at": "2026-11-21T17:03:56.207143+00:00",
-    "expires_at": "2026-11-21T21:03:56.207143+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 57.8 +1, RSI 4H 45.1 +1, Funding 0.00000 +1"
-  },
-  {
     "symbol": "SOL/USDT",
     "exchange": "okx",
     "score": 6,
