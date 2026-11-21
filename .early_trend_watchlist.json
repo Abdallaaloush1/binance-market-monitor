@@ -1,1 +1,17 @@
-[]
+[
+  {
+    "symbol": "UNI/USDT",
+    "exchange": "okx",
+    "score": 6,
+    "breakout_price": 4.722,
+    "current_price": 4.722,
+    "high": 4.722,
+    "entry_zone_low": 4.49323669518591,
+    "entry_zone_high": 4.629395382918817,
+    "invalidation": 4.402464236697306,
+    "support": 4.5386229244302125,
+    "created_at": "2026-11-21T15:03:43.290362+00:00",
+    "expires_at": "2026-11-21T19:03:43.290362+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 61.3 +1, Funding 0.00004 +1"
+  }
+]
