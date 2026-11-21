@@ -1,26 +1,11 @@
 [
   {
-    "symbol": "UNI/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 4.722,
-    "current_price": 4.722,
-    "high": 4.75,
-    "entry_zone_low": 4.49323669518591,
-    "entry_zone_high": 4.629395382918817,
-    "invalidation": 4.402464236697306,
-    "support": 4.5386229244302125,
-    "created_at": "2026-11-21T15:03:43.290362+00:00",
-    "expires_at": "2026-11-21T19:03:43.290362+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 61.3 +1, Funding 0.00004 +1"
-  },
-  {
     "symbol": "XRP/USDT",
     "exchange": "okx",
     "score": 7,
     "breakout_price": 0.9306,
     "current_price": 0.9306,
-    "high": 0.9341,
+    "high": 0.9362,
     "entry_zone_low": 0.9056637578312389,
     "entry_zone_high": 0.9331081141291552,
     "invalidation": 0.8873675202992947,
@@ -35,7 +20,7 @@
     "score": 6,
     "breakout_price": 70.77,
     "current_price": 70.77,
-    "high": 70.77,
+    "high": 70.88,
     "entry_zone_low": 68.80108301932272,
     "entry_zone_high": 70.88596432293856,
     "invalidation": 67.41116215024549,
@@ -58,5 +43,35 @@
     "created_at": "2026-11-21T18:04:02.732478+00:00",
     "expires_at": "2026-11-21T22:04:02.732478+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 57.8 +1, RSI 4H 45.9 +1"
+  },
+  {
+    "symbol": "DOGE/USDT",
+    "exchange": "okx",
+    "score": 7,
+    "breakout_price": 0.05536,
+    "current_price": 0.05536,
+    "high": 0.05536,
+    "entry_zone_low": 0.054023188136667295,
+    "entry_zone_high": 0.055660254443839034,
+    "invalidation": 0.0529318105985528,
+    "support": 0.05456887690572454,
+    "created_at": "2026-11-21T19:03:54.118661+00:00",
+    "expires_at": "2026-11-21T23:03:54.118661+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 57.0 +1, RSI 4H 45.6 +1, Funding 0.00007 +1"
+  },
+  {
+    "symbol": "ADA/USDT",
+    "exchange": "gate",
+    "score": 6,
+    "breakout_price": 0.1455,
+    "current_price": 0.1455,
+    "high": 0.1455,
+    "entry_zone_low": 0.14139069301883256,
+    "entry_zone_high": 0.1456752594739487,
+    "invalidation": 0.13853431538208846,
+    "support": 0.1428188818372046,
+    "created_at": "2026-11-21T19:04:19.680297+00:00",
+    "expires_at": "2026-11-21T23:04:19.680297+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 59.0 +1, RSI 4H 46.8 +1"
   }
 ]
