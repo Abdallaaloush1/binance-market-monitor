@@ -1,35 +1,5 @@
 [
   {
-    "symbol": "SOL/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 70.77,
-    "current_price": 70.77,
-    "high": 70.88,
-    "entry_zone_low": 68.80108301932272,
-    "entry_zone_high": 70.88596432293856,
-    "invalidation": 67.41116215024549,
-    "support": 69.49604345386133,
-    "created_at": "2026-11-21T18:03:56.708557+00:00",
-    "expires_at": "2026-11-21T22:03:56.708557+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 58.6 +1, RSI 4H 48.4 +1"
-  },
-  {
-    "symbol": "ADA/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 0.145,
-    "current_price": 0.145,
-    "high": 0.145,
-    "entry_zone_low": 0.1411305412328559,
-    "entry_zone_high": 0.1454072243005182,
-    "invalidation": 0.1382794191877477,
-    "support": 0.14255610225541,
-    "created_at": "2026-11-21T18:04:02.732478+00:00",
-    "expires_at": "2026-11-21T22:04:02.732478+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 57.8 +1, RSI 4H 45.9 +1"
-  },
-  {
     "symbol": "DOGE/USDT",
     "exchange": "okx",
     "score": 7,
