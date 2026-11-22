@@ -20,7 +20,7 @@
     "score": 6,
     "breakout_price": 62.105,
     "current_price": 62.105,
-    "high": 62.785,
+    "high": 62.9,
     "entry_zone_low": 60.265892391280886,
     "entry_zone_high": 62.09213155465304,
     "invalidation": 59.04839961569945,
@@ -73,5 +73,20 @@
     "created_at": "2026-11-22T12:03:36.596512+00:00",
     "expires_at": "2026-11-22T16:03:36.596512+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 63.3 +1, RSI 4H 47.6 +1, Funding 0.00005 +1"
+  },
+  {
+    "symbol": "BNB/USDT",
+    "exchange": "gate",
+    "score": 6,
+    "breakout_price": 554.3,
+    "current_price": 554.3,
+    "high": 554.3,
+    "entry_zone_low": 541.143151510148,
+    "entry_zone_high": 557.5414288286373,
+    "invalidation": 530.2109666311551,
+    "support": 546.6092439496445,
+    "created_at": "2026-11-22T13:03:30.435829+00:00",
+    "expires_at": "2026-11-22T17:03:30.435829+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 61.7 +1, Funding 0.00003 +1"
   }
 ]
