@@ -1,32 +1,17 @@
 [
   {
-    "symbol": "DOGE/USDT",
+    "symbol": "UNI/USDT",
     "exchange": "okx",
-    "score": 7,
-    "breakout_price": 0.05536,
-    "current_price": 0.05536,
-    "high": 0.05536,
-    "entry_zone_low": 0.054023188136667295,
-    "entry_zone_high": 0.055660254443839034,
-    "invalidation": 0.0529318105985528,
-    "support": 0.05456887690572454,
-    "created_at": "2026-11-21T19:03:54.118661+00:00",
-    "expires_at": "2026-11-21T23:03:54.118661+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 57.0 +1, RSI 4H 45.6 +1, Funding 0.00007 +1"
-  },
-  {
-    "symbol": "ADA/USDT",
-    "exchange": "gate",
     "score": 6,
-    "breakout_price": 0.1455,
-    "current_price": 0.1455,
-    "high": 0.1455,
-    "entry_zone_low": 0.14139069301883256,
-    "entry_zone_high": 0.1456752594739487,
-    "invalidation": 0.13853431538208846,
-    "support": 0.1428188818372046,
-    "created_at": "2026-11-21T19:04:19.680297+00:00",
-    "expires_at": "2026-11-21T23:04:19.680297+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 59.0 +1, RSI 4H 46.8 +1"
+    "breakout_price": 4.741,
+    "current_price": 4.741,
+    "high": 4.741,
+    "entry_zone_low": 4.586249001433796,
+    "entry_zone_high": 4.725226243901487,
+    "invalidation": 4.493597506455335,
+    "support": 4.632574748923026,
+    "created_at": "2026-11-22T00:03:36.086261+00:00",
+    "expires_at": "2026-11-22T04:03:36.086261+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 60.7 +1, Funding 0.00010 +1"
   }
 ]
