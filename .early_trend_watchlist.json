@@ -5,7 +5,7 @@
     "score": 6,
     "breakout_price": 1721.06,
     "current_price": 1721.06,
-    "high": 1721.06,
+    "high": 1724.16,
     "entry_zone_low": 1681.7821698361035,
     "entry_zone_high": 1732.7452658917432,
     "invalidation": 1647.806772465677,
@@ -13,5 +13,20 @@
     "created_at": "2026-11-22T21:03:02.779912+00:00",
     "expires_at": "2026-11-23T01:03:02.779912+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 63.9 +1, RSI 4H 48.6 +1"
+  },
+  {
+    "symbol": "BTC/USDT",
+    "exchange": "okx",
+    "score": 7,
+    "breakout_price": 61209.6,
+    "current_price": 61209.6,
+    "high": 61209.6,
+    "entry_zone_low": 59907.013448202844,
+    "entry_zone_high": 61722.377492087784,
+    "invalidation": 58696.77075227955,
+    "support": 60512.13479616449,
+    "created_at": "2026-11-22T23:03:32.185091+00:00",
+    "expires_at": "2026-11-23T03:03:32.185091+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 62.0 +1, RSI 4H 49.0 +1, Funding 0.00002 +1"
   }
 ]
