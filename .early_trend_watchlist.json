@@ -1,20 +1,5 @@
 [
   {
-    "symbol": "ETH/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 1721.06,
-    "current_price": 1721.06,
-    "high": 1724.16,
-    "entry_zone_low": 1681.7821698361035,
-    "entry_zone_high": 1732.7452658917432,
-    "invalidation": 1647.806772465677,
-    "support": 1698.7698685213168,
-    "created_at": "2026-11-22T21:03:02.779912+00:00",
-    "expires_at": "2026-11-23T01:03:02.779912+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 63.9 +1, RSI 4H 48.6 +1"
-  },
-  {
     "symbol": "BTC/USDT",
     "exchange": "okx",
     "score": 7,
