@@ -1,20 +1,5 @@
 [
   {
-    "symbol": "BNB/USDT",
-    "exchange": "gate",
-    "score": 7,
-    "breakout_price": 560.1,
-    "current_price": 560.1,
-    "high": 560.1,
-    "entry_zone_low": 549.438952365271,
-    "entry_zone_high": 566.088617588461,
-    "invalidation": 538.339175549811,
-    "support": 554.988840773001,
-    "created_at": "2026-11-23T06:03:49.305292+00:00",
-    "expires_at": "2026-11-23T10:03:49.305292+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 59.5 +1, RSI 4H 45.2 +1, Funding 0.00004 +1"
-  },
-  {
     "symbol": "SOL/USDT",
     "exchange": "okx",
     "score": 6,
