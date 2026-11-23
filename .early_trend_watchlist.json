@@ -1,17 +1,17 @@
 [
   {
-    "symbol": "PEARL/USDT",
-    "exchange": "gate",
+    "symbol": "RBX/USDT",
+    "exchange": "bitget",
     "score": 6,
-    "breakout_price": 2.4369,
-    "current_price": 2.4369,
-    "high": 2.4611,
-    "entry_zone_low": 2.2210808465807053,
-    "entry_zone_high": 2.2883863267801208,
-    "invalidation": 2.1762105264477616,
-    "support": 2.243516006647177,
-    "created_at": "2026-11-23T20:03:44.988494+00:00",
-    "expires_at": "2026-11-24T00:03:44.988494+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 68.9 +1, RSI 4H 60.0 +1"
+    "breakout_price": 115.2,
+    "current_price": 115.2,
+    "high": 115.2,
+    "entry_zone_low": 113.87995038482013,
+    "entry_zone_high": 117.33085797223893,
+    "invalidation": 111.57934532654093,
+    "support": 115.03025291395973,
+    "created_at": "2026-11-23T21:08:01.867967+00:00",
+    "expires_at": "2026-11-24T01:08:01.867967+00:00",
+    "details": "\u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, \u0641\u0648\u0644\u064a\u0648\u0645 x6.9 +2, RSI 1H 51.2 +1, RSI 4H 53.1 +1"
   }
 ]
