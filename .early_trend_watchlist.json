@@ -1,17 +1,17 @@
 [
   {
-    "symbol": "NEAR/USDT",
-    "exchange": "okx",
+    "symbol": "PEARL/USDT",
+    "exchange": "gate",
     "score": 6,
-    "breakout_price": 3.166,
-    "current_price": 3.166,
-    "high": 3.166,
-    "entry_zone_low": 2.987892998523307,
-    "entry_zone_high": 3.0784352105997708,
-    "invalidation": 2.9275315238056643,
-    "support": 3.0180737358821284,
-    "created_at": "2026-11-23T15:03:44.952154+00:00",
-    "expires_at": "2026-11-23T19:03:44.952154+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 72.7 +1, Funding 0.00010 +1"
+    "breakout_price": 2.4369,
+    "current_price": 2.4369,
+    "high": 2.4369,
+    "entry_zone_low": 2.2210808465807053,
+    "entry_zone_high": 2.2883863267801208,
+    "invalidation": 2.1762105264477616,
+    "support": 2.243516006647177,
+    "created_at": "2026-11-23T20:03:44.988494+00:00",
+    "expires_at": "2026-11-24T00:03:44.988494+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 68.9 +1, RSI 4H 60.0 +1"
   }
 ]
