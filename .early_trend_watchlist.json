@@ -1,1 +1,17 @@
-[]
+[
+  {
+    "symbol": "MTX/USDT",
+    "exchange": "bitget",
+    "score": 6,
+    "breakout_price": 0.684,
+    "current_price": 0.684,
+    "high": 0.684,
+    "entry_zone_low": 0.5506292353350845,
+    "entry_zone_high": 0.5673149697391779,
+    "invalidation": 0.5395054123990222,
+    "support": 0.5561911468031157,
+    "created_at": "2026-11-24T13:03:32.657072+00:00",
+    "expires_at": "2026-11-24T17:03:32.657072+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 73.9 +1, RSI 4H 49.8 +1"
+  }
+]
