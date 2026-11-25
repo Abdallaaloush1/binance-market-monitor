@@ -18,71 +18,12 @@ WATCH_MIN_SCORE = 6
 ENTRY_MIN_SCORE = 8
 
 # فلاتر صارمة - لا تخفيف
-MIN_QUOTE_VOLUME = 10_000_000  # رفعناه من 2M لـ 10M عشان السبام
+MIN_QUOTE_VOLUME = 2_000_000  # 2M
 UNIVERSE_SIZE = 150
 MAX_SYMBOLS = 80
-MAX_PUMP_24H = 50.0
-MAX_FUNDING = 0.001
-MIN_VOLUME_SPIKE = 2.0
-MAX_WATCH_PER_RUN = 5
-MAX_ENTRY_PER_RUN = 5
-
-STABLECOINS = {"USDT","USDC","USDE","DAI","FDUSD","TUSD","USDG","USDGO","USDO","USDD","USDP","GUSD","FRAX","LUSD","SUSDE","USDS","PYUSD","EURI","XUSD","USD1","USDJ","USDK"}
-R_CRYPTO_WHITELIST = {"RENDER","RUNE","ROSE","RAY","RLC","RNDR","RSR","RVN","RPL","REQ","RIF","RAD","RARE","RBN","RARI","RDNT","RATS","RNS","RBX","RNT","RING","RIDE","RND","RACA","RMRK","RWA","RHEA"}
-# OKX / Gate أسهم مرمزة بتبدأ بـ X: XNVDA=Nvidia, XAAPL=Apple, XTSLA=Tesla - مش كريبتو
-X_CRYPTO_WHITELIST = {"XRP","XLM","XMR","XTZ","XCH","XEC","XRD","XDC","XPR","XAI","XNO","XEM","XCN","XEN","XAVA","XAUT","XBT","XVS","XVG","XEM","XFT","XPLA","XPRT","XNY","XEP","XCAD","XDEFI","XDB","XKI","XMD","XNL","XRD","XRT"}
-STOCK_TOKENS = {"RFOX","RBC","RGLD","RWMT","RCSCO","RQQQ","RASML","RXLF","RNVDA","RAAPL","RMSFT","RTSLA","RGOOG","RAMZN","RMETA","RCOIN","RHOOD","RPLTR","RAMD","RINTC","RABNB","RJPM","RV","RSPX","RNDX","RDJI","RTSM","RARM","RUAL","RDAL","RBA","RCAT","RHD","RMA","RVISA","RMAST","RPYPL","RGOOGL","RBRK","RCRM","RADBE","RORCL","RUNH","RGDX","RAVGO","RIWM","RTTWO","RCRWD","RTGT"}
-
-def is_stock_token(base, exchange):
-    base = base.upper()
-    ex = exchange.lower()
-    if base in STOCK_TOKENS:
-        return True
-    # Bitget: R + سهم -> RUNH, RGDX, RAVGO
-    if ex == "bitget" and base.startswith("R") and base not in R_CRYPTO_WHITELIST:
-        return True
-    # OKX + Gate: X + سهم -> XNVDA, XAAPL, XTSLA
-    # كريبتو حقيقي بيبدأ بـ X زي XRP و XLM و XMR متساب في القايمة البيضا
-    if ex in ("okx", "gate", "bitget") and base.startswith("X") and base not in X_CRYPTO_WHITELIST:
-        # XNVDA طوله 5، XTSLA طوله 5، XAAPL طوله 5 - كلهم أسهم
-        # لو كان X + 2-4 حروف و مش في القايمة البيضا يبقى سهم
-        return True
-    return False
-
-def fmt_price(p):
-    try:
-        p = float(p)
-    except:
-        return "0"
-    if p == 0:
-        return "0.0000"
-    if p >= 1000:
-        return f"{p:.2f}"
-    if p >= 100:
-        return f"{p:.2f}"
-    if p >= 1:
-        return f"{p:.4f}"
-    if p >= 0.01:
-        return f"{p:.6f}"
-    if p >= 0.0001:
-        return f"{p:.8f}"
-    return f"{p:.10f}"
-
-def is_valid_symbol(sym, exchange=""):
-    base = sym.split("/")[0].split(":")[0].strip().upper()
-    if base in STABLECOINS:
-        return False
-    # أي عملة بتبدأ بـ USD تبقى مستقرة: USDGO, USDG, USD1, USDD, USDO, USDX - كلهم دولار
-    if base.startswith("USD"):
-        return False
-    # عملات مستقرة تانية بتتنكر: USDGO, USDO, EURC, EURT
-    if base in {"USDGO","USDO","USDX","USDB","USDM","USDR","EURC","EURT","EURS"}:
-        return False
-    if is_stock_token(base, exchange):
-        return False
-    if base.endswith(("UP","DOWN","3L","3S","BULL","BEAR")) and len(base) > 4:
-        return False
-    return True
+MAX_PUMP_24H = 50.0  # لو طارت اكتر من 50% في 24 ساعة -> متأخرين، استبعد
+MAX_FUNDING = 0.001  # لو الفاندينج عالي اوي -> زحمة لونجات، استبعد
+MIN_VOLUME_SPIKE = 2.0  # الفوليوم ضعف المتوسط
 
 
 # ---------- حسابات فنية بدون مكتبات خارجية ----------
@@ -121,8 +62,8 @@ def is_rejection_candle(ohlcv):
     """شمعة رفض: هامر او ابتلاع صاعد او قفلة فوق الدعم بعد ذيل سفلي"""
     if len(ohlcv) < 2:
         return False
-    _, o, h, l, c, v = ohlcv[-1]
-    _, prev_o, prev_h, prev_l, prev_c, prev_v = ohlcv[-2]
+    o, h, l, c, v = ohlcv[-1]
+    prev_o, prev_h, prev_l, prev_c, prev_v = ohlcv[-2]
     body = abs(c - o)
     lower_wick = min(o, c) - l
     upper_wick = h - max(o, c)
@@ -165,9 +106,9 @@ def format_watch_msg(item, score_detail):
     return (
         f"👀 [EARLY TREND - WATCH] {item['symbol']} | {item['exchange']}\n"
         f"التقييم: {item['score']}/10 | مراقبة فقط - متدخلش\n"
-        f"كسر: {fmt_price(item['breakout_price'])} | السعر الحالي: {fmt_price(item['current_price'])}\n"
-        f"مستني ترييحة لـ: {fmt_price(item['entry_zone_low'])} - {fmt_price(item['entry_zone_high'])}\n"
-        f"الإلغاء: قفلة ساعة تحت {fmt_price(item['invalidation'])}\n"
+        f"كسر: {item['breakout_price']:.4f} | السعر الحالي: {item['current_price']:.4f}\n"
+        f"مستني ترييحة لـ: {item['entry_zone_low']:.4f} - {item['entry_zone_high']:.4f}\n"
+        f"الإلغاء: قفلة ساعة تحت {item['invalidation']:.4f}\n"
         f"التفاصيل: {score_detail}\n"
         f"الصلاحية: 4 ساعات"
     )
@@ -177,9 +118,9 @@ def format_entry_msg(item, score_detail):
     return (
         f"🟢 [EARLY TREND - ENTRY] {item['symbol']} | {item['exchange']}\n"
         f"التقييم: {item['score']}/10 | استراتيجية: Early Trend\n"
-        f"دخول: {fmt_price(item['entry_price'])}\n"
-        f"وقف: قفلة ساعة تحت {fmt_price(item['stop'])}\n"
-        f"هدف 1: {fmt_price(item['tp1'])} | هدف 2: {fmt_price(item['tp2'])} | هدف 3: {fmt_price(item['tp3'])}\n"
+        f"دخول: {item['entry_price']:.4f}\n"
+        f"وقف: قفلة ساعة تحت {item['stop']:.4f}\n"
+        f"هدف 1: {item['tp1']:.4f} | هدف 2: {item['tp2']:.4f} | هدف 3: {item['tp3']:.4f}\n"
         f"التفاصيل: {score_detail}\n"
         f"إدارة: بيع 50% عند هدف 1 وانقل الوقف على الدخول"
     )
@@ -192,15 +133,10 @@ def analyze_watch(symbol, exchange, ohlcv_1h, ticker, funding, oi_change):
     """
     if len(ohlcv_1h) < 60:
         return None
-    if not is_valid_symbol(symbol, exchange):
-        return None
     closes = [c[4] for c in ohlcv_1h]
     volumes = [c[5] for c in ohlcv_1h]
     current = closes[-1]
-    # الكسر: قفلة اعلى من كل قفلات الـ 24 ساعة اللي قبلها (من غير الشمعة الحالية)
-    # مش اعلى من الهاي بتاع الشمعة نفسها، لان الهاي دايما فوق القفلة
-    prev_closes_24h = closes[-25:-1] if len(closes) >= 25 else closes[:-1]
-    high_24h = max(prev_closes_24h) if prev_closes_24h else current
+    high_24h = max([c[2] for c in ohlcv_1h[-24:]])
     low_24h = min([c[3] for c in ohlcv_1h[-24:]])
 
     # استبعاد: طارت كتير اوي -> متأخرين
@@ -240,12 +176,15 @@ def analyze_watch(symbol, exchange, ohlcv_1h, ticker, funding, oi_change):
     if vol_spike >= MIN_VOLUME_SPIKE:
         score += 2
         details.append(f"فوليوم x{vol_spike:.1f} +2")
-    # 5. RSI ساعة 50-75 +1 (لو فوق 75 يبقى متأخر ومشطوط، استبعد)
-    if rsi_1h and 50 <= rsi_1h <= 75:
+    # 5. RSI ساعة 55-65 +1 فقط - فوق 68 يبقى أوفر بوت ومش +1
+    # الغلط القديم: كان بيدي +1 لـ RSI 70.1 وهو أوفر بوت، فكان بيطلع WATCH وهو ممتد
+    if rsi_1h and 55 <= rsi_1h <= 65:
         score += 1
         details.append(f"RSI 1H {rsi_1h:.1f} +1")
-    # 6. RSI اربع ساعات 45-70 +1
-    if rsi_4h and 45 <= rsi_4h <= 70:
+    elif rsi_1h and rsi_1h > 68:
+        details.append(f"RSI 1H {rsi_1h:.1f} أوفر بوت - مش +1")
+    # 6. RSI اربع ساعات 50-65 +1
+    if rsi_4h and 50 <= rsi_4h <= 65:
         score += 1
         details.append(f"RSI 4H {rsi_4h:.1f} +1")
     # 7. OI طالع +1
@@ -257,18 +196,32 @@ def analyze_watch(symbol, exchange, ohlcv_1h, ticker, funding, oi_change):
         score += 1
         details.append(f"Funding {funding:.5f} +1")
 
+    # إصلاح V2: لو مفيش فوليوم ولا OI، متعملش WATCH - هيبقى WATCH ميت
+    # MTX كان جاي من غير فوليوم خالص، وده ليه الترييحة مجاتش
+    if vol_spike < 1.2 and not (oi_change and oi_change > 5):
+        # لو الفوليوم هادي، لازم يكون فيه سبب قوي تاني، وإلا WATCH ملهاش لازمة
+        # نسمح بس لو السكور عالي جدا 7+ ومعاه RSI صحي
+        if score < 7:
+            return None
+
     if score < WATCH_MIN_SCORE:
         return None
 
-    # منطقة الدخول المتوقعة: الترييحة لـ الكسر او EMA25
+    # إصلاح V2: منطقة الدخول = إعادة اختبار الكسر، مش قاع 24 ساعة
+    # الغلط القديم: كان بيحسب الدعم = low_24h، فالترييحة كانت 18-20% وده مستحيل في 4 ساعات
+    # الصح: الدعم = مستوى الكسر نفسه (prev_high) أو EMA25 لو قريب منه
+    # prev_high = أعلى قمة قبل الشمعتين الأخيرتين (قبل الكسر)
+    prev_high = max([c[2] for c in ohlcv_1h[-26:-2]]) if len(ohlcv_1h) >= 28 else high_24h
+    breakout_level = prev_high
     ema25 = calc_ema(closes, 25)
-    support = low_24h  # الكسر الاصلي
-    # لو EMA25 اقرب، استخدمه كدعم
-    if ema25 and ema25 > support:
-        support = ema25
+    # الدعم = الكسر، أو EMA25 لو قريب من الكسر (في حدود 5% تحته)
+    support = breakout_level * 0.98
+    if ema25 and breakout_level * 0.95 <= ema25 <= breakout_level * 1.02:
+        support = max(support, ema25 * 0.99)
+    # منطقة الدخول: من الدعم لحد الكسر +1% - ترييحة 2-5% بس، مش 18%
     entry_low = support * 0.99
-    entry_high = support * 1.02
-    invalidation = support * 0.97
+    entry_high = breakout_level * 1.01
+    invalidation = support * 0.96
 
     now = datetime.now(timezone.utc)
     return {
@@ -313,31 +266,38 @@ def analyze_entry(watch, ohlcv_1h, ticker, funding):
     score = 0
     details = []
 
-    # 1. ترييحة 5-12% +2
-    if 5 <= pullback_pct <= 12:
+    # إصلاح V2: ترييحة 2-6% +2 - الترييحة الكبيرة 12% كانت بتخلي الدخول مستحيل
+    # والمنطقة الجديدة قريبة، فالترييحة 2-6% كفاية
+    if 2 <= pullback_pct <= 6:
         score += 2
         details.append(f"ترييحة {pullback_pct:.1f}% +2")
-    elif 3 <= pullback_pct < 5:
+    elif 1 <= pullback_pct < 2:
         score += 1
         details.append(f"ترييحة صغيرة {pullback_pct:.1f}% +1")
+    elif pullback_pct > 8:
+        # ترييحة كبيرة أوي = الكسر فشل، مش دخول
+        return None
 
-    # 2. قريب من الدعم +2 (الترييحة مش لازم تلمس الدعم بالمللي)
+    # 2. قريب من الدعم (منطقة الكسر) +2 - الدعم الجديد قريب، فالمسافة لازم تكون صغيرة
     dist_support = abs(current - support) / support * 100 if support else 100
     if dist_support <= 3:
         score += 2
-        details.append(f"عند الدعم {fmt_price(support)} +2")
-    elif dist_support <= 6:
+        details.append(f"عند الدعم {support:.4f} +2")
+    elif dist_support <= 5:
         score += 1
-        details.append(f"قريب من الدعم {dist_support:.1f}% +1")
+        details.append(f"قريب من الدعم +1")
+    else:
+        # لسه بعيد عن الدعم - استنى الترييحة تكمل
+        return None
 
     # 3. شمعة رفض +2
     if is_rejection_candle(ohlcv_1h):
         score += 2
         details.append("شمعة رفض +2")
 
-    # 4. RSI برد 45-65 +1
+    # 4. RSI برد 50-60 +1
     rsi_1h = calc_rsi(closes, 14)
-    if rsi_1h and 45 <= rsi_1h <= 65:
+    if rsi_1h and 50 <= rsi_1h <= 60:
         score += 1
         details.append(f"RSI برد {rsi_1h:.1f} +1")
     elif rsi_1h and 45 <= rsi_1h < 50:
@@ -405,7 +365,6 @@ def run_early_trend(send_func):
     new_entries = []
     checked = 0
     failed = 0
-    seen_bases = set()  # منع تكرار نفس العملة من 3 منصات - SOL مرة واحدة بس
 
     for ex_name in exchanges:
         try:
@@ -414,14 +373,10 @@ def run_early_trend(send_func):
                 continue
             ex.load_markets()
             tickers = ex.fetch_tickers()
+            # فلتر الفوليوم + USDT Perpetual
             candidates = []
             for sym, t in tickers.items():
                 if "/USDT" not in sym:
-                    continue
-                if not is_valid_symbol(sym, ex_name):
-                    continue
-                base = sym.split("/")[0].split(":")[0].upper()
-                if is_stock_token(base, ex_name):
                     continue
                 vol = t.get("quoteVolume") or 0
                 if vol < MIN_QUOTE_VOLUME:
@@ -431,10 +386,6 @@ def run_early_trend(send_func):
             candidates = candidates[:UNIVERSE_SIZE]
 
             for sym, vol in candidates[:MAX_SYMBOLS]:
-                _base = sym.split('/')[0].split(':')[0].upper()
-                if _base in seen_bases:
-                    continue  # SOL اتبعتت من منصة قبل كده، متكررهاش
-                seen_bases.add(_base)
                 checked += 1
                 try:
                     # حاول تجيب فيوتشر، لو مش موجود جيب سبوت
@@ -466,31 +417,16 @@ def run_early_trend(send_func):
                     # لو في المراقبة -> جرب دخول
                     watch_item = next((w for w in watchlist if (w["symbol"], w["exchange"]) == key), None)
                     if watch_item:
-                        # إلغاء المراقبة القديمة: لو السعر طار أكتر من 8% فوق منطقة الدخول، فاتتنا خلاص - متخليهاش 4 ساعات على الفاضي
-                        _closes_tmp = [c[4] for c in ohlcv] if ohlcv else []
-                        _cur_tmp = _closes_tmp[-1] if _closes_tmp else watch_item.get("current_price", 0)
-                        _zone_high = float(watch_item.get("entry_zone_high", 0) or 0)
-                        if _zone_high > 0 and _cur_tmp > _zone_high * 1.08:
-                            # السعر طار بعيد، المراقبة ماتت - الغيها من غير ما تبعت
-                            watchlist = [w for w in watchlist if (w["symbol"], w["exchange"]) != key]
-                            continue
-                        # لو السعر نزل تحت الإلغاء، الغيها برضه
-                        _inv = float(watch_item.get("invalidation", 0) or 0)
-                        if _inv > 0 and _cur_tmp < _inv:
-                            watchlist = [w for w in watchlist if (w["symbol"], w["exchange"]) != key]
-                            continue
                         entry = analyze_entry(watch_item, ohlcv, ticker, funding)
                         if entry and entry.get("cancel"):
                             # الغي المراقبة
                             watchlist = [w for w in watchlist if (w["symbol"], w["exchange"]) != key]
                             continue
                         if entry:
-                            if len(new_entries) < MAX_ENTRY_PER_RUN:
-                                new_entries.append(entry)
-                                watchlist = [w for w in watchlist if (w["symbol"], w["exchange"]) != key]
-                                send_func(format_entry_msg(entry, entry["details"]))
-                            else:
-                                watchlist = [w for w in watchlist if (w["symbol"], w["exchange"]) != key]
+                            new_entries.append(entry)
+                            # شيل من المراقبة بعد الدخول
+                            watchlist = [w for w in watchlist if (w["symbol"], w["exchange"]) != key]
+                            send_func(format_entry_msg(entry, entry["details"]))
                         # حدث اعلى سعر في المراقبة
                         else:
                             closes = [c[4] for c in ohlcv]
@@ -501,13 +437,11 @@ def run_early_trend(send_func):
                     # لو مش في المراقبة -> جرب Watch جديد
                     w = analyze_watch(sym, ex_name, ohlcv, ticker, funding, oi_change)
                     if w:
+                        # متكررش نفس العملة
                         if key not in existing:
-                            # أقصى 5 WATCH في التشغيلة الواحدة عشان السبام
-                            if len(new_watches) < MAX_WATCH_PER_RUN:
-                                watchlist.append(w)
-                                new_watches.append(w)
-                                send_func(format_watch_msg(w, w["details"]))
-                            # لو عدى الحد، متضيفوش خالص عشان Watchlist متكبرش على الفاضي
+                            watchlist.append(w)
+                            new_watches.append(w)
+                            send_func(format_watch_msg(w, w["details"]))
                 except Exception:
                     failed += 1
                     continue
