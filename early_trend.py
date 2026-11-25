@@ -343,6 +343,84 @@ def analyze_entry(watch, ohlcv_1h, ticker, funding):
     }
 
 
+
+def detect_liquidity_burst(symbol, exchange, ohlcv_1h, ticker, funding, oi_change):
+    """
+    كاشف الانفجار بدري - LIQUIDITY BURST
+    الفكرة: السيولة بتدخل الأول قبل السعر
+    MMT مثال: الفوليوم انفجر من 229M لـ 700M قبل ما السعر يطلع من 0.18 لـ 0.26
+    بنمسكها لما الفوليوم ينفجر والسعر لسه طالع 2-8% بس، مش بعد ما يطير 44%
+    ترجع dict ENTRY أو None
+    """
+    if len(ohlcv_1h) < 30:
+        return None
+    closes = [c[4] for c in ohlcv_1h]
+    volumes = [c[5] for c in ohlcv_1h]
+    current = closes[-1]
+    prev = closes[-2] if len(closes) >= 2 else current
+    change_1h = (current - prev) / prev * 100 if prev else 0
+
+    avg_vol = sum(volumes[-20:-1]) / max(1, len(volumes[-20:-1]))
+    last_vol = volumes[-1]
+    vol_spike = last_vol / avg_vol if avg_vol > 0 else 0
+    rsi_1h = calc_rsi(closes, 14)
+
+    # شروط الانفجار البدري - السيولة الأول
+    # 1. فوليوم انفجر 2.5x على الأقل
+    # 2. OI طالع 8%+ يعني فلوس جديدة داخلة، مش تصفية شورتات
+    # 3. السعر لسه طالع 2-8% بس - لسه بدري، مش بعد الانفجار
+    # 4. RSI صحي 50-65 - مش أوفر بوت
+    # 5. Funding لسه هادي - اللونجات لسه مش زحمة
+    if vol_spike < 2.5:
+        return None
+    if not (oi_change and oi_change > 8):
+        # لو مفيش OI، لازم الفوليوم يكون انفجر جامد 4x عشان نعوض
+        if vol_spike < 4.0:
+            return None
+    if not (2 <= change_1h <= 8):
+        return None
+    if not (rsi_1h and 50 <= rsi_1h <= 65):
+        return None
+    if funding is not None and funding > 0.0005:
+        return None
+
+    # الدعم = أقل سعر آخر 4 ساعات
+    low_4h = min([c[3] for c in ohlcv_1h[-4:]])
+    stop = low_4h * 0.98
+    risk = current - stop
+    if risk <= 0:
+        return None
+    tp1 = current + risk * 2
+    tp2 = current + risk * 3.5
+    tp3 = current + risk * 5
+
+    details = f"سيولة دخلت بدري: فوليوم x{vol_spike:.1f}, OI +{oi_change:.1f}% لو متاح, سعر +{change_1h:.1f}% بس, RSI {rsi_1h:.1f}"
+    return {
+        "symbol": symbol,
+        "exchange": exchange,
+        "score": 8,
+        "entry_price": float(current),
+        "stop": float(stop),
+        "tp1": float(tp1),
+        "tp2": float(tp2),
+        "tp3": float(tp3),
+        "details": details,
+        "kind": "LIQUIDITY_BURST",
+    }
+
+
+def format_liquidity_msg(item):
+    return (
+        f"💥 [LIQUIDITY BURST - ENTRY] {item['symbol']} | {item['exchange']}\n"
+        f"التقييم: {item['score']}/10 | استراتيجية: Liquidity Burst - بداية انفجار\n"
+        f"دخول: {item['entry_price']:.4f}\n"
+        f"وقف: قفلة ساعة تحت {item['stop']:.4f}\n"
+        f"هدف 1: {item['tp1']:.4f} | هدف 2: {item['tp2']:.4f} | هدف 3: {item['tp3']:.4f}\n"
+        f"التفاصيل: {item['details']}\n"
+        f"إدارة: بيع 25% عند هدف 1 وانقل الوقف على الدخول، 50% عند هدف 2، 25% عند هدف 3"
+    )
+
+
 def get_exchange_instance(name):
     name = name.lower()
     cls = getattr(ccxt, name, None)
@@ -414,6 +492,14 @@ def run_early_trend(send_func):
                     oi_change = None  # ممكن تضيفه لاحقا من fetch_open_interest
 
                     key = (sym, ex_name)
+                    # كاشف الانفجار بدري - قبل WATCH، عشان نمسك MMT من 0.18 مش من 0.26
+                    # لو السيولة دخلت والسعر لسه بدري، ادخل على طول بدل ما تستنى ترييحة
+                    if key not in existing:
+                        burst = detect_liquidity_burst(sym, ex_name, ohlcv, ticker, funding, oi_change)
+                        if burst:
+                            send_func(format_liquidity_msg(burst))
+                            new_entries.append(burst)
+                            continue
                     # لو في المراقبة -> جرب دخول
                     watch_item = next((w for w in watchlist if (w["symbol"], w["exchange"]) == key), None)
                     if watch_item:
