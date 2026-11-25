@@ -1,17 +1,1 @@
-[
-  {
-    "symbol": "RBX/USDT",
-    "exchange": "bitget",
-    "score": 8,
-    "breakout_price": 119.35,
-    "current_price": 119.35,
-    "high": 119.35,
-    "entry_zone_low": 115.74828442494517,
-    "entry_zone_high": 119.25580819539805,
-    "invalidation": 113.40993524464324,
-    "support": 116.91745901509613,
-    "created_at": "2026-11-24T21:03:12.598701+00:00",
-    "expires_at": "2026-11-25T01:03:12.598701+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, \u0641\u0648\u0644\u064a\u0648\u0645 x2.2 +2, RSI 1H 64.3 +1, RSI 4H 57.3 +1"
-  }
-]
+[]
