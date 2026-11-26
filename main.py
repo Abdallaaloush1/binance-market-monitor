@@ -66,7 +66,7 @@ def main():
     macro_ctx = get_macro_context() if HAS_EXTRA_MAIN else {"notes": [], "total_adj": 0}
     backtest = live_backtest_hourly() if HAS_EXTRA_MAIN else {"signals_24h": 0, "note": "باك تيست غير متاح"}
     try:
-        rev = run_reversal(send_telegram)
+        rev = run_reversal(send_telegram, btc_ok=btc_ok, macro_adj=macro_ctx.get('total_adj', 0))
     except Exception as e:
         print(f"Reversal error: {e}")
         rev = {"checked": 0, "failed_1h": 0, "new_signals": 0}
