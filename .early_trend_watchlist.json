@@ -1,19 +1,5 @@
 [
   {
-    "symbol": "DOGE/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 0.05676,
-    "current_price": 0.05676,
-    "entry_zone_low": 0.05506855199999999,
-    "entry_zone_high": 0.056181048,
-    "invalidation": 0.05339980799999999,
-    "support": 0.055624799999999995,
-    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.1 +2, RSI 1H 61.0 +1, RSI 4H 56.8 +1",
-    "high": 0.05693,
-    "expires_at": "2026-11-26T19:05:55.120665+00:00"
-  },
-  {
     "symbol": "LINK/USDT",
     "exchange": "okx",
     "score": 6,
@@ -66,7 +52,21 @@
     "invalidation": 0.025682899199999998,
     "support": 0.02675302,
     "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.2 +2, RSI 1H 59.6 +1, RSI 4H 50.2 +1",
-    "high": 0.02941,
+    "high": 0.029855,
     "expires_at": "2026-11-26T21:01:18.831739+00:00"
+  },
+  {
+    "symbol": "OKB/USDT",
+    "exchange": "gate",
+    "score": 6,
+    "breakout_price": 82.84,
+    "current_price": 82.84,
+    "entry_zone_low": 80.371368,
+    "entry_zone_high": 81.995032,
+    "invalidation": 77.935872,
+    "support": 81.1832,
+    "details": "كسر قمة 24H +2, فوق EMA50 +1, فوق EMA200 +1, RSI 1H 62.4 +1, RSI 4H 50.7 +1",
+    "high": 82.84,
+    "expires_at": "2026-11-27T00:01:36.008726+00:00"
   }
 ]
