@@ -24,7 +24,7 @@
     "invalidation": 8.645011199999999,
     "support": 9.00522,
     "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.5 +2, RSI 1H 57.9 +1, RSI 4H 63.0 +1",
-    "high": 9.189,
+    "high": 9.201,
     "expires_at": "2026-11-26T20:01:30.241140+00:00"
   },
   {
@@ -38,7 +38,7 @@
     "invalidation": 2.8797887999999996,
     "support": 2.99978,
     "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.9 +2, RSI 1H 58.7 +1, RSI 4H 58.5 +1",
-    "high": 3.061,
+    "high": 3.071,
     "expires_at": "2026-11-26T20:01:37.051645+00:00"
   },
   {
@@ -54,5 +54,19 @@
     "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.6 +2, RSI 1H 56.7 +1, RSI 4H 57.9 +1",
     "high": 0.2433,
     "expires_at": "2026-11-26T20:01:38.643674+00:00"
+  },
+  {
+    "symbol": "COLLECT/USDT",
+    "exchange": "bitget",
+    "score": 6,
+    "breakout_price": 0.027299,
+    "current_price": 0.027299,
+    "entry_zone_low": 0.026485489799999998,
+    "entry_zone_high": 0.0270205502,
+    "invalidation": 0.025682899199999998,
+    "support": 0.02675302,
+    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.2 +2, RSI 1H 59.6 +1, RSI 4H 50.2 +1",
+    "high": 0.027299,
+    "expires_at": "2026-11-26T21:01:18.831739+00:00"
   }
 ]
