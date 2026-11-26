@@ -417,8 +417,41 @@ def _is_usdt_swap(symbol, market):
     return quote == "USDT" or settle == "USDT"
 
 
-def _build_global_candidates(exchange_names):
-    """Select top 150 distinct bases globally by max reported USDT quote volume."""
+def _is_perp_usdt_market(symbol, market):
+    """المواصفة 1 - Perpetual فقط، بالترتيب الصحيح:
+    1. swap == True
+    2. quote == USDT أو settle == USDT
+    3. السوق نشط
+    4. أصل مشفر حقيقي (is_crypto_usdt_market) - مش سهم مرمز ولا Stablecoin
+    Spot مرفوض تماما هنا، مش بنفلتره بعدين.
+    """
+    if not market:
+        return False
+    if market.get("swap") is not True:
+        return False
+    quote = str(market.get("quote") or "").upper()
+    settle = str(market.get("settle") or "").upper()
+    if quote != "USDT" and settle != "USDT":
+        return False
+    if market.get("active") is False:
+        return False
+    # is_crypto_usdt_market بيفحص Stablecoin + Tokenized Stock + R/X prefix + metadata
+    if not is_crypto_usdt_market(symbol, market):
+        return False
+    return True
+
+
+def _build_perp_universe(exchange_names):
+    """بناء Universe من Perpetual فقط - لا يلمس market_utils.collect_global_universe
+    لأن collect_global_universe بيستخدمه Reversal و Early Trend، وتعديله هيأثر عليهم.
+    الترتيب:
+    1. تحميل أسواق OKX و Bitget و Gate
+    2. استبعاد Spot تماما - من أول سطر، مش بعد التجميع
+    3. قبول swap==True + quote/settle USDT + نشط + مشفر حقيقي
+    4. حساب السيولة من حجم العقود الدائمة فقط
+    5. ترتيب أفضل 150 أصل عالمي حسب سيولة Perpetual
+    6. اختيار أفضل سوق Perpetual لكل أصل على كل منصة
+    """
     exchanges = {}
     rows = []
     base_liquidity = {}
@@ -426,26 +459,27 @@ def _build_global_candidates(exchange_names):
         try:
             ex = get_exchange_instance(name)
             if ex is None:
-                print(f"Money Flow exchange unavailable: {name}")
+                print(f"Money Flow PERP universe: exchange unavailable {name}")
                 continue
             ex.load_markets()
             tickers = ex.fetch_tickers()
             exchanges[name] = ex
             markets = getattr(ex, "markets", {}) or {}
             for symbol, ticker in tickers.items():
-                market = dict(markets.get(symbol, {}))
+                market = dict(markets.get(symbol, {}) or {})
                 market["exchangeId"] = getattr(ex, "id", name)
-                if not is_crypto_usdt_market(symbol, market):
+                # استبعاد Spot من أول سطر - لو مش Perpetual، متكملش
+                if not _is_perp_usdt_market(symbol, market):
                     continue
                 volume = _safe_float(ticker.get("quoteVolume")) or 0.0
                 if volume < MIN_QUOTE_VOLUME:
                     continue
                 base = _market_base(symbol)
+                # السيولة من Perpetual فقط
                 base_liquidity[base] = max(base_liquidity.get(base, 0.0), volume)
-                if _is_usdt_swap(symbol, market):
-                    rows.append((name, symbol, volume, base))
+                rows.append((name, symbol, volume, base))
         except Exception as exc:
-            print(f"Money Flow universe error [{name}]: {type(exc).__name__}: {exc}")
+            print(f"Money Flow PERP universe error [{name}]: {type(exc).__name__}: {exc}")
 
     selected_bases = {
         base for base, _ in sorted(base_liquidity.items(), key=lambda item: item[1], reverse=True)[:UNIVERSE_SIZE]
@@ -455,13 +489,60 @@ def _build_global_candidates(exchange_names):
         if base in selected_bases:
             mapped[name].append((symbol, volume, base))
     for name in mapped:
-        # Keep one highest-volume perpetual market per base per venue.
         best = {}
         for symbol, volume, base in mapped[name]:
             if base not in best or volume > best[base][1]:
                 best[base] = (symbol, volume, base)
         mapped[name] = sorted(best.values(), key=lambda item: item[1], reverse=True)[:MAX_SYMBOLS_PER_EXCHANGE]
+    print(f"Money Flow PERP universe: {len(selected_bases)} bases, per-exchange: " + ", ".join(f"{k}={len(v)}" for k, v in mapped.items()))
     return exchanges, mapped, len(selected_bases)
+
+
+def _validate_perp_oi_funding(exchanges):
+    """المواصفة 3 - حماية OI و Funding
+    بعد التأكد من نوع السوق، نختبر OI و Funding على رمز Perpetual صحيح لكل منصة.
+    لا نفترض أن صيغة الرموز موحدة بين المنصات.
+    بنجرب BTC/USDT:USDT على كل منصة، ولو فشل بنجرب market['id'] الأصلي للمنصة.
+    النتيجة: {exchange: {'oi_ok': bool, 'funding_ok': bool}}
+    """
+    result = {}
+    for name, ex in exchanges.items():
+        oi_ok = False
+        funding_ok = False
+        # جرب الرمز الموحد الأول
+        test_symbols = ["BTC/USDT:USDT"]
+        # جرب الرمز الأصلي للمنصة لو موجود
+        try:
+            markets = getattr(ex, "markets", {}) or {}
+            m = markets.get("BTC/USDT:USDT") or {}
+            native_id = m.get("id")
+            if native_id and native_id not in test_symbols:
+                test_symbols.append(native_id)
+        except Exception:
+            pass
+        for sym in test_symbols:
+            if not oi_ok and ex.has.get("fetchOpenInterest"):
+                try:
+                    ex.fetch_open_interest(sym)
+                    oi_ok = True
+                except Exception:
+                    pass
+            if not funding_ok and ex.has.get("fetchFundingRate"):
+                try:
+                    ex.fetch_funding_rate(sym)
+                    funding_ok = True
+                except Exception:
+                    pass
+            if oi_ok and funding_ok:
+                break
+        result[name] = {"oi_ok": oi_ok, "funding_ok": funding_ok}
+        print(f"Money Flow PERP check [{name}]: OI={'OK' if oi_ok else 'FAIL'} Funding={'OK' if funding_ok else 'FAIL'} - test symbols {test_symbols}")
+    return result
+
+
+def _build_global_candidates(exchange_names):
+    """Wrapper قديم - بقى بينده على _build_perp_universe عشان أي كود قديم ميتكسرش"""
+    return _build_perp_universe(exchange_names)
 
 
 def _find_spot_symbol(ex, base):
@@ -523,46 +604,31 @@ def run_early_money_flow(send_func, btc_trend=None):
     new_early = 0
     new_confirmed = 0
     checked = 0
-    # FIX: استخدم نفس Universe اللي Reversal بيستخدمه - _build_global_candidates الجديدة كانت بتفلتر بزيادة وبترجع 23 بس
-    # collect_global_universe بتجيب Spot + Swap وبتدي 193 زي قبل كده
-    try:
-        from market_utils import collect_global_universe as _collect2
-        _inst2, _mapped2, selected_count = _collect2(["okx", "bitget", "gate"], min_quote_volume=500_000, limit=150)
-        exchanges = _inst2
-        candidates_by_exchange = {}
-        for _ex2, _items2 in _mapped2.items():
-            # _items2 = [(symbol, volume, ticker), ...] - حولها لـ (symbol, volume, base)
-            candidates_by_exchange[_ex2] = [(s, v, s.split('/')[0].split(':')[0].upper()) for s, v, t in _items2]
-        print(f'Money Flow universe via collect_global_universe: {selected_count} assets')
-    except Exception as _ue:
-        print(f'Money Flow collect_global_universe failed, trying _build_global_candidates: {_ue}')
-        try:
-            exchanges, candidates_by_exchange, selected_count = _build_global_candidates(["okx", "bitget", "gate"])
-        except Exception as _ue2:
-            print(f'Money Flow universe failed: {_ue2}')
-            exchanges, candidates_by_exchange, selected_count = {}, {}, 0
+    # المواصفة 2 - إصلاح Fallback: ممنوع تمرير collect_global_universe مباشرة لـ Money Flow
+    # لأن collect_global_universe في market_utils.py بيجيب Spot+Swap وبيفضل الأعلى فوليوم (غالبا Spot)
+    # وتعديله هيأثر على Reversal و Early Trend اللي بيستخدموه، فمش بنلمسه خالص.
+    # بنستخدم _build_perp_universe اللي جوه الملف ده بس، وبنتحقق من بيانات السوق الأصلية.
+    exchanges, candidates_by_exchange, selected_count = _build_perp_universe(["okx", "bitget", "gate"])
+    # حماية OI و Funding بعد التأكد من نوع السوق
+    _oi_funding_status = _validate_perp_oi_funding(exchanges)
     # Retry: لو الـ Universe رجع قليل (أقل من 50) بسبب Rate Limit، استنى 20 ثانية وحاول تاني مرة واحدة
     if 0 < selected_count < 50:
         print(f'Money Flow universe too small ({selected_count}), retrying after 20s...')
         import time as _t; _t.sleep(20)
         try:
-            exchanges, candidates_by_exchange, selected_count = _build_global_candidates(["okx", "bitget", "gate"])
+            exchanges, candidates_by_exchange, selected_count = _build_perp_universe(["okx", "bitget", "gate"])
             print(f'Money Flow retry universe: {selected_count}')
         except Exception as _re:
             print(f'Money Flow retry failed: {_re}')
-    # Fallback: لو الـ Universe رجع فاضي بسبب Rate Limit، جرب منصة واحدة بس بدل ما ترجع 0 فحص
+    # Fallback: لو الـ Universe رجع فاضي بسبب Rate Limit، جرب منصة واحدة بس بـ _build_perp_universe
+    # ممنوع تمرير collect_global_universe مباشرة - لازم فلترة نوع السوق من بيانات السوق الأصلية
+    # فبنستخدم نفس الدالة Perpetual-only بس على bitget لوحدها
     if selected_count == 0 or not any(candidates_by_exchange.values()):
-        print('Money Flow universe empty - trying fallback via market_utils.collect_global_universe')
+        print('Money Flow universe empty - retry with single exchange PERP-only (bitget)')
         try:
-            from market_utils import collect_global_universe as _collect
-            _inst, _mapped, _cnt = _collect(["bitget"], min_quote_volume=2_000_000, limit=80)
-            # _mapped is {exchange: [(symbol, vol, ticker), ...]} - حولها للشكل اللي الكود متوقعه
-            exchanges = _inst
-            candidates_by_exchange = {}
-            for _ex, _items in _mapped.items():
-                candidates_by_exchange[_ex] = [(s, v, s.split('/')[0].split(':')[0].upper()) for s, v, t in _items]
-            selected_count = _cnt
-            print(f'Money Flow fallback universe: {selected_count} assets')
+            exchanges, candidates_by_exchange, selected_count = _build_perp_universe(["bitget"])
+            _oi_funding_status = _validate_perp_oi_funding(exchanges)
+            print(f'Money Flow fallback PERP universe: {selected_count} assets')
         except Exception as _fe:
             print(f'Money Flow fallback also failed: {_fe}')
             return {"checked": 0, "new_early": 0, "new_confirmed": 0, "state_total": len(state), "global_assets": 0, "diagnostics": {}, "rejections": {"Universe failed": 1}}
@@ -571,6 +637,11 @@ def run_early_money_flow(send_func, btc_trend=None):
     for ex_name, candidates in candidates_by_exchange.items():
         ex = exchanges[ex_name]
         for fetch_sym, volume, base in candidates:
+            # Guard نهائي: لو وصل Spot هنا بالغلط، متفحصوش ومتحسبوش
+            if ":USDT" not in fetch_sym:
+                rejections[f"Spot leak blocked: {fetch_sym}"] += 1
+                print(f'Money Flow SPOT LEAK BLOCKED: {fetch_sym} - should be PERP only')
+                continue
             checked += 1
             diag["markets_checked"] += 1
             try:
