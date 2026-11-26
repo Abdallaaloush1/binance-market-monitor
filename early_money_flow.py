@@ -39,7 +39,7 @@ OI_STATE_FILE = ".oi_state.json"
 WATCH_EXPIRY_HOURS = 4
 MIN_SCORE_WATCH = 6
 MIN_SCORE_CONFIRMED = 8
-MIN_QUOTE_VOLUME = 2_000_000
+MIN_QUOTE_VOLUME = 500_000  # FIX: كان 2M وبيفلتر بزيادة في سوق خوف، 500k بيرجع 193 زي قبل
 UNIVERSE_SIZE = 150             # distinct base assets globally
 MAX_SYMBOLS_PER_EXCHANGE = 80   # request/runtime guard; not a change to score rules
 TAKER_WINDOW_MS = 15 * 60 * 1000
@@ -523,11 +523,24 @@ def run_early_money_flow(send_func, btc_trend=None):
     new_early = 0
     new_confirmed = 0
     checked = 0
+    # FIX: استخدم نفس Universe اللي Reversal بيستخدمه - _build_global_candidates الجديدة كانت بتفلتر بزيادة وبترجع 23 بس
+    # collect_global_universe بتجيب Spot + Swap وبتدي 193 زي قبل كده
     try:
-        exchanges, candidates_by_exchange, selected_count = _build_global_candidates(["okx", "bitget", "gate"])
+        from market_utils import collect_global_universe as _collect2
+        _inst2, _mapped2, selected_count = _collect2(["okx", "bitget", "gate"], min_quote_volume=500_000, limit=150)
+        exchanges = _inst2
+        candidates_by_exchange = {}
+        for _ex2, _items2 in _mapped2.items():
+            # _items2 = [(symbol, volume, ticker), ...] - حولها لـ (symbol, volume, base)
+            candidates_by_exchange[_ex2] = [(s, v, s.split('/')[0].split(':')[0].upper()) for s, v, t in _items2]
+        print(f'Money Flow universe via collect_global_universe: {selected_count} assets')
     except Exception as _ue:
-        print(f'Money Flow universe failed, fallback to single exchange: {_ue}')
-        exchanges, candidates_by_exchange, selected_count = {}, {}, 0
+        print(f'Money Flow collect_global_universe failed, trying _build_global_candidates: {_ue}')
+        try:
+            exchanges, candidates_by_exchange, selected_count = _build_global_candidates(["okx", "bitget", "gate"])
+        except Exception as _ue2:
+            print(f'Money Flow universe failed: {_ue2}')
+            exchanges, candidates_by_exchange, selected_count = {}, {}, 0
     # Retry: لو الـ Universe رجع قليل (أقل من 50) بسبب Rate Limit، استنى 20 ثانية وحاول تاني مرة واحدة
     if 0 < selected_count < 50:
         print(f'Money Flow universe too small ({selected_count}), retrying after 20s...')
