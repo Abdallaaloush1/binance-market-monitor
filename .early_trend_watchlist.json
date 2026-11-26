@@ -13,5 +13,19 @@
     "created_at": "2026-11-26T12:18:05.977139+00:00",
     "expires_at": "2026-11-26T16:18:05.977139+00:00",
     "details": "كسر قمة 24H +2, فوق EMA50 +1, RSI 1H 64.4 +1, RSI 4H 54.1 +1, Funding 0.00010 +1"
+  },
+  {
+    "symbol": "DOGE/USDT",
+    "exchange": "okx",
+    "score": 6,
+    "breakout_price": 0.05676,
+    "current_price": 0.05676,
+    "entry_zone_low": 0.05506855199999999,
+    "entry_zone_high": 0.056181048,
+    "invalidation": 0.05339980799999999,
+    "support": 0.055624799999999995,
+    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.1 +2, RSI 1H 61.0 +1, RSI 4H 56.8 +1",
+    "high": 0.05676,
+    "expires_at": "2026-11-26T19:05:55.120665+00:00"
   }
 ]
