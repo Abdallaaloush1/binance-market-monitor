@@ -26,5 +26,19 @@
     "details": "كسر قمة 24H +2, فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.9 +2, RSI 1H 69.2 أوفر بوت - مش +1, RSI 4H 63.2 +1",
     "high": 44.19,
     "expires_at": "2026-11-27T02:01:06.433889+00:00"
+  },
+  {
+    "symbol": "LINK/USDT",
+    "exchange": "okx",
+    "score": 6,
+    "breakout_price": 9.31,
+    "current_price": 9.31,
+    "entry_zone_low": 9.032562,
+    "entry_zone_high": 9.215038000000002,
+    "invalidation": 8.758848,
+    "support": 9.123800000000001,
+    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.5 +2, RSI 1H 61.2 +1, RSI 4H 61.5 +1",
+    "high": 9.31,
+    "expires_at": "2026-11-27T03:01:25.371214+00:00"
   }
 ]
