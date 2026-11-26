@@ -228,7 +228,17 @@ def get_exchange_instance(name):
     cls = getattr(ccxt, name.lower(), None)
     if not cls:
         return None
-    return cls({"enableRateLimit": True, "timeout": 20000})
+    # FIX ROOT CAUSE: fetch_tickers() من غير defaultType=swap بيرجع Spot tickers بس على OKX/Bitget/Gate
+    # Money Flow بيفلتر لـ swap، فـ perp_pass كان 0 والـ Universe كان 0
+    # Reversal/Early Trend كانوا بينجحوا لأنهم بيقبلوا Spot
+    # الحل: defaultType=swap عشان fetch_tickers يرجع Perpetual tickers
+    ex = cls({"enableRateLimit": True, "timeout": 20000, "options": {"defaultType": "swap"}})
+    # تأكيد إضافي لبعض إصدارات CCXT اللي بتتجاهل options في الـ constructor
+    try:
+        ex.options["defaultType"] = "swap"
+    except Exception:
+        pass
+    return ex
 
 
 def _trade_quote_value(trade, market=None):
@@ -539,7 +549,25 @@ def _build_perp_universe(exchange_names):
             for _attempt in (1, 2, 3):
                 try:
                     ex.load_markets()
+                    # تأكيد defaultType قبل كل fetch - بعض الـ instances بتفقدها بعد load_markets
+                    try:
+                        ex.options["defaultType"] = "swap"
+                    except Exception:
+                        pass
                     _tickers = ex.fetch_tickers()
+                    # تشخيص: كام ticker فيهم :USDT (Perp)؟ لو 0 يبقى الـ tickers Spot بس
+                    _swap_count = sum(1 for _s in (_tickers or {}).keys() if ":USDT" in str(_s))
+                    _total_count = len(_tickers or {})
+                    print(f"Money Flow PERP tickers [{name}] attempt {_attempt}: total={_total_count} swap_symbols={_swap_count}")
+                    if _swap_count == 0 and _total_count > 0:
+                        # جرب fetch_tickers بصيغة صريحة لـ swap - بعض المنصات بتحتاج params
+                        print(f"Money Flow PERP tickers [{name}]: tickers are SPOT-only, retrying with swap params")
+                        try:
+                            _tickers = ex.fetch_tickers(params={"type": "swap"})
+                            _swap_count2 = sum(1 for _s in (_tickers or {}).keys() if ":USDT" in str(_s))
+                            print(f"Money Flow PERP tickers [{name}] swap params retry: total={len(_tickers or {})} swap_symbols={_swap_count2}")
+                        except Exception as _e2:
+                            print(f"Money Flow PERP tickers [{name}] swap params failed: {type(_e2).__name__}: {str(_e2)[:120]}")
                     _last_err = None
                     break
                 except Exception as _e:
