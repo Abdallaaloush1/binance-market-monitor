@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import time
 from collections import Counter
 from datetime import datetime, timezone, timedelta
 
@@ -530,8 +531,27 @@ def _build_perp_universe(exchange_names):
                 print(f"Money Flow PERP universe: exchange unavailable {name}")
                 universe_diag[name] = _diag
                 continue
-            ex.load_markets()
-            tickers = ex.fetch_tickers()
+            # FIX Rate Limit: Reversal + Early Trend بيستهلكوا Rate Limit قبل Money Flow
+            # fetch_tickers من غير retry بيفشل ويرجع Universe 0
+            # بنحاول 3 مرات مع انتظار متزايد 10s / 20s / 30s
+            _tickers = None
+            _last_err = None
+            for _attempt in (1, 2, 3):
+                try:
+                    ex.load_markets()
+                    _tickers = ex.fetch_tickers()
+                    _last_err = None
+                    break
+                except Exception as _e:
+                    _last_err = _e
+                    print(f"Money Flow PERP universe [{name}] fetch_tickers attempt {_attempt}/3 failed: {type(_e).__name__}: {str(_e)[:150]} - waiting {10*_attempt}s")
+                    if _attempt < 3:
+                        time.sleep(10 * _attempt)
+            if _tickers is None:
+                print(f"Money Flow PERP universe [{name}] FAILED after 3 attempts: {_last_err} - skipping this exchange, not returning 0 for all")
+                universe_diag[name] = _diag
+                continue
+            tickers = _tickers
             exchanges[name] = ex
             markets = getattr(ex, "markets", {}) or {}
             _diag["tickers_total"] = len(tickers or {})
@@ -707,6 +727,19 @@ def run_early_money_flow(send_func, btc_trend=None):
     # Fallback: لو الـ Universe رجع فاضي بسبب Rate Limit، جرب منصة واحدة بس بـ _build_perp_universe
     # ممنوع تمرير collect_global_universe مباشرة - لازم فلترة نوع السوق من بيانات السوق الأصلية
     # فبنستخدم نفس الدالة Perpetual-only بس على bitget لوحدها
+    # FIX: لو رجع 0 مع 500k، مش بنرجع 0 على طول - بنجرب 200k قبل ما نستسلم
+    # في سوق خوف شديد Fear 11، سيولة Perpetual الحقيقية ممكن تنزل تحت 500k لعملات كتير
+    if selected_count == 0:
+        print('Money Flow universe empty with 500k - retry with 200k (fear market liquidity)')
+        try:
+            _old_min = MIN_QUOTE_VOLUME
+            globals()['MIN_QUOTE_VOLUME'] = 200_000
+            exchanges, candidates_by_exchange, selected_count = _build_perp_universe(["okx", "bitget", "gate"])
+            globals()['MIN_QUOTE_VOLUME'] = _old_min
+            _oi_funding_status = _validate_perp_oi_funding(exchanges)
+            print(f'Money Flow retry 200k universe: {selected_count} assets')
+        except Exception as _fe2:
+            print(f'Money Flow retry 200k failed: {_fe2}')
     if selected_count == 0 or not any(candidates_by_exchange.values()):
         print('Money Flow universe empty - retry with single exchange PERP-only (bitget)')
         try:
