@@ -197,12 +197,14 @@ def score_money_flow(rv, oi_change, taker_ratio, spot_confirmed, compression, br
 
 
 def format_early_msg(item):
+    # تعريف التنبيه: الدفتر إلزامي - EARLY بيتبعت بس لو الدفتر PASS، مش لو فشل
     return (
         f"👀 [EARLY MONEY FLOW - تجميع / مراقبة] {item['symbol']} | {item['exchange']}\n"
         f"التقييم: {item['score']}/10 | الحالة: تجميع / مراقبة - متدخلش قبل التأكيد\n"
         f"Relative Volume: {item['rv_str']} | Open Interest: {item['oi_str']} | Taker Buy Ratio: {item['taker_str']}\n"
         f"السوق: {item['market_type']} | النمط: {item['pattern']}\n"
         f"التفاصيل: {item['details']}\n"
+        f"الدفتر: PASS إلزامي - التنبيه ده اتبعت بس بعد اجتياز السبريد والعمق\n"
         f"الرسالة: رصد نشاط تداول غير اعتيادي. العملة تحت المراقبة، لا تدخل قبل التأكيد.\n"
         f"الصلاحية: 4 ساعات"
     )
@@ -228,20 +230,45 @@ def get_exchange_instance(name):
     return cls({"enableRateLimit": True, "timeout": 20000})
 
 
-def _trade_quote_value(trade):
+def _trade_quote_value(trade, market=None):
+    """FIX ج: قيمة الصفقة بالـ USDT بشكل صحيح للعقود
+    - لو CCXT مدي cost موثوق، بنستخدمه (هو القيمة المحسوبة بالـ Quote بالفعل)
+    - لو عقد Linear: amount هو عدد العقود، فلازم نضرب في contractSize: amount * price * contractSize
+    - لو عقد و contractSize مش متاح، بنرجع None (UNKNOWN) - مش بنفترض 1
+    - لو Spot: amount * price
+    """
+    cost = _safe_float(trade.get("cost"))
+    if cost is not None and cost > 0:
+        return cost
     amount = _safe_float(trade.get("amount"))
     price = _safe_float(trade.get("price"))
     if amount is None or price is None or amount <= 0 or price <= 0:
         return None
+    is_contract = bool((market or {}).get("contract") or (market or {}).get("swap"))
+    if is_contract:
+        contract_size = _safe_float((market or {}).get("contractSize"))
+        if contract_size is None or contract_size <= 0:
+            return None  # UNKNOWN - ممنوع افتراض 1 للعقود
+        inverse = bool((market or {}).get("inverse"))
+        if inverse:
+            # عقود عكسية: القيمة بالعملة الأساسية، مش USDT - مش بنحسبها كـ USDT
+            return None
+        return amount * price * contract_size
     return amount * price
 
 
 def fetch_taker_details(ex, symbol, window_ms=TAKER_WINDOW_MS, limit=TAKER_TRADE_LIMIT):
-    """Taker buy/sell quote-volume ratio over a fixed recent time window."""
+    """Taker buy/sell quote-volume ratio over a fixed recent time window.
+    FIX ج: بنتحقق إن أقدم صفقة بتغطي بداية النافذة. لو 500 صفقة مش مغطية 15 دقيقة،
+    مش بنعتبر النسبة دي نسبة 15 دقيقة. بنجرب جلب متدرج مرة واحدة بحد أكبر، ولو لسه مش مغطي،
+    بنرجع None ومسجلين إن بيانات Taker غير مكتملة، ومش بنستخدم النسبة في التقييم.
+    """
     if not ex.has.get("fetchTrades"):
         return None, "fetchTrades غير مدعوم"
     now_ms = _now_ms(ex)
     since = now_ms - window_ms
+    market = (getattr(ex, "markets", {}) or {}).get(symbol, {}) or {}
+    # جلب أولي
     try:
         trades = ex.fetch_trades(symbol, since=since, limit=limit)
     except TypeError:
@@ -252,10 +279,39 @@ def fetch_taker_details(ex, symbol, window_ms=TAKER_WINDOW_MS, limit=TAKER_TRADE
     except Exception as exc:
         return None, f"تعذر جلب الصفقات: {type(exc).__name__}: {exc}"
 
+    def _oldest_ts(_trades):
+        _ts_list = []
+        for _t in (_trades or []):
+            _ts = _t.get("timestamp")
+            if _ts is not None:
+                try:
+                    _ts_list.append(int(_ts))
+                except (TypeError, ValueError):
+                    continue
+        return min(_ts_list) if _ts_list else None
+
+    oldest = _oldest_ts(trades)
+    # جلب متدرج: لو وصلنا للحد ولسه مش مغطين النافذة، جرب مرة واحدة بحد أكبر
+    if trades and len(trades) >= limit and (oldest is None or oldest > since + 60_000):
+        try:
+            trades2 = ex.fetch_trades(symbol, since=since, limit=limit * 2)
+            if trades2 and len(trades2) > len(trades):
+                trades = trades2
+                oldest = _oldest_ts(trades)
+        except Exception:
+            pass  # بنكمل باللي عندنا وهنسجل عدم اكتمال
+
+    # تحقق التغطية: أقدم صفقة لازم تكون عند أو قبل بداية النافذة (بسماح 60 ثانية)
+    if oldest is not None and oldest > since + 60_000:
+        return None, f"Taker غير مكتمل: أقدم صفقة {oldest} لا تغطي بداية النافذة {since} (وصل {len(trades or [])} صفقة، الحد {limit}) - النسبة مش هتستخدم"
+    if oldest is None:
+        return None, "Taker غير مكتمل: مفيش طوابع زمنية للتحقق من تغطية 15 دقيقة"
+
     buy_value = 0.0
     sell_value = 0.0
     valid = 0
     timestamped = 0
+    skipped_no_value = 0
     for trade in trades or []:
         ts = trade.get("timestamp")
         if ts is not None:
@@ -267,10 +323,10 @@ def fetch_taker_details(ex, symbol, window_ms=TAKER_WINDOW_MS, limit=TAKER_TRADE
             except (TypeError, ValueError):
                 continue
         else:
-            # Without a timestamp the fixed window cannot be verified.
             continue
-        value = _trade_quote_value(trade)
+        value = _trade_quote_value(trade, market)
         if value is None:
+            skipped_no_value += 1
             continue
         side = str(trade.get("side") or "").lower()
         if side == "buy":
@@ -280,12 +336,12 @@ def fetch_taker_details(ex, symbol, window_ms=TAKER_WINDOW_MS, limit=TAKER_TRADE
             sell_value += value
             valid += 1
     if valid == 0:
-        return None, f"لا توجد صفقات صالحة داخل نافذة 15 دقيقة (timestamped={timestamped})"
+        return None, f"لا توجد صفقات صالحة داخل نافذة 15 دقيقة (timestamped={timestamped}, skipped_no_value={skipped_no_value})"
     if sell_value <= 0:
         return None, f"حجم البيع صفر/غير متاح داخل النافذة (buy=${buy_value:.0f})"
     if buy_value <= 0:
         return 0.0, f"لا يوجد حجم شراء داخل النافذة (sell=${sell_value:.0f})"
-    return buy_value / sell_value, f"15m buy=${buy_value:.0f} sell=${sell_value:.0f}"
+    return buy_value / sell_value, f"15m buy=${buy_value:.0f} sell=${sell_value:.0f} trades={valid} coverage_ok"
 
 
 def fetch_taker_ratio(ex, symbol, limit=TAKER_TRADE_LIMIT):
@@ -357,10 +413,18 @@ def check_compression(ohlcv_1h):
 
 
 def _book_quote_depth(levels, market):
-    total = 0.0
-    contract_size = _safe_float((market or {}).get("contractSize")) or 1.0
-    is_contract = bool((market or {}).get("contract"))
+    """FIX هـ: لو السوق عقد و contractSize مش متاح، بنرجع None (UNKNOWN) - ممنوع افتراض 1
+    افتراض 1 ممكن يعطي عمق غير صحيح ويمرر سوق ضعيف على أساس قيمة مفترضة.
+    """
+    is_contract = bool((market or {}).get("contract") or (market or {}).get("swap"))
     inverse = bool((market or {}).get("inverse"))
+    if is_contract:
+        contract_size = _safe_float((market or {}).get("contractSize"))
+        if contract_size is None or contract_size <= 0:
+            return None  # UNKNOWN
+    else:
+        contract_size = 1.0
+    total = 0.0
     for level in levels[:10]:
         if not isinstance(level, (list, tuple)) or len(level) < 2:
             continue
@@ -394,6 +458,8 @@ def check_book_health(ex, symbol):
         market = (getattr(ex, "markets", {}) or {}).get(symbol, {})
         depth_bid = _book_quote_depth(bids, market)
         depth_ask = _book_quote_depth(asks, market)
+        if depth_bid is None or depth_ask is None:
+            return False, "UNKNOWN: contractSize غير متاح لحساب عمق الدفتر - ممنوع تمرير السوق على قيمة مفترضة"
         if spread > BOOK_SPREAD_MAX_PCT:
             return False, f"FAIL: سبريد واسع {spread:.3f}%"
         if depth_bid < BOOK_MIN_DEPTH_USDT or depth_ask < BOOK_MIN_DEPTH_USDT:
@@ -465,19 +531,27 @@ def _build_perp_universe(exchange_names):
             tickers = ex.fetch_tickers()
             exchanges[name] = ex
             markets = getattr(ex, "markets", {}) or {}
+            # FIX د: بنحتفظ بأفضل سوق واحد لكل أصل في كل منصة، وبعدين بنجمع عبر المنصات
+            # مش بنجمع مرتين جوه نفس المنصة
+            _best_in_this_ex = {}
             for symbol, ticker in tickers.items():
                 market = dict(markets.get(symbol, {}) or {})
                 market["exchangeId"] = getattr(ex, "id", name)
-                # استبعاد Spot من أول سطر - لو مش Perpetual، متكملش
                 if not _is_perp_usdt_market(symbol, market):
                     continue
+                # quoteVolume هنا بعملة التسعير USDT لأن السوق Perpetual USDT (quote/settle USDT)
                 volume = _safe_float(ticker.get("quoteVolume")) or 0.0
                 if volume < MIN_QUOTE_VOLUME:
                     continue
                 base = _market_base(symbol)
-                # السيولة من Perpetual فقط
-                base_liquidity[base] = max(base_liquidity.get(base, 0.0), volume)
+                # أفضل سوق واحد لكل أصل في المنصة دي
+                if base not in _best_in_this_ex or volume > _best_in_this_ex[base][1]:
+                    _best_in_this_ex[base] = (symbol, volume, base)
+            for base, (symbol, volume, _b) in _best_in_this_ex.items():
                 rows.append((name, symbol, volume, base))
+                # السيولة العالمية = مجموع أحجام العقود المؤهلة عبر المنصات الثلاث، مش max منصة واحدة
+                # بنجمع هنا بعد ما اخترنا أفضل سوق لكل أصل في المنصة دي، فمفيش ازدواج جوه نفس المنصة
+                base_liquidity[base] = base_liquidity.get(base, 0.0) + volume
         except Exception as exc:
             print(f"Money Flow PERP universe error [{name}]: {type(exc).__name__}: {exc}")
 
@@ -499,35 +573,42 @@ def _build_perp_universe(exchange_names):
 
 
 def _validate_perp_oi_funding(exchanges):
-    """المواصفة 3 - حماية OI و Funding - نسخة مصححة
-    FIX 2: market['id'] هو المعرف الأصلي للمنصة، مش الرمز اللي تقبله دوال CCXT الموحدة
-    فمش بنجربه كبديل. بنتحقق من بيانات السوق الأصلية، وبنجرب الرمز الموحد بس.
-    والنتيجة دلوقتي بتتستخدم فعلا في معالجة العملات وبتظهر في التقرير النهائي.
+    """المواصفة 3 - حماية OI و Funding - نسخة مصححة V2
+    FIX أ: الاختبار مش مربوط بـ BTC. بنستخدم أول رمز Perpetual USDT صالح موجود فعلا في ex.markets.
+    لو منصة مفيهاش BTC بالرمز الموحد، مش معناها إنها مش بتدعم OI لكل العملات.
+    والنتيجة مجرد مؤشر مبدئي للمنصة، مش حكم نهائي على كل رمز - الاختبار الحقيقي لكل رمز عند الحاجة.
+    FIX: بنسجل نص الاستثناء كامل، مش النوع بس.
     """
     result = {}
     for name, ex in exchanges.items():
         oi_ok = False
         funding_ok = False
-        # لازم نتحقق من بيانات السوق الأصلية إن BTC رمز Perpetual فعلا
-        _btc_market = dict((getattr(ex, "markets", {}) or {}).get("BTC/USDT:USDT", {}) or {})
-        _btc_market["exchangeId"] = getattr(ex, "id", name)
-        if _is_perp_usdt_market("BTC/USDT:USDT", _btc_market):
+        test_symbol = None
+        # أول رمز Perpetual USDT صالح موجود فعلا، مش BTC بالضرورة
+        _markets = getattr(ex, "markets", {}) or {}
+        for _sym, _m in _markets.items():
+            _mm = dict(_m or {})
+            _mm["exchangeId"] = getattr(ex, "id", name)
+            if _is_perp_usdt_market(_sym, _mm):
+                test_symbol = _sym
+                break
+        if test_symbol is None:
+            print(f"Money Flow OI/Funding test skipped [{name}]: no valid PERP USDT market in ex.markets")
+        else:
             if ex.has.get("fetchOpenInterest"):
                 try:
-                    ex.fetch_open_interest("BTC/USDT:USDT")
+                    ex.fetch_open_interest(test_symbol)
                     oi_ok = True
                 except Exception as _e:
-                    print(f"Money Flow OI test failed [{name}]: {type(_e).__name__}")
+                    print(f"Money Flow OI test failed [{name}] test={test_symbol}: {type(_e).__name__}: {_e}")
             if ex.has.get("fetchFundingRate"):
                 try:
-                    ex.fetch_funding_rate("BTC/USDT:USDT")
+                    ex.fetch_funding_rate(test_symbol)
                     funding_ok = True
                 except Exception as _e:
-                    print(f"Money Flow Funding test failed [{name}]: {type(_e).__name__}")
-        else:
-            print(f"Money Flow OI/Funding test skipped [{name}]: BTC market not PERP by market data")
-        result[name] = {"oi_ok": oi_ok, "funding_ok": funding_ok}
-        print(f"Money Flow PERP check [{name}]: OI={'OK' if oi_ok else 'FAIL'} Funding={'OK' if funding_ok else 'FAIL'}")
+                    print(f"Money Flow Funding test failed [{name}] test={test_symbol}: {type(_e).__name__}: {_e}")
+        result[name] = {"oi_ok": oi_ok, "funding_ok": funding_ok, "test_symbol": test_symbol}
+        print(f"Money Flow PERP check [{name}] test={test_symbol}: OI={'OK' if oi_ok else 'FAIL (initial)'} Funding={'OK' if funding_ok else 'FAIL (initial)'} - initial only, per-symbol test is final")
     return result
 
 
@@ -657,21 +738,17 @@ def run_early_money_flow(send_func, btc_trend=None):
                 else:
                     rejections["RV أقل من 2x أو غير متاح"] += 1
 
-                # FIX 2: استخدم نتيجة اختبار OI/Funding للمنصة دي فعلا
+                # FIX أ: نتيجة اختبار المنصة مؤشر مبدئي فقط، مش حكم نهائي
+                # بنجرب OI لكل رمز عند الحاجة، حتى لو اختبار المنصة المبدئي فشل
+                # لو رمز معين نجح، بنستخدمه. لو فشل، بنسجله كفشل لهذا الرمز بس.
                 _ex_status = _oi_funding_status.get(ex_name, {"oi_ok": True, "funding_ok": True})
-                if not _ex_status.get("oi_ok", True):
-                    oi_change, oi_note = None, f"OI غير مدعوم على {ex_name} (اختبار المنصة فشل)"
-                    diag["oi_exchange_unsupported"] += 1
+                oi_change, oi_note = fetch_oi_change(ex, fetch_sym, rows, oi_state)
+                if oi_change is None:
+                    diag["oi_unavailable"] += 1
                     diag["oi_failed_per_symbol"] += 1
-                    rejections[f"OI unsupported on {ex_name}"] += 1
+                    rejections[f"OI [{fetch_sym}]: {oi_note.split(':')[0][:70]}"] += 1
                 else:
-                    oi_change, oi_note = fetch_oi_change(ex, fetch_sym, rows, oi_state)
-                    if oi_change is None:
-                        diag["oi_unavailable"] += 1
-                        diag["oi_failed_per_symbol"] += 1
-                        rejections[f"OI: {oi_note.split(':')[0][:70]}"] += 1
-                    else:
-                        diag["oi_available"] += 1
+                    diag["oi_available"] += 1
 
                 taker_ratio, taker_note = fetch_taker_details(ex, fetch_sym)
                 if taker_ratio is not None and taker_ratio >= 1.3:
@@ -710,18 +787,14 @@ def run_early_money_flow(send_func, btc_trend=None):
                     diag["btc_aligned"] += 1
 
                 funding = None
-                if not _ex_status.get("funding_ok", True):
-                    diag["funding_exchange_unsupported"] += 1
+                # FIX أ: Funding برضه بيتجرب لكل رمز، مش بيتحظر على مستوى المنصة
+                try:
+                    if ex.has.get("fetchFundingRate"):
+                        funding_data = ex.fetch_funding_rate(fetch_sym)
+                        funding = _safe_float(funding_data.get("fundingRate"))
+                except Exception as exc:
                     diag["funding_failed_per_symbol"] += 1
-                    rejections[f"Funding unsupported on {ex_name}"] += 1
-                else:
-                    try:
-                        if ex.has.get("fetchFundingRate"):
-                            funding_data = ex.fetch_funding_rate(fetch_sym)
-                            funding = _safe_float(funding_data.get("fundingRate"))
-                    except Exception as exc:
-                        diag["funding_failed_per_symbol"] += 1
-                        rejections[f"Funding [{fetch_sym}]: {type(exc).__name__}"] += 1
+                    rejections[f"Funding [{fetch_sym}]: {type(exc).__name__}: {str(exc)[:80]}"] += 1
 
                 pattern, action, is_warning = classify_move(
                     change_1h, oi_change, taker_ratio, spot_change, futures_change, funding
@@ -732,8 +805,8 @@ def run_early_money_flow(send_func, btc_trend=None):
                 details.append(f"OI status: {oi_note}")
                 details.append(f"Taker status: {taker_note}")
 
-                # Keep the optional confirmation layer, but run it only for plausible candidates.
-                # FIX 4: extra_adj محدود + الكتم بعد extra_adj، مش قبله
+                # FIX 3 - السكور: التأكيدات الاختيارية بتضيف تعديل محدود، والكتم النهائي بره شرط HAS_EXTRA
+                # عشان لو extra_confirmations.py اتعطل أو مشتغلش، النتيجة متتغيرش والحماية تفضل شغالة
                 if HAS_EXTRA and score >= MIN_SCORE_WATCH - 2:
                     extra_adj = 0
                     extra_notes = []
@@ -757,24 +830,22 @@ def run_early_money_flow(send_func, btc_trend=None):
                             extra_notes.append(f"نشاط صفقات كبيرة: {whale.get('note', '')}")
                     except Exception as exc:
                         extra_notes.append(f"Large trades unavailable: {type(exc).__name__}")
-                    # FIX 4: extra_adj محدود [-1, +1] - مش مسموح يرفع 6 لـ 8 لوحده
+                    # extra_adj محدود [-1, +1] - مش مسموح يرفع 6 لـ 8 لوحده
                     extra_adj = max(-1, min(1, extra_adj))
                     score = max(0, min(10, score + extra_adj))
                     details.extend(extra_notes)
-                    # FIX 4: الكتم بعد extra_adj، مش قبله - عشان extra_adj ميلغيش الكتم
-                    # أعد حساب العوامل القوية بعد extra_adj
-                    _strong_after = sum((
-                        rv is not None and rv >= 2.0,
-                        oi_change is not None and oi_change >= 4,
-                        taker_ratio is not None and taker_ratio >= 1.3,
-                    ))
-                    if _strong_after < 2 and score >= MIN_SCORE_CONFIRMED:
-                        score = 7
-                        details.append("تم كتم السكور لـ 7 - عامل واحد فقط (بعد التأكيدات)")
-                    if macro.get("total_adj", 0) <= -2 and score >= MIN_SCORE_CONFIRMED:
-                        score = 7
-                        details.append("تم كتم السكور لـ 7 - ماكرو سلبي (بعد التأكيدات)")
-
+                # --- القيود النهائية: بتطبق دايما بعد كل التعديلات، بره شرط HAS_EXTRA ---
+                _strong_final = sum((
+                    rv is not None and rv >= 2.0,
+                    oi_change is not None and oi_change >= 4,
+                    taker_ratio is not None and taker_ratio >= 1.3,
+                ))
+                if _strong_final < 2 and score >= MIN_SCORE_CONFIRMED:
+                    score = 7
+                    details.append("تم كتم السكور لـ 7 - عامل واحد فقط (قيد نهائي بعد كل التعديلات)")
+                if macro.get("total_adj", 0) <= -2 and score >= MIN_SCORE_CONFIRMED:
+                    score = 7
+                    details.append("تم كتم السكور لـ 7 - ماكرو سلبي (قيد نهائي بعد كل التعديلات)")
                 if futures_only_speculation and score >= MIN_SCORE_CONFIRMED:
                     score = 7
                     details.append("تم كتم السكور لـ 7 - مضاربة عقود بدون تأكيد Spot")
@@ -789,15 +860,19 @@ def run_early_money_flow(send_func, btc_trend=None):
                 if previous_state and previous_state.get("stage") == "confirmed":
                     continue
 
-                # A prior EARLY alert may be upgraded once; do not resend EARLY every hour.
+                # FIX ب: الدفتر إلزامي لكل التنبيهات - EARLY و CONFIRMED
+                # لو الدفتر فشل أو UNKNOWN، مفيش تنبيه خالص. مش بنسميه تحقق صارم ونبعت EARLY من غيره.
                 book_ok, book_note = check_book_health(ex, fetch_sym)
                 if book_ok:
                     diag["book_pass"] += 1
                 else:
                     diag["book_fail_or_unknown"] += 1
-                    rejections[f"Order book: {book_note.split(':')[0]}"] += 1
+                    rejections[f"Order book BLOCKED: {book_note[:90]}"] += 1
+                    # حظر كامل: لا EARLY ولا CONFIRMED بدون دفتر سليم
+                    continue
 
                 if previous_state and previous_state.get("stage") == "early":
+                    # الدفتر إلزامي للترقية برضه، ولو فشل كنا عملنا continue فوق
                     if score < MIN_SCORE_CONFIRMED or not book_ok:
                         continue
 
@@ -825,6 +900,7 @@ def run_early_money_flow(send_func, btc_trend=None):
                     "invalidation": float(invalidation),
                 }
 
+                # book_ok مضمون True هنا لأن الفشل بيعمل continue فوق
                 if score >= MIN_SCORE_CONFIRMED and book_ok:
                     send_func(format_confirmed_msg(item))
                     state[key] = {
