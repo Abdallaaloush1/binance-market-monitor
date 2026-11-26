@@ -27,5 +27,47 @@
     "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.1 +2, RSI 1H 61.0 +1, RSI 4H 56.8 +1",
     "high": 0.05676,
     "expires_at": "2026-11-26T19:05:55.120665+00:00"
+  },
+  {
+    "symbol": "LINK/USDT",
+    "exchange": "okx",
+    "score": 6,
+    "breakout_price": 9.189,
+    "current_price": 9.189,
+    "entry_zone_low": 8.915167799999999,
+    "entry_zone_high": 9.0952722,
+    "invalidation": 8.645011199999999,
+    "support": 9.00522,
+    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.5 +2, RSI 1H 57.9 +1, RSI 4H 63.0 +1",
+    "high": 9.189,
+    "expires_at": "2026-11-26T20:01:30.241140+00:00"
+  },
+  {
+    "symbol": "NEAR/USDT",
+    "exchange": "bitget",
+    "score": 6,
+    "breakout_price": 3.061,
+    "current_price": 3.061,
+    "entry_zone_low": 2.9697822,
+    "entry_zone_high": 3.0297777999999997,
+    "invalidation": 2.8797887999999996,
+    "support": 2.99978,
+    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.9 +2, RSI 1H 58.7 +1, RSI 4H 58.5 +1",
+    "high": 3.061,
+    "expires_at": "2026-11-26T20:01:37.051645+00:00"
+  },
+  {
+    "symbol": "WLD/USDT",
+    "exchange": "bitget",
+    "score": 6,
+    "breakout_price": 0.2433,
+    "current_price": 0.2433,
+    "entry_zone_low": 0.23604965999999997,
+    "entry_zone_high": 0.24081834,
+    "invalidation": 0.22889663999999998,
+    "support": 0.23843399999999998,
+    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.6 +2, RSI 1H 56.7 +1, RSI 4H 57.9 +1",
+    "high": 0.2433,
+    "expires_at": "2026-11-26T20:01:38.643674+00:00"
   }
 ]
