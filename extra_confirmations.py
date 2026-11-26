@@ -10,6 +10,7 @@ extra_confirmations.py - تأكيدات إضافية من كل النواحي
 
 import requests
 import json
+from market_utils import closed_ohlcv
 from datetime import datetime, timezone, timedelta
 
 # ---------- Fear & Greed ----------
@@ -180,7 +181,7 @@ def fetch_5m_analysis(ex, symbol):
     بنحسب RSI 5m + EMA20 5m + RV 5m + تغير 5m + انضغاط 5m
     """
     try:
-        ohlcv_5m = ex.fetch_ohlcv(symbol, "5m", limit=100)
+        ohlcv_5m = closed_ohlcv(ex, symbol, "5m", limit=120)
         if len(ohlcv_5m) < 30:
             return {"ok": False, "adj": 0, "note": "5m غير كافي"}
         closes = [c[4] for c in ohlcv_5m]
