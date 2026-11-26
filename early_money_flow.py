@@ -509,7 +509,11 @@ def _diagnostic_print(diag):
 
 def run_early_money_flow(send_func, btc_trend=None):
     """Run independent Money Flow scan; keeps the original public signature."""
-    macro = get_macro_context() if HAS_EXTRA else {"total_adj": 0, "notes": []}
+    try:
+        macro = get_macro_context() if HAS_EXTRA else {"total_adj": 0, "notes": []}
+    except Exception as _me:
+        print(f'Money Flow macro failed, continuing without macro: {_me}')
+        macro = {"total_adj": 0, "notes": []}
     print(f"Macro: {macro.get('notes', [])}")
     state = load_state()
     oi_state = _load_oi_state()
@@ -519,7 +523,27 @@ def run_early_money_flow(send_func, btc_trend=None):
     new_early = 0
     new_confirmed = 0
     checked = 0
-    exchanges, candidates_by_exchange, selected_count = _build_global_candidates(["okx", "bitget", "gate"])
+    try:
+        exchanges, candidates_by_exchange, selected_count = _build_global_candidates(["okx", "bitget", "gate"])
+    except Exception as _ue:
+        print(f'Money Flow universe failed, fallback to single exchange: {_ue}')
+        exchanges, candidates_by_exchange, selected_count = {}, {}, 0
+    # Fallback: لو الـ Universe رجع فاضي بسبب Rate Limit، جرب منصة واحدة بس بدل ما ترجع 0 فحص
+    if selected_count == 0 or not any(candidates_by_exchange.values()):
+        print('Money Flow universe empty - trying fallback via market_utils.collect_global_universe')
+        try:
+            from market_utils import collect_global_universe as _collect
+            _inst, _mapped, _cnt = _collect(["bitget"], min_quote_volume=2_000_000, limit=80)
+            # _mapped is {exchange: [(symbol, vol, ticker), ...]} - حولها للشكل اللي الكود متوقعه
+            exchanges = _inst
+            candidates_by_exchange = {}
+            for _ex, _items in _mapped.items():
+                candidates_by_exchange[_ex] = [(s, v, s.split('/')[0].split(':')[0].upper()) for s, v, t in _items]
+            selected_count = _cnt
+            print(f'Money Flow fallback universe: {selected_count} assets')
+        except Exception as _fe:
+            print(f'Money Flow fallback also failed: {_fe}')
+            return {"checked": 0, "new_early": 0, "new_confirmed": 0, "state_total": len(state), "global_assets": 0, "diagnostics": {}, "rejections": {"Universe failed": 1}}
     print(f"Money Flow global universe: {selected_count} distinct assets; perpetual markets per venue capped at {MAX_SYMBOLS_PER_EXCHANGE}")
 
     for ex_name, candidates in candidates_by_exchange.items():

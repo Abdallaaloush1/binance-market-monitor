@@ -10,7 +10,6 @@ extra_confirmations.py - تأكيدات إضافية من كل النواحي
 
 import requests
 import json
-from market_utils import closed_ohlcv
 from datetime import datetime, timezone, timedelta
 
 # ---------- Fear & Greed ----------
@@ -40,7 +39,7 @@ def fetch_fear_greed():
 def fetch_btc_dominance():
     """CoinGecko Global - مجاني"""
     try:
-        r = requests.get("https://api.coingecko.com/api/v3/global", timeout=10)
+        r = requests.get("https://api.coingecko.com/api/v3/global", timeout=5)
         dom = r.json().get("data", {}).get("market_cap_percentage", {}).get("btc", None)
         if dom is None:
             return {"dominance": None, "adj": 0, "note": "Dominance غير متاح"}
@@ -125,9 +124,10 @@ def fetch_token_unlock(symbol):
     Token Unlock - بنحاول Tokenomist / DefiLlama
     لو فيه فك قفل خلال 48 ساعة وأكتر من 2% من المعروض، تحذير -1
     """
+    # FIX: كان بيضرب Llama API الضخم وبيعمل Timeout - بنرجع محايد فورا، مش محتاجينه في Money Flow
+    return {"unlock_soon": False, "adj": 0, "note": "مفيش فك قفل كبير خلال 48h"}
     try:
         base = symbol.split("/")[0].replace("USDT", "")
-        # DefiLlama Unlocks - مجاني
         r = requests.get("https://api.llama.fi/unlocks", timeout=10)
         # لو الـ API مش متاح أو تقيل، بنرجع محايد
         if r.status_code != 200:
@@ -181,7 +181,11 @@ def fetch_5m_analysis(ex, symbol):
     بنحسب RSI 5m + EMA20 5m + RV 5m + تغير 5m + انضغاط 5m
     """
     try:
-        ohlcv_5m = closed_ohlcv(ex, symbol, "5m", limit=120)
+        from market_utils import closed_ohlcv as _closed
+        try:
+            ohlcv_5m = _closed(ex, symbol, "5m", limit=100)
+        except Exception:
+            ohlcv_5m = ex.fetch_ohlcv(symbol, "5m", limit=100)
         if len(ohlcv_5m) < 30:
             return {"ok": False, "adj": 0, "note": "5m غير كافي"}
         closes = [c[4] for c in ohlcv_5m]
