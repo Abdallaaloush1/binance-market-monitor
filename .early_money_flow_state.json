@@ -1,0 +1,270 @@
+{
+  "oi": {
+    "okx|BTC/USDT:USDT": {
+      "value": 3129247.200000011,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|ETH/USDT:USDT": {
+      "value": 6584676.480000015,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|SOL/USDT:USDT": {
+      "value": 2764615.1899999995,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|ZEC/USDT:USDT": {
+      "value": 17409171.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|XRP/USDT:USDT": {
+      "value": 658047.2999999999,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|HYPE/USDT:USDT": {
+      "value": 14349586.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|NEAR/USDT:USDT": {
+      "value": 1412209.9000000004,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|DOGE/USDT:USDT": {
+      "value": 972700.0899999995,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|SUI/USDT:USDT": {
+      "value": 28306276.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|PEPE/USDT:USDT": {
+      "value": 738562.8000000002,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|VVV/USDT:USDT": {
+      "value": 4201633.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|OKB/USDT:USDT": {
+      "value": 17432602.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|TRX/USDT:USDT": {
+      "value": 71776.6,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|UNI/USDT:USDT": {
+      "value": 6451321.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|LTC/USDT:USDT": {
+      "value": 458145.50000000006,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|MON/USDT:USDT": {
+      "value": 25731559.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|ADA/USDT:USDT": {
+      "value": 1242579.0000000005,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|LIT/USDT:USDT": {
+      "value": 9161338.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|MMT/USDT:USDT": {
+      "value": 2365150.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|GRAM/USDT:USDT": {
+      "value": 6721870.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|TRUMP/USDT:USDT": {
+      "value": 98663273.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|LINK/USDT:USDT": {
+      "value": 1991912.6000000006,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|WLD/USDT:USDT": {
+      "value": 82630829.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|BNB/USDT:USDT": {
+      "value": 5509344.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|PUMP/USDT:USDT": {
+      "value": 6516299.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|XLM/USDT:USDT": {
+      "value": 632331.3000000002,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|TAO/USDT:USDT": {
+      "value": 7264012.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|FIL/USDT:USDT": {
+      "value": 166489613.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|NIGHT/USDT:USDT": {
+      "value": 840535.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|AAVE/USDT:USDT": {
+      "value": 1116311.3,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|BIGTIME/USDT:USDT": {
+      "value": 17299506.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|SSV/USDT:USDT": {
+      "value": 5453343.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|ARB/USDT:USDT": {
+      "value": 9537435.2,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|SHIB/USDT:USDT": {
+      "value": 1449560.4000000004,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|DATA/USDT:USDT": {
+      "value": 960637.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|ONDO/USDT:USDT": {
+      "value": 2093441.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|PONS/USDT:USDT": {
+      "value": 4769495.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|DOS/USDT:USDT": {
+      "value": 1388242.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|MOODENG/USDT:USDT": {
+      "value": 3483992.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|ENA/USDT:USDT": {
+      "value": 8716443.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|PROS/USDT:USDT": {
+      "value": 2407121.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|CT/USDT:USDT": {
+      "value": 1701614.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|DOT/USDT:USDT": {
+      "value": 10785752.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|ZRO/USDT:USDT": {
+      "value": 4181682.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "okx|INJ/USDT:USDT": {
+      "value": 10262442.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "bitget|BTC/USDT:USDT": {
+      "value": 36627.344700000016,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "bitget|ETH/USDT:USDT": {
+      "value": 716455.6300000006,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "bitget|SOL/USDT:USDT": {
+      "value": 4209264.7,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "bitget|XRP/USDT:USDT": {
+      "value": 163911130.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "bitget|ZEC/USDT:USDT": {
+      "value": 122835.11300000004,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "bitget|XAUT/USDT:USDT": {
+      "value": 10518.779999999993,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "bitget|DOGE/USDT:USDT": {
+      "value": 1051181186.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "bitget|BTW/USDT:USDT": {
+      "value": 28364898.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "bitget|BGB/USDT:USDT": {
+      "value": 8627776.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "bitget|HYPE/USDT:USDT": {
+      "value": 2412640.7100000014,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "bitget|NEAR/USDT:USDT": {
+      "value": 15636388.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "bitget|SUI/USDT:USDT": {
+      "value": 50526384.70000001,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "bitget|DGAI/USDT:USDT": {
+      "value": 687084.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "bitget|WLD/USDT:USDT": {
+      "value": 55515742.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "bitget|ENA/USDT:USDT": {
+      "value": 205312405.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "bitget|EVAA/USDT:USDT": {
+      "value": 3458618.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "bitget|TRX/USDT:USDT": {
+      "value": 25587480.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "bitget|PEPE/USDT:USDT": {
+      "value": 6804077899154.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "bitget|PUMP/USDT:USDT": {
+      "value": 3922596040.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    },
+    "bitget|ADA/USDT:USDT": {
+      "value": 166142847.0,
+      "timestamp": "2026-11-26T12:18:07.039717+00:00"
+    }
+  },
+  "signals": {
+    "okx|BIGTIME/USDT:USDT": {
+      "stage": "early",
+      "expires_at": "2026-11-26T16:18:07.039717+00:00"
+    }
+  }
+}

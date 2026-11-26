@@ -1,32 +1,17 @@
 [
   {
-    "symbol": "USD1/USDT",
+    "symbol": "DOT/USDT",
     "exchange": "gate",
     "score": 6,
-    "breakout_price": 1.0006,
-    "current_price": 1.0006,
-    "high": 1.0006,
-    "entry_zone_low": 0.9785902219552416,
-    "entry_zone_high": 1.01,
-    "invalidation": 0.9489359728050827,
-    "support": 0.9884749716719612,
-    "created_at": "2026-11-25T15:03:43.858862+00:00",
-    "expires_at": "2026-11-25T19:03:43.858862+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, \u0641\u0648\u0644\u064a\u0648\u0645 x7.5 +2, RSI 1H 74.2 \u0623\u0648\u0641\u0631 \u0628\u0648\u062a - \u0645\u0634 +1"
-  },
-  {
-    "symbol": "RIQMM/USDT",
-    "exchange": "bitget",
-    "score": 7,
-    "breakout_price": 100.0899,
-    "current_price": 100.0899,
-    "high": 100.0899,
-    "entry_zone_low": 98.08284457279005,
-    "entry_zone_high": 101.1212,
-    "invalidation": 95.11063716149339,
-    "support": 99.07358037655561,
-    "created_at": "2026-11-25T16:03:13.972171+00:00",
-    "expires_at": "2026-11-25T20:03:13.972171+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, \u0641\u0648\u0644\u064a\u0648\u0645 x3.1 +2, RSI 1H 59.7 +1"
+    "breakout_price": 0.676,
+    "current_price": 0.676,
+    "high": 0.676,
+    "entry_zone_low": 0.6558552000000001,
+    "entry_zone_high": 0.68276,
+    "invalidation": 0.6359808,
+    "support": 0.6624800000000001,
+    "created_at": "2026-11-26T12:18:05.977139+00:00",
+    "expires_at": "2026-11-26T16:18:05.977139+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, RSI 1H 64.4 +1, RSI 4H 54.1 +1, Funding 0.00010 +1"
   }
 ]
