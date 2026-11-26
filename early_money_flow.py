@@ -499,44 +499,35 @@ def _build_perp_universe(exchange_names):
 
 
 def _validate_perp_oi_funding(exchanges):
-    """المواصفة 3 - حماية OI و Funding
-    بعد التأكد من نوع السوق، نختبر OI و Funding على رمز Perpetual صحيح لكل منصة.
-    لا نفترض أن صيغة الرموز موحدة بين المنصات.
-    بنجرب BTC/USDT:USDT على كل منصة، ولو فشل بنجرب market['id'] الأصلي للمنصة.
-    النتيجة: {exchange: {'oi_ok': bool, 'funding_ok': bool}}
+    """المواصفة 3 - حماية OI و Funding - نسخة مصححة
+    FIX 2: market['id'] هو المعرف الأصلي للمنصة، مش الرمز اللي تقبله دوال CCXT الموحدة
+    فمش بنجربه كبديل. بنتحقق من بيانات السوق الأصلية، وبنجرب الرمز الموحد بس.
+    والنتيجة دلوقتي بتتستخدم فعلا في معالجة العملات وبتظهر في التقرير النهائي.
     """
     result = {}
     for name, ex in exchanges.items():
         oi_ok = False
         funding_ok = False
-        # جرب الرمز الموحد الأول
-        test_symbols = ["BTC/USDT:USDT"]
-        # جرب الرمز الأصلي للمنصة لو موجود
-        try:
-            markets = getattr(ex, "markets", {}) or {}
-            m = markets.get("BTC/USDT:USDT") or {}
-            native_id = m.get("id")
-            if native_id and native_id not in test_symbols:
-                test_symbols.append(native_id)
-        except Exception:
-            pass
-        for sym in test_symbols:
-            if not oi_ok and ex.has.get("fetchOpenInterest"):
+        # لازم نتحقق من بيانات السوق الأصلية إن BTC رمز Perpetual فعلا
+        _btc_market = dict((getattr(ex, "markets", {}) or {}).get("BTC/USDT:USDT", {}) or {})
+        _btc_market["exchangeId"] = getattr(ex, "id", name)
+        if _is_perp_usdt_market("BTC/USDT:USDT", _btc_market):
+            if ex.has.get("fetchOpenInterest"):
                 try:
-                    ex.fetch_open_interest(sym)
+                    ex.fetch_open_interest("BTC/USDT:USDT")
                     oi_ok = True
-                except Exception:
-                    pass
-            if not funding_ok and ex.has.get("fetchFundingRate"):
+                except Exception as _e:
+                    print(f"Money Flow OI test failed [{name}]: {type(_e).__name__}")
+            if ex.has.get("fetchFundingRate"):
                 try:
-                    ex.fetch_funding_rate(sym)
+                    ex.fetch_funding_rate("BTC/USDT:USDT")
                     funding_ok = True
-                except Exception:
-                    pass
-            if oi_ok and funding_ok:
-                break
+                except Exception as _e:
+                    print(f"Money Flow Funding test failed [{name}]: {type(_e).__name__}")
+        else:
+            print(f"Money Flow OI/Funding test skipped [{name}]: BTC market not PERP by market data")
         result[name] = {"oi_ok": oi_ok, "funding_ok": funding_ok}
-        print(f"Money Flow PERP check [{name}]: OI={'OK' if oi_ok else 'FAIL'} Funding={'OK' if funding_ok else 'FAIL'} - test symbols {test_symbols}")
+        print(f"Money Flow PERP check [{name}]: OI={'OK' if oi_ok else 'FAIL'} Funding={'OK' if funding_ok else 'FAIL'}")
     return result
 
 
@@ -582,6 +573,7 @@ def _diagnostic_print(diag):
         "confirmed_sent", "errors",
     ]
     print("EARLY MONEY FLOW DIAGNOSTICS")
+    # FIX 5: عمق الدفتر والسبريد هما مقياس الجودة، مش عدد الأسواق
     for key in order:
         print(f"  {key}: {diag.get(key, 0)}")
     for reason, count in diag.get("rejections", {}).most_common(12):
@@ -611,15 +603,12 @@ def run_early_money_flow(send_func, btc_trend=None):
     exchanges, candidates_by_exchange, selected_count = _build_perp_universe(["okx", "bitget", "gate"])
     # حماية OI و Funding بعد التأكد من نوع السوق
     _oi_funding_status = _validate_perp_oi_funding(exchanges)
-    # Retry: لو الـ Universe رجع قليل (أقل من 50) بسبب Rate Limit، استنى 20 ثانية وحاول تاني مرة واحدة
+    # FIX 3: اتشالت إعادة المحاولة بعد 20 ثانية
+    # قلة عدد الأصول مش بالضرورة Rate Limit - ممكن تكون سيولة Perpetual الحقيقية أو شروط الفلترة
+    # إعادة تحميل الأسواق وجلب كل Tickers تاني بتزود الضغط بدل ما تحل المشكلة
+    # بنكمل باللي عندنا، والـ Log هيوضح لو العدد قليل بسبب سيولة حقيقية
     if 0 < selected_count < 50:
-        print(f'Money Flow universe too small ({selected_count}), retrying after 20s...')
-        import time as _t; _t.sleep(20)
-        try:
-            exchanges, candidates_by_exchange, selected_count = _build_perp_universe(["okx", "bitget", "gate"])
-            print(f'Money Flow retry universe: {selected_count}')
-        except Exception as _re:
-            print(f'Money Flow retry failed: {_re}')
+        print(f'Money Flow universe small ({selected_count}) - continuing, may be real PERP liquidity, not rate limit')
     # Fallback: لو الـ Universe رجع فاضي بسبب Rate Limit، جرب منصة واحدة بس بـ _build_perp_universe
     # ممنوع تمرير collect_global_universe مباشرة - لازم فلترة نوع السوق من بيانات السوق الأصلية
     # فبنستخدم نفس الدالة Perpetual-only بس على bitget لوحدها
@@ -637,10 +626,13 @@ def run_early_money_flow(send_func, btc_trend=None):
     for ex_name, candidates in candidates_by_exchange.items():
         ex = exchanges[ex_name]
         for fetch_sym, volume, base in candidates:
-            # Guard نهائي: لو وصل Spot هنا بالغلط، متفحصوش ومتحسبوش
-            if ":USDT" not in fetch_sym:
-                rejections[f"Spot leak blocked: {fetch_sym}"] += 1
-                print(f'Money Flow SPOT LEAK BLOCKED: {fetch_sym} - should be PERP only')
+            # FIX 1: التحقق النهائي من بيانات السوق الأصلية ex.markets[fetch_sym]، مش من شكل النص
+            # ":USDT" مش طريقة تحقق، لأن صيغة الرموز مش موحدة بين المنصات
+            _mkt = dict((getattr(ex, "markets", {}) or {}).get(fetch_sym, {}) or {})
+            _mkt["exchangeId"] = getattr(ex, "id", ex_name)
+            if not _is_perp_usdt_market(fetch_sym, _mkt):
+                rejections[f"Not PERP by market data: {fetch_sym}"] += 1
+                print(f'Money Flow NOT PERP by market data: {fetch_sym} swap={_mkt.get("swap")} quote={_mkt.get("quote")} settle={_mkt.get("settle")}')
                 continue
             checked += 1
             diag["markets_checked"] += 1
@@ -665,12 +657,21 @@ def run_early_money_flow(send_func, btc_trend=None):
                 else:
                     rejections["RV أقل من 2x أو غير متاح"] += 1
 
-                oi_change, oi_note = fetch_oi_change(ex, fetch_sym, rows, oi_state)
-                if oi_change is None:
-                    diag["oi_unavailable"] += 1
-                    rejections[f"OI: {oi_note.split(':')[0][:70]}"] += 1
+                # FIX 2: استخدم نتيجة اختبار OI/Funding للمنصة دي فعلا
+                _ex_status = _oi_funding_status.get(ex_name, {"oi_ok": True, "funding_ok": True})
+                if not _ex_status.get("oi_ok", True):
+                    oi_change, oi_note = None, f"OI غير مدعوم على {ex_name} (اختبار المنصة فشل)"
+                    diag["oi_exchange_unsupported"] += 1
+                    diag["oi_failed_per_symbol"] += 1
+                    rejections[f"OI unsupported on {ex_name}"] += 1
                 else:
-                    diag["oi_available"] += 1
+                    oi_change, oi_note = fetch_oi_change(ex, fetch_sym, rows, oi_state)
+                    if oi_change is None:
+                        diag["oi_unavailable"] += 1
+                        diag["oi_failed_per_symbol"] += 1
+                        rejections[f"OI: {oi_note.split(':')[0][:70]}"] += 1
+                    else:
+                        diag["oi_available"] += 1
 
                 taker_ratio, taker_note = fetch_taker_details(ex, fetch_sym)
                 if taker_ratio is not None and taker_ratio >= 1.3:
@@ -709,12 +710,18 @@ def run_early_money_flow(send_func, btc_trend=None):
                     diag["btc_aligned"] += 1
 
                 funding = None
-                try:
-                    if ex.has.get("fetchFundingRate"):
-                        funding_data = ex.fetch_funding_rate(fetch_sym)
-                        funding = _safe_float(funding_data.get("fundingRate"))
-                except Exception as exc:
-                    rejections[f"Funding: {type(exc).__name__}"] += 1
+                if not _ex_status.get("funding_ok", True):
+                    diag["funding_exchange_unsupported"] += 1
+                    diag["funding_failed_per_symbol"] += 1
+                    rejections[f"Funding unsupported on {ex_name}"] += 1
+                else:
+                    try:
+                        if ex.has.get("fetchFundingRate"):
+                            funding_data = ex.fetch_funding_rate(fetch_sym)
+                            funding = _safe_float(funding_data.get("fundingRate"))
+                    except Exception as exc:
+                        diag["funding_failed_per_symbol"] += 1
+                        rejections[f"Funding [{fetch_sym}]: {type(exc).__name__}"] += 1
 
                 pattern, action, is_warning = classify_move(
                     change_1h, oi_change, taker_ratio, spot_change, futures_change, funding
@@ -726,6 +733,7 @@ def run_early_money_flow(send_func, btc_trend=None):
                 details.append(f"Taker status: {taker_note}")
 
                 # Keep the optional confirmation layer, but run it only for plausible candidates.
+                # FIX 4: extra_adj محدود + الكتم بعد extra_adj، مش قبله
                 if HAS_EXTRA and score >= MIN_SCORE_WATCH - 2:
                     extra_adj = 0
                     extra_notes = []
@@ -749,11 +757,23 @@ def run_early_money_flow(send_func, btc_trend=None):
                             extra_notes.append(f"نشاط صفقات كبيرة: {whale.get('note', '')}")
                     except Exception as exc:
                         extra_notes.append(f"Large trades unavailable: {type(exc).__name__}")
-                    if macro.get("total_adj", 0) <= -2 and score >= MIN_SCORE_CONFIRMED:
-                        score = 7
-                        details.append("تم كتم السكور لـ 7 - ماكرو سلبي")
+                    # FIX 4: extra_adj محدود [-1, +1] - مش مسموح يرفع 6 لـ 8 لوحده
+                    extra_adj = max(-1, min(1, extra_adj))
                     score = max(0, min(10, score + extra_adj))
                     details.extend(extra_notes)
+                    # FIX 4: الكتم بعد extra_adj، مش قبله - عشان extra_adj ميلغيش الكتم
+                    # أعد حساب العوامل القوية بعد extra_adj
+                    _strong_after = sum((
+                        rv is not None and rv >= 2.0,
+                        oi_change is not None and oi_change >= 4,
+                        taker_ratio is not None and taker_ratio >= 1.3,
+                    ))
+                    if _strong_after < 2 and score >= MIN_SCORE_CONFIRMED:
+                        score = 7
+                        details.append("تم كتم السكور لـ 7 - عامل واحد فقط (بعد التأكيدات)")
+                    if macro.get("total_adj", 0) <= -2 and score >= MIN_SCORE_CONFIRMED:
+                        score = 7
+                        details.append("تم كتم السكور لـ 7 - ماكرو سلبي (بعد التأكيدات)")
 
                 if futures_only_speculation and score >= MIN_SCORE_CONFIRMED:
                     score = 7
@@ -841,12 +861,16 @@ def run_early_money_flow(send_func, btc_trend=None):
     diag["markets_checked"] = checked
     diag["rejections"] = rejections
     _diagnostic_print(diag)
+    # FIX 5: التقرير النهائي بيوضح OI/Funding لكل منصة + فشل كل رمز + عمق الدفتر
+    # عشان منخلطش بين زيادة عدد الأسواق (500k) وزيادة جودة الفرص
+    # 500k معناه أسواق أكتر، لكن الجودة بتتحدد من السبريد والعمق، مش من العدد
     return {
         "checked": checked,
         "new_early": new_early,
         "new_confirmed": new_confirmed,
         "state_total": len(state),
         "global_assets": selected_count,
+        "oi_funding_status": _oi_funding_status,
         "diagnostics": {key: value for key, value in diag.items() if key != "rejections"},
         "rejections": dict(rejections),
     }
