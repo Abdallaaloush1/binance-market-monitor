@@ -6,6 +6,7 @@ main.py - المنسق الكامل - غير الملف كله
 - Early Money Flow (early_money_flow.py) + Extra Confirmations
 """
 import os
+import time
 import requests
 from datetime import datetime, timezone
 from futures_multi import run_reversal
@@ -75,6 +76,9 @@ def main():
     except Exception as e:
         print(f"Early Trend error: {e}")
         trend = {"checked": 0, "failed": 0, "watchlist_total": 0, "new_watches": 0, "new_entries": 0}
+    # FIX: راحة 25 ثانية قبل Money Flow - Reversal + Early Trend بيستهلكوا Rate Limit، فلو Money Flow دخل وراهم على طول الـ fetch_tickers بيفشل ويرجع 23 بدل 193
+    print('Waiting 25s before Money Flow to avoid rate limit...')
+    time.sleep(25)
     try:
         if HAS_MONEY_FLOW:
             flow = run_early_money_flow(send_telegram, btc_trend=btc_ok)

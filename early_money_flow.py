@@ -528,6 +528,15 @@ def run_early_money_flow(send_func, btc_trend=None):
     except Exception as _ue:
         print(f'Money Flow universe failed, fallback to single exchange: {_ue}')
         exchanges, candidates_by_exchange, selected_count = {}, {}, 0
+    # Retry: لو الـ Universe رجع قليل (أقل من 50) بسبب Rate Limit، استنى 20 ثانية وحاول تاني مرة واحدة
+    if 0 < selected_count < 50:
+        print(f'Money Flow universe too small ({selected_count}), retrying after 20s...')
+        import time as _t; _t.sleep(20)
+        try:
+            exchanges, candidates_by_exchange, selected_count = _build_global_candidates(["okx", "bitget", "gate"])
+            print(f'Money Flow retry universe: {selected_count}')
+        except Exception as _re:
+            print(f'Money Flow retry failed: {_re}')
     # Fallback: لو الـ Universe رجع فاضي بسبب Rate Limit، جرب منصة واحدة بس بدل ما ترجع 0 فحص
     if selected_count == 0 or not any(candidates_by_exchange.values()):
         print('Money Flow universe empty - trying fallback via market_utils.collect_global_universe')
