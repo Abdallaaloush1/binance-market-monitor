@@ -1,19 +1,5 @@
 [
   {
-    "symbol": "RBX/USDT",
-    "exchange": "bitget",
-    "score": 6,
-    "breakout_price": 121.76,
-    "current_price": 121.76,
-    "entry_zone_low": 118.131552,
-    "entry_zone_high": 120.518048,
-    "invalidation": 114.551808,
-    "support": 119.3248,
-    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x6.2 +2, RSI 1H 64.1 +1, RSI 4H 64.0 +1",
-    "high": 122.39,
-    "expires_at": "2026-11-27T21:01:18.903509+00:00"
-  },
-  {
     "symbol": "RMRK/USDT",
     "exchange": "bitget",
     "score": 6,
@@ -24,7 +10,7 @@
     "invalidation": 133.057344,
     "support": 138.6014,
     "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x4.7 +2, RSI 1H 58.6 +1, RSI 4H 58.3 +1",
-    "high": 141.99,
+    "high": 142.0,
     "expires_at": "2026-11-27T22:01:20.284030+00:00"
   },
   {
@@ -40,19 +26,5 @@
     "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x6.3 +2, RSI 1H 59.2 +1, RSI 4H 55.4 +1",
     "high": 3650.64,
     "expires_at": "2026-11-27T22:01:22.620471+00:00"
-  },
-  {
-    "symbol": "PIEVERSE/USDT",
-    "exchange": "gate",
-    "score": 6,
-    "breakout_price": 4.211,
-    "current_price": 4.211,
-    "entry_zone_low": 4.0855122,
-    "entry_zone_high": 4.1680478,
-    "invalidation": 3.9617088,
-    "support": 4.12678,
-    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.4 +2, RSI 1H 64.6 +1, RSI 4H 53.3 +1",
-    "high": 4.211,
-    "expires_at": "2026-11-27T23:01:37.196957+00:00"
   }
 ]
