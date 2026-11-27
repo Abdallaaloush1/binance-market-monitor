@@ -1,19 +1,5 @@
 [
   {
-    "symbol": "BNB/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 562.94,
-    "current_price": 562.94,
-    "entry_zone_low": 546.164388,
-    "entry_zone_high": 557.198012,
-    "invalidation": 529.6139519999999,
-    "support": 551.6812,
-    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x3.5 +2, RSI 1H 59.4 +1, RSI 4H 58.3 +1",
-    "high": 562.94,
-    "expires_at": "2026-11-27T18:01:17.145726+00:00"
-  },
-  {
     "symbol": "RBX/USDT",
     "exchange": "bitget",
     "score": 6,
@@ -54,5 +40,19 @@
     "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x6.3 +2, RSI 1H 59.2 +1, RSI 4H 55.4 +1",
     "high": 3642.85,
     "expires_at": "2026-11-27T22:01:22.620471+00:00"
+  },
+  {
+    "symbol": "PIEVERSE/USDT",
+    "exchange": "gate",
+    "score": 6,
+    "breakout_price": 4.211,
+    "current_price": 4.211,
+    "entry_zone_low": 4.0855122,
+    "entry_zone_high": 4.1680478,
+    "invalidation": 3.9617088,
+    "support": 4.12678,
+    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.4 +2, RSI 1H 64.6 +1, RSI 4H 53.3 +1",
+    "high": 4.211,
+    "expires_at": "2026-11-27T23:01:37.196957+00:00"
   }
 ]
