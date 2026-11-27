@@ -1,19 +1,5 @@
 [
   {
-    "symbol": "LINK/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 9.31,
-    "current_price": 9.31,
-    "entry_zone_low": 9.032562,
-    "entry_zone_high": 9.215038000000002,
-    "invalidation": 8.758848,
-    "support": 9.123800000000001,
-    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.5 +2, RSI 1H 61.2 +1, RSI 4H 61.5 +1",
-    "high": 9.469,
-    "expires_at": "2026-11-27T03:01:25.371214+00:00"
-  },
-  {
     "symbol": "BIGTIME/USDT",
     "exchange": "okx",
     "score": 6,
@@ -52,7 +38,7 @@
     "invalidation": 0.47538623999999996,
     "support": 0.49519399999999997,
     "details": "كسر قمة 24H +2, فوق EMA50 +1, فوق EMA200 +1, RSI 1H 63.4 +1, RSI 4H 51.1 +1",
-    "high": 0.5087,
+    "high": 0.5096,
     "expires_at": "2026-11-27T06:01:30.714626+00:00"
   },
   {
@@ -66,7 +52,7 @@
     "invalidation": 0.9023212799999999,
     "support": 0.9399179999999999,
     "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.6 +2, RSI 1H 62.6 +1, RSI 4H 52.2 +1",
-    "high": 0.9591,
+    "high": 0.9616,
     "expires_at": "2026-11-27T07:01:05.096895+00:00"
   },
   {
@@ -80,7 +66,7 @@
     "invalidation": 0.14187264,
     "support": 0.147784,
     "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.4 +2, RSI 1H 63.1 +1, RSI 4H 54.4 +1",
-    "high": 0.1508,
+    "high": 0.1514,
     "expires_at": "2026-11-27T07:01:07.270990+00:00"
   },
   {
@@ -94,7 +80,35 @@
     "invalidation": 0.0024997056,
     "support": 0.00260386,
     "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.1 +2, RSI 1H 64.9 +1, RSI 4H 54.9 +1",
-    "high": 0.002657,
+    "high": 0.002673,
     "expires_at": "2026-11-27T07:01:08.520878+00:00"
+  },
+  {
+    "symbol": "PEPE/USDT",
+    "exchange": "okx",
+    "score": 6,
+    "breakout_price": 3.5927e-06,
+    "current_price": 3.5927e-06,
+    "entry_zone_low": 3.48563754e-06,
+    "entry_zone_high": 3.5560544599999997e-06,
+    "invalidation": 3.38001216e-06,
+    "support": 3.520846e-06,
+    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.2 +2, RSI 1H 63.4 +1, RSI 4H 52.0 +1",
+    "high": 3.5927e-06,
+    "expires_at": "2026-11-27T08:01:02.252016+00:00"
+  },
+  {
+    "symbol": "BTW/USDT",
+    "exchange": "gate",
+    "score": 7,
+    "breakout_price": 0.999,
+    "current_price": 0.999,
+    "entry_zone_low": 0.9692298,
+    "entry_zone_high": 0.9888102,
+    "invalidation": 0.9398592,
+    "support": 0.97902,
+    "details": "كسر قمة 24H +2, فوق EMA50 +1, فوق EMA200 +1, فوليوم x11.9 +2, RSI 1H 63.3 +1",
+    "high": 0.999,
+    "expires_at": "2026-11-27T08:01:14.941587+00:00"
   }
 ]
