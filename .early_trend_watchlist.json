@@ -1,19 +1,5 @@
 [
   {
-    "symbol": "OKB/USDT",
-    "exchange": "gate",
-    "score": 6,
-    "breakout_price": 82.84,
-    "current_price": 82.84,
-    "entry_zone_low": 80.371368,
-    "entry_zone_high": 81.995032,
-    "invalidation": 77.935872,
-    "support": 81.1832,
-    "details": "كسر قمة 24H +2, فوق EMA50 +1, فوق EMA200 +1, RSI 1H 62.4 +1, RSI 4H 50.7 +1",
-    "high": 82.97,
-    "expires_at": "2026-11-27T00:01:36.008726+00:00"
-  },
-  {
     "symbol": "LTC/USDT",
     "exchange": "okx",
     "score": 7,
@@ -38,7 +24,7 @@
     "invalidation": 8.758848,
     "support": 9.123800000000001,
     "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.5 +2, RSI 1H 61.2 +1, RSI 4H 61.5 +1",
-    "high": 9.31,
+    "high": 9.358,
     "expires_at": "2026-11-27T03:01:25.371214+00:00"
   }
 ]
