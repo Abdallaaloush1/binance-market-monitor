@@ -1,19 +1,5 @@
 [
   {
-    "symbol": "BTW/USDT",
-    "exchange": "gate",
-    "score": 7,
-    "breakout_price": 0.999,
-    "current_price": 0.999,
-    "entry_zone_low": 0.9692298,
-    "entry_zone_high": 0.9888102,
-    "invalidation": 0.9398592,
-    "support": 0.97902,
-    "details": "كسر قمة 24H +2, فوق EMA50 +1, فوق EMA200 +1, فوليوم x11.9 +2, RSI 1H 63.3 +1",
-    "high": 0.999,
-    "expires_at": "2026-11-27T08:01:14.941587+00:00"
-  },
-  {
     "symbol": "LIT/USDT",
     "exchange": "okx",
     "score": 7,
@@ -24,7 +10,7 @@
     "invalidation": 2.4616972799999997,
     "support": 2.5642679999999998,
     "details": "كسر قمة 24H +2, فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.3 +2, RSI 1H 71.8 أوفر بوت - مش +1, RSI 4H 57.0 +1",
-    "high": 2.6578,
+    "high": 2.7095,
     "expires_at": "2026-11-27T10:01:16.662729+00:00"
   },
   {
@@ -52,21 +38,21 @@
     "invalidation": 3.3887615999999997e-06,
     "support": 3.52996e-06,
     "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.3 +2, RSI 1H 61.5 +1, RSI 4H 55.6 +1",
-    "high": 3.602e-06,
+    "high": 3.606e-06,
     "expires_at": "2026-11-27T12:01:21.904091+00:00"
   },
   {
-    "symbol": "BLUR/USDT",
-    "exchange": "gate",
-    "score": 6,
-    "breakout_price": 0.010372,
-    "current_price": 0.010372,
-    "entry_zone_low": 0.0100629144,
-    "entry_zone_high": 0.0102662056,
-    "invalidation": 0.009757977599999999,
-    "support": 0.01016456,
-    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x7.9 +2, RSI 1H 56.0 +1, RSI 4H 61.3 +1",
-    "high": 0.010372,
-    "expires_at": "2026-11-27T12:01:27.607304+00:00"
+    "symbol": "XAUT/USDT",
+    "exchange": "okx",
+    "score": 7,
+    "breakout_price": 3670.6,
+    "current_price": 3670.6,
+    "entry_zone_low": 3561.2161199999996,
+    "entry_zone_high": 3633.1598799999997,
+    "invalidation": 3453.3004799999994,
+    "support": 3597.1879999999996,
+    "details": "كسر قمة 24H +2, فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.6 +2, RSI 1H 79.0 أوفر بوت - مش +1, RSI 4H 60.0 +1",
+    "high": 3670.6,
+    "expires_at": "2026-11-27T13:01:26.438061+00:00"
   }
 ]
