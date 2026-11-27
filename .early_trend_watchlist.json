@@ -1,19 +1,5 @@
 [
   {
-    "symbol": "XAUT/USDT",
-    "exchange": "okx",
-    "score": 7,
-    "breakout_price": 3670.6,
-    "current_price": 3670.6,
-    "entry_zone_low": 3561.2161199999996,
-    "entry_zone_high": 3633.1598799999997,
-    "invalidation": 3453.3004799999994,
-    "support": 3597.1879999999996,
-    "details": "كسر قمة 24H +2, فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.6 +2, RSI 1H 79.0 أوفر بوت - مش +1, RSI 4H 60.0 +1",
-    "high": 3671.6,
-    "expires_at": "2026-11-27T13:01:26.438061+00:00"
-  },
-  {
     "symbol": "GRAM/USDT",
     "exchange": "okx",
     "score": 6,
@@ -66,7 +52,7 @@
     "invalidation": 0.9408,
     "support": 0.98,
     "details": "كسر قمة 24H +2, فوق EMA50 +1, فوق EMA200 +1, RSI 1H 60.5 +1, RSI 4H 61.5 +1",
-    "high": 1.0767,
+    "high": 1.144,
     "expires_at": "2026-11-27T16:01:44.528411+00:00"
   },
   {
@@ -80,7 +66,21 @@
     "invalidation": 25.8607104,
     "support": 26.93824,
     "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x3.2 +2, RSI 1H 57.0 +1, RSI 4H 55.6 +1",
-    "high": 27.488,
+    "high": 27.519,
     "expires_at": "2026-11-27T17:01:17.961709+00:00"
+  },
+  {
+    "symbol": "BNB/USDT",
+    "exchange": "okx",
+    "score": 6,
+    "breakout_price": 562.94,
+    "current_price": 562.94,
+    "entry_zone_low": 546.164388,
+    "entry_zone_high": 557.198012,
+    "invalidation": 529.6139519999999,
+    "support": 551.6812,
+    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x3.5 +2, RSI 1H 59.4 +1, RSI 4H 58.3 +1",
+    "high": 562.94,
+    "expires_at": "2026-11-27T18:01:17.145726+00:00"
   }
 ]
