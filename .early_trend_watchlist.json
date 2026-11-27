@@ -1,19 +1,5 @@
 [
   {
-    "symbol": "PEPE/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 3.5927e-06,
-    "current_price": 3.5927e-06,
-    "entry_zone_low": 3.48563754e-06,
-    "entry_zone_high": 3.5560544599999997e-06,
-    "invalidation": 3.38001216e-06,
-    "support": 3.520846e-06,
-    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.2 +2, RSI 1H 63.4 +1, RSI 4H 52.0 +1",
-    "high": 3.6135e-06,
-    "expires_at": "2026-11-27T08:01:02.252016+00:00"
-  },
-  {
     "symbol": "BTW/USDT",
     "exchange": "gate",
     "score": 7,
@@ -40,5 +26,47 @@
     "details": "كسر قمة 24H +2, فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.3 +2, RSI 1H 71.8 أوفر بوت - مش +1, RSI 4H 57.0 +1",
     "high": 2.6578,
     "expires_at": "2026-11-27T10:01:16.662729+00:00"
+  },
+  {
+    "symbol": "RLUSD/USDT",
+    "exchange": "okx",
+    "score": 7,
+    "breakout_price": 1.0013,
+    "current_price": 1.0013,
+    "entry_zone_low": 0.9714612600000001,
+    "entry_zone_high": 0.9910867400000001,
+    "invalidation": 0.94202304,
+    "support": 0.9812740000000001,
+    "details": "كسر قمة 24H +2, فوق EMA50 +1, فوق EMA200 +1, فوليوم x9.4 +2, RSI 1H 55.2 +1",
+    "high": 1.0013,
+    "expires_at": "2026-11-27T12:01:15.765610+00:00"
+  },
+  {
+    "symbol": "PEPE/USDT",
+    "exchange": "gate",
+    "score": 6,
+    "breakout_price": 3.602e-06,
+    "current_price": 3.602e-06,
+    "entry_zone_low": 3.4946603999999997e-06,
+    "entry_zone_high": 3.5652596e-06,
+    "invalidation": 3.3887615999999997e-06,
+    "support": 3.52996e-06,
+    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.3 +2, RSI 1H 61.5 +1, RSI 4H 55.6 +1",
+    "high": 3.602e-06,
+    "expires_at": "2026-11-27T12:01:21.904091+00:00"
+  },
+  {
+    "symbol": "BLUR/USDT",
+    "exchange": "gate",
+    "score": 6,
+    "breakout_price": 0.010372,
+    "current_price": 0.010372,
+    "entry_zone_low": 0.0100629144,
+    "entry_zone_high": 0.0102662056,
+    "invalidation": 0.009757977599999999,
+    "support": 0.01016456,
+    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x7.9 +2, RSI 1H 56.0 +1, RSI 4H 61.3 +1",
+    "high": 0.010372,
+    "expires_at": "2026-11-27T12:01:27.607304+00:00"
   }
 ]
