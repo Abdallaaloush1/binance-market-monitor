@@ -1,89 +1,5 @@
 [
   {
-    "symbol": "BIGTIME/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 0.006279,
-    "current_price": 0.006279,
-    "entry_zone_low": 0.006091885799999999,
-    "entry_zone_high": 0.0062149542,
-    "invalidation": 0.005907283199999999,
-    "support": 0.00615342,
-    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x3.2 +2, RSI 1H 62.4 +1, RSI 4H 57.0 +1",
-    "high": 0.007143,
-    "expires_at": "2026-11-27T06:01:21.597249+00:00"
-  },
-  {
-    "symbol": "NEAR/USDT",
-    "exchange": "gate",
-    "score": 6,
-    "breakout_price": 3.07,
-    "current_price": 3.07,
-    "entry_zone_low": 2.978514,
-    "entry_zone_high": 3.0386859999999998,
-    "invalidation": 2.8882559999999997,
-    "support": 3.0086,
-    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x3.9 +2, RSI 1H 55.0 +1, RSI 4H 55.1 +1",
-    "high": 3.129,
-    "expires_at": "2026-11-27T06:01:26.293505+00:00"
-  },
-  {
-    "symbol": "ASTER/USDT",
-    "exchange": "gate",
-    "score": 6,
-    "breakout_price": 0.5053,
-    "current_price": 0.5053,
-    "entry_zone_low": 0.49024206,
-    "entry_zone_high": 0.50014594,
-    "invalidation": 0.47538623999999996,
-    "support": 0.49519399999999997,
-    "details": "كسر قمة 24H +2, فوق EMA50 +1, فوق EMA200 +1, RSI 1H 63.4 +1, RSI 4H 51.1 +1",
-    "high": 0.5096,
-    "expires_at": "2026-11-27T06:01:30.714626+00:00"
-  },
-  {
-    "symbol": "XRP/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 0.9591,
-    "current_price": 0.9591,
-    "entry_zone_low": 0.9305188199999999,
-    "entry_zone_high": 0.94931718,
-    "invalidation": 0.9023212799999999,
-    "support": 0.9399179999999999,
-    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.6 +2, RSI 1H 62.6 +1, RSI 4H 52.2 +1",
-    "high": 0.9706,
-    "expires_at": "2026-11-27T07:01:05.096895+00:00"
-  },
-  {
-    "symbol": "ADA/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 0.1508,
-    "current_price": 0.1508,
-    "entry_zone_low": 0.14630616,
-    "entry_zone_high": 0.14926184,
-    "invalidation": 0.14187264,
-    "support": 0.147784,
-    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.4 +2, RSI 1H 63.1 +1, RSI 4H 54.4 +1",
-    "high": 0.153,
-    "expires_at": "2026-11-27T07:01:07.270990+00:00"
-  },
-  {
-    "symbol": "PUMP/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 0.002657,
-    "current_price": 0.002657,
-    "entry_zone_low": 0.0025778214,
-    "entry_zone_high": 0.0026298986,
-    "invalidation": 0.0024997056,
-    "support": 0.00260386,
-    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.1 +2, RSI 1H 64.9 +1, RSI 4H 54.9 +1",
-    "high": 0.00268,
-    "expires_at": "2026-11-27T07:01:08.520878+00:00"
-  },
-  {
     "symbol": "PEPE/USDT",
     "exchange": "okx",
     "score": 6,
@@ -94,7 +10,7 @@
     "invalidation": 3.38001216e-06,
     "support": 3.520846e-06,
     "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.2 +2, RSI 1H 63.4 +1, RSI 4H 52.0 +1",
-    "high": 3.5977e-06,
+    "high": 3.6135e-06,
     "expires_at": "2026-11-27T08:01:02.252016+00:00"
   },
   {
@@ -122,7 +38,7 @@
     "invalidation": 2.4616972799999997,
     "support": 2.5642679999999998,
     "details": "كسر قمة 24H +2, فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.3 +2, RSI 1H 71.8 أوفر بوت - مش +1, RSI 4H 57.0 +1",
-    "high": 2.6166,
+    "high": 2.6578,
     "expires_at": "2026-11-27T10:01:16.662729+00:00"
   }
 ]
