@@ -10,7 +10,7 @@
     "invalidation": 8.758848,
     "support": 9.123800000000001,
     "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.5 +2, RSI 1H 61.2 +1, RSI 4H 61.5 +1",
-    "high": 9.358,
+    "high": 9.469,
     "expires_at": "2026-11-27T03:01:25.371214+00:00"
   },
   {
@@ -24,7 +24,7 @@
     "invalidation": 0.005907283199999999,
     "support": 0.00615342,
     "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x3.2 +2, RSI 1H 62.4 +1, RSI 4H 57.0 +1",
-    "high": 0.006279,
+    "high": 0.007143,
     "expires_at": "2026-11-27T06:01:21.597249+00:00"
   },
   {
@@ -38,7 +38,7 @@
     "invalidation": 2.8882559999999997,
     "support": 3.0086,
     "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x3.9 +2, RSI 1H 55.0 +1, RSI 4H 55.1 +1",
-    "high": 3.07,
+    "high": 3.116,
     "expires_at": "2026-11-27T06:01:26.293505+00:00"
   },
   {
@@ -52,7 +52,49 @@
     "invalidation": 0.47538623999999996,
     "support": 0.49519399999999997,
     "details": "كسر قمة 24H +2, فوق EMA50 +1, فوق EMA200 +1, RSI 1H 63.4 +1, RSI 4H 51.1 +1",
-    "high": 0.5053,
+    "high": 0.5087,
     "expires_at": "2026-11-27T06:01:30.714626+00:00"
+  },
+  {
+    "symbol": "XRP/USDT",
+    "exchange": "okx",
+    "score": 6,
+    "breakout_price": 0.9591,
+    "current_price": 0.9591,
+    "entry_zone_low": 0.9305188199999999,
+    "entry_zone_high": 0.94931718,
+    "invalidation": 0.9023212799999999,
+    "support": 0.9399179999999999,
+    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.6 +2, RSI 1H 62.6 +1, RSI 4H 52.2 +1",
+    "high": 0.9591,
+    "expires_at": "2026-11-27T07:01:05.096895+00:00"
+  },
+  {
+    "symbol": "ADA/USDT",
+    "exchange": "okx",
+    "score": 6,
+    "breakout_price": 0.1508,
+    "current_price": 0.1508,
+    "entry_zone_low": 0.14630616,
+    "entry_zone_high": 0.14926184,
+    "invalidation": 0.14187264,
+    "support": 0.147784,
+    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.4 +2, RSI 1H 63.1 +1, RSI 4H 54.4 +1",
+    "high": 0.1508,
+    "expires_at": "2026-11-27T07:01:07.270990+00:00"
+  },
+  {
+    "symbol": "PUMP/USDT",
+    "exchange": "okx",
+    "score": 6,
+    "breakout_price": 0.002657,
+    "current_price": 0.002657,
+    "entry_zone_low": 0.0025778214,
+    "entry_zone_high": 0.0026298986,
+    "invalidation": 0.0024997056,
+    "support": 0.00260386,
+    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.1 +2, RSI 1H 64.9 +1, RSI 4H 54.9 +1",
+    "high": 0.002657,
+    "expires_at": "2026-11-27T07:01:08.520878+00:00"
   }
 ]

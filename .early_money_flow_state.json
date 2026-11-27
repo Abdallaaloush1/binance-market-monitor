@@ -1,1 +1,16 @@
-{}
+{
+  "ADA|bitget": {
+    "stage": "early",
+    "expires_at": "2026-11-27T07:01:44.754580+00:00",
+    "score": 6,
+    "symbol": "ADA/USDT:USDT",
+    "exchange": "bitget"
+  },
+  "SPCX|gate": {
+    "stage": "early",
+    "expires_at": "2026-11-27T07:01:44.754580+00:00",
+    "score": 6,
+    "symbol": "SPCX/USDT:USDT",
+    "exchange": "gate"
+  }
+}
