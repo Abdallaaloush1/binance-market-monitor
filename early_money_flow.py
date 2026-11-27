@@ -371,17 +371,102 @@ def _extract_oi_value(oi_data):
     return None, None
 
 
+
+def _fetch_oi_binance_proxy(base, oi_state=None):
+    """حل OI: Binance كـ Proxy لنفس العملة.
+    Gate مش بيدعم OI، و Bitget بيرجع رد من غير رقم موحد.
+    Binance fapi/v1/openInterest عام من غير مفتاح، و OI بتاع Binance مرتبط بـ OI بتاع باقي المنصات لنفس العملة.
+    مش رقم OI بتاع Gate/Bitget بالظبط، بس اتجاهه ونسبته مؤشر كويس - أحسن من 'غير متاح'.
+    للعملات اللي مش على Binance (زي SPCX)، بيرجع None وبيفضل UNKNOWN.
+    """
+    import requests as _req
+    if not base or not isinstance(base, str):
+        return None, "Binance OI proxy: base غير صالح"
+    sym = f"{base.upper()}USDT"
+    try:
+        r = _req.get(f"https://fapi.binance.com/fapi/v1/openInterest?symbol={sym}", timeout=10)
+        if r.status_code != 200:
+            return None, f"Binance OI proxy: HTTP {r.status_code} (العملة مش على Binance)"
+        data = r.json()
+        value = _safe_float(data.get("openInterest"))
+        if value is None or value <= 0:
+            return None, "Binance OI proxy: openInterest غير متاح"
+    except Exception as exc:
+        return None, f"Binance OI proxy فشل: {type(exc).__name__}"
+    if oi_state is None:
+        oi_state = _load_oi_state()
+    key = f"binance_proxy|{sym}|openInterest"
+    now_ms = int(__import__("time").time() * 1000)
+    prev = oi_state.get(key)
+    if not isinstance(prev, dict):
+        oi_state[key] = {"value": value, "timestamp": now_ms, "metric": "openInterest"}
+        return None, "Binance OI proxy: تم حفظ عينة أولى؛ نحتاج عينة لاحقة"
+    old_value = _safe_float(prev.get("value"))
+    old_ts = _safe_float(prev.get("timestamp"))
+    if old_value is None or old_value <= 0 or old_ts is None:
+        oi_state[key] = {"value": value, "timestamp": now_ms, "metric": "openInterest"}
+        return None, "Binance OI proxy: عينة سابقة غير صالحة"
+    age_minutes = (now_ms - int(old_ts)) / 60000
+    if age_minutes < OI_MIN_SAMPLE_AGE_MINUTES:
+        return None, f"Binance OI proxy: عينة حديثة جدا ({age_minutes:.1f} د)"
+    if age_minutes > OI_MAX_SAMPLE_AGE_HOURS * 60:
+        oi_state[key] = {"value": value, "timestamp": now_ms, "metric": "openInterest"}
+        return None, "Binance OI proxy: عينة قديمة؛ أعيد تأسيس خط الأساس"
+    change = (value - old_value) / old_value * 100
+    oi_state[key] = {"value": value, "timestamp": now_ms, "metric": "openInterest"}
+    return change, f"Binance OI proxy: {old_value:.0f} -> {value:.0f} خلال {age_minutes:.0f} د"
+
+
 def fetch_oi_change(ex, symbol, ohlcv_1h=None, oi_state=None):
     """Persist OI quote-value samples and compare with a sufficiently old sample."""
+    # المحاولة 1: CCXT بتاع المنصة نفسها
+    _ccxt_failed = False
     if not ex.has.get("fetchOpenInterest"):
-        return None, "fetchOpenInterest غير مدعوم"
-    try:
-        oi_data = ex.fetch_open_interest(symbol)
-    except Exception as exc:
-        return None, f"جلب OI فشل: {type(exc).__name__}: {exc}"
-    value, metric = _extract_oi_value(oi_data)
-    if value is None:
-        return None, "استجابة OI لا تحتوي openInterestValue/quoteVolume موحدًا؛ لا يمكن حساب نسبة موثوقة"
+        _ccxt_failed = True
+    else:
+        try:
+            oi_data = ex.fetch_open_interest(symbol)
+            value, metric = _extract_oi_value(oi_data)
+            if value is None:
+                _ccxt_failed = True
+            else:
+                # CCXT نجح - كمل بالطريقة الأصلية
+                if oi_state is None:
+                    oi_state = _load_oi_state()
+                key = f"{getattr(ex, 'id', 'exchange')}|{symbol}|{metric}"
+                now_ms = _now_ms(ex)
+                previous = oi_state.get(key)
+                if not isinstance(previous, dict):
+                    oi_state[key] = {"value": value, "timestamp": now_ms, "metric": metric}
+                    return None, "تم حفظ عينة OI أولى؛ نحتاج عينة لاحقة"
+                old_value = _safe_float(previous.get("value"))
+                old_ts = _safe_float(previous.get("timestamp"))
+                if old_value is None or old_value <= 0 or old_ts is None:
+                    oi_state[key] = {"value": value, "timestamp": now_ms, "metric": metric}
+                    return None, "عينة OI السابقة غير صالحة؛ أُعيد تأسيس خط الأساس"
+                age_minutes = (now_ms - int(old_ts)) / 60_000
+                if age_minutes < OI_MIN_SAMPLE_AGE_MINUTES:
+                    return None, f"عينة OI حديثة جدًا ({age_minutes:.1f} دقيقة)"
+                if age_minutes > OI_MAX_SAMPLE_AGE_HOURS * 60:
+                    oi_state[key] = {"value": value, "timestamp": now_ms, "metric": metric}
+                    return None, f"عينة OI قديمة ({age_minutes/60:.1f} ساعة)؛ أُعيد تأسيس خط الأساس"
+                change = (value - old_value) / old_value * 100
+                oi_state[key] = {"value": value, "timestamp": now_ms, "metric": metric}
+                return change, f"OI {metric}: {old_value:.2f} -> {value:.2f} خلال {age_minutes:.0f} دقيقة"
+        except Exception as exc:
+            _ccxt_failed = True
+            _ccxt_err = f"{type(exc).__name__}: {exc}"
+    # المحاولة 2: Binance Proxy - لو CCXT فشل، جرب Binance لنفس العملة
+    if _ccxt_failed:
+        _base = _market_base(symbol)
+        _proxy_change, _proxy_note = _fetch_oi_binance_proxy(_base, oi_state)
+        if _proxy_change is not None:
+            return _proxy_change, f"{_proxy_note} (Proxy من Binance، مش OI المنصة نفسها)"
+        # لو الـ Proxy رجع عينة أولى، رجع ملاحظته بدل 'غير متاح' عشان تعرف إنه بيبني خط أساس
+        if "عينة أولى" in _proxy_note or "عينة سابقة" in _proxy_note:
+            return None, _proxy_note
+        # لو العملة مش على Binance أصلا (زي SPCX)، رجع السبب الأصلي
+        return None, f"OI غير متاح على المنصة + Binance Proxy: {_proxy_note}"
 
     if oi_state is None:
         oi_state = _load_oi_state()

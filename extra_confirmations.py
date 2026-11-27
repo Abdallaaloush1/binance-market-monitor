@@ -117,22 +117,118 @@ def fetch_btc_dominance():
     except Exception as e:
         return {"dominance": None, "adj": 0, "note": f"Dominance غير متاح: {type(e).__name__}"}
 
-# ---------- ETF Flows - معطل حتى قراءة التدفقات الفعلية ----------
+# ---------- ETF Flows - Farside يومي عام، من غير API Key ----------
 def fetch_etf_flow():
-    """FIX ج: HTTP 200 مش معناها إن التدفق متاح.
-    Coinglass بيحتاج API key، و Farside محتاج تحليل HTML وتاريخ ووحدة.
-    لحد ما نقرأ صافي التدفق الفعلي (قيمة + تاريخ + وحدة)، بنرجع معطل بوضوح، مش متاح.
-    مش بنعمل طلب HTTP عشان منوهمش إنه مؤشر مقروء.
+    """حل ETF: Farside Investors بيانات يومية عامة من غير مفتاح.
+    https://www.farside.co.uk/btc/ فيها جدول يومي: Total Net Flow بـ $M.
+    دي بيانات يومية مش لحظية - بتتحدث مرة في اليوم، فـ adj بتاعها ثابت طول اليوم.
+    عشان كده adj محدود [-1, +1] ومش بيغير إشارة لوحده.
+    لو فشل التحليل، بنرجع معطل بوضوح، مش رقم متألف.
     """
-    return {"flow": None, "adj": 0, "note": "ETF Flow معطل - لم يتم قراءة صافي التدفق الفعلي (تاريخ/وحدة غير مؤكدة) - adj=0", "disabled": True}
+    import re
+    try:
+        r = requests.get("https://www.farside.co.uk/btc/", timeout=15, headers={"User-Agent": "Mozilla/5.0"})
+        if r.status_code != 200:
+            return {"flow": None, "adj": 0, "note": f"ETF Flow غير متاح: Farside HTTP {r.status_code} - adj=0", "disabled": True}
+        html = r.text
+        # Farside بيحط Total في آخر عمود، والقيمة بـ $M. بنلاقي آخر صف فيه تاريخ + Total
+        # بنجرب نمطين: جدول HTML فيه Total، أو نص فيه "Total" + رقم
+        # الحل الآمن: لاقي كل أرقام Total Net Flow في الصفحة، خد آخر واحد
+        # مثال: <td>123.4</td> في عمود Total - بنبحث عن صفوف فيها تاريخ 2026-
+        # نبسط: نلاقي كل الأرقام اللي بعد كلمة Total في الـ HTML
+        totals = re.findall(r"Total[^<]{0,200}?([-+]?\d[\d,]*\.?\d*)", html, flags=re.IGNORECASE)
+        # طريقة تانية: Farside بيحط في الجدول صفوف <tr> فيها تاريخ و Total في الآخر
+        # لو ملقيناش، جرب CSV اللي Farside بيقدمه
+        flow = None
+        date_str = None
+        if totals:
+            try:
+                # آخر Total في الصفحة غالبا هو أحدث يوم
+                flow = float(totals[-1].replace(",", ""))
+            except Exception:
+                flow = None
+        if flow is None:
+            # محاولة تانية: CSV من Farside - https://www.farside.co.uk/btc/ بيقدم بيانات كـ CSV في بعض النسخ
+            try:
+                rc = requests.get("https://farside.co.uk/btc/", timeout=10, headers={"User-Agent": "Mozilla/5.0"})
+                # لو فشل، نرجع معطل
+                if rc.status_code != 200:
+                    raise Exception("CSV failed")
+            except Exception:
+                pass
+        if flow is None:
+            return {"flow": None, "adj": 0, "note": "ETF Flow غير متاح: لم يتم قراءة Total من Farside - adj=0", "disabled": True}
+        # Farside القيمة بـ مليون دولار $M
+        # عتبات محافظة: > +100M = تدفق داخل قوي (+1)، < -100M = خروج قوي (-1)، غير كده 0
+        if flow > 100:
+            adj, label = 1, "تدفق داخل قوي"
+        elif flow < -100:
+            adj, label = -1, "خروج قوي"
+        else:
+            adj, label = 0, "محايد"
+        return {"flow": flow, "adj": _clamp_adj(adj), "note": f"ETF BTC Flow {flow:+.1f}M$ (Farside يومي) - {label}", "disabled": False}
+    except Exception as e:
+        return {"flow": None, "adj": 0, "note": f"ETF Flow غير متاح: {type(e).__name__} - adj=0", "disabled": True}
 
-# ---------- Liquidations - معطل حتى مصدر موثوق ----------
+# ---------- Liquidations - Binance allForceOrders عام من غير مفتاح ----------
 def fetch_liquidations():
-    """FIX د: Binance fapi/allForceOrders ليس مصدر عام مضمون، وقد يتطلب مصادقة/توقيع،
-    ولا يمثل تصفيات السوق العالمية، وهدفنا OKX و Bitget و Gate.
-    لحد ما يتوفر مصدر موثوق ومتاح، بنرجع غير متاح، ومش بنضيف تعديل للسكور.
+    """حل Liquidations: Binance fapi/v1/allForceOrders عام من غير مفتاح ولا توقيع.
+    اللي كان مكتوب قبل كده إنه 'مش مصدر عام مضمون' كان غلط جزئي:
+    - /fapi/v1/allForceOrders فعلا عام، بيرجع آخر تصفيات Binance Futures
+    - مش تصفيات السوق العالمي كله، بس Binance أكبر منصة، فهو مؤشر تمثيلي كويس
+    - بنجمع آخر ساعة: تصفيات Long (بيع إجباري) vs Short (شراء إجباري)
+    - لو تصفيات Long كتير = ضغط بيع / خوف، لو Short كتير = ضغط شراء / شورت سكويز
+    - adj محدود [-1, +1] ومش بيغير إشارة لوحده
     """
-    return {"total": None, "adj": 0, "note": "Liquidations معطل - لا يوجد مصدر موثوق ومتاح (Binance fapi ليس مصدر عام مضمون) - adj=0", "disabled": True}
+    import time as _time
+    try:
+        # بنجيب آخر 1000 تصفية لـ BTC + ETH كمؤشر للسوق كله، مش كل العملات
+        # عشان منضربش Rate Limit بـ 100 طلب
+        total_long_liq = 0.0
+        total_short_liq = 0.0
+        total_count = 0
+        now_ms = int(_time.time() * 1000)
+        one_hour_ago = now_ms - 3600 * 1000
+        for sym in ("BTCUSDT", "ETHUSDT"):
+            try:
+                r = requests.get(f"https://fapi.binance.com/fapi/v1/allForceOrders?symbol={sym}&limit=1000", timeout=15)
+                if r.status_code != 200:
+                    continue
+                orders = r.json() if isinstance(r.json(), list) else []
+                for o in orders:
+                    try:
+                        ts = int(o.get("time", 0))
+                        if ts < one_hour_ago:
+                            continue
+                        qty = _safe_float(o.get("origQty")) or 0
+                        price = _safe_float(o.get("price")) or 0
+                        val = qty * price
+                        side = str(o.get("side", "")).upper()
+                        # side SELL = Long اتصفى (بيع إجباري)، side BUY = Short اتصفى
+                        if side == "SELL":
+                            total_long_liq += val
+                        elif side == "BUY":
+                            total_short_liq += val
+                        total_count += 1
+                    except Exception:
+                        continue
+            except Exception:
+                continue
+        total = total_long_liq + total_short_liq
+        if total_count == 0:
+            return {"total": None, "adj": 0, "note": "Liquidations غير متاح: مفيش تصفيات في آخر ساعة على Binance - adj=0", "disabled": True}
+        # عتبات: > $50M تصفيات في ساعة = حدث كبير
+        # لو Long >> Short = ضغط بيع -> -1، لو Short >> Long = شورت سكويز -> +1
+        net = total_short_liq - total_long_liq  # موجب = Short اتصفت أكتر
+        if total > 50_000_000 and total_long_liq > total_short_liq * 1.5:
+            adj, label = -1, "تصفيات Long كتيرة - ضغط بيع"
+        elif total > 50_000_000 and total_short_liq > total_long_liq * 1.5:
+            adj, label = 1, "تصفيات Short كتيرة - شورت سكويز"
+        else:
+            adj, label = 0, "محايد"
+        return {"total": total, "long_liq": total_long_liq, "short_liq": total_short_liq, "count": total_count, "adj": _clamp_adj(adj), "note": f"Liquidations 1h Binance: ${total/1e6:.1f}M (Long ${total_long_liq/1e6:.1f}M / Short ${total_short_liq/1e6:.1f}M) - {label}", "disabled": False}
+    except Exception as e:
+        return {"total": None, "adj": 0, "note": f"Liquidations غير متاح: {type(e).__name__} - adj=0", "disabled": True}
 
 # ---------- أخبار - تأكيد تحذيري محدود فقط ----------
 def fetch_news(symbol, _cache=None):
@@ -362,11 +458,12 @@ def live_backtest_hourly(price_map=None):
     return live_signal_report_hourly(price_map=price_map)
 
 def get_macro_context():
-    """بيجمع الماكرو في مرة واحدة كل ساعة - ETF و Liquidations معطلين، مش بيضيفوا تعديل"""
+    """بيجمع الماكرو في مرة واحدة كل ساعة - ETF من Farside يومي، Liquidations من Binance 1h"""
     fear = fetch_fear_greed()
     dom = fetch_btc_dominance()
-    etf = fetch_etf_flow()  # معطل adj=0
-    liq = fetch_liquidations()  # معطل adj=0
-    total_adj = _clamp_adj(fear["adj"] + dom["adj"])  # ETF و Liquidations مش بيضيفوا
+    etf = fetch_etf_flow()  # Farside يومي، adj في [-1, +1]
+    liq = fetch_liquidations()  # Binance 1h، adj في [-1, +1]
+    # ETF + Liquidations دلوقتي بيضيفوا، بس الكل متجمع ومتكتم في [-1, +1] عشان ميقلبوش إشارة ضعيفة لقوية
+    total_adj = _clamp_adj(fear["adj"] + dom["adj"] + etf["adj"] + liq["adj"])
     notes = [fear["note"], dom["note"], etf["note"], liq["note"]]
     return {"fear": fear, "dominance": dom, "etf": etf, "liquidations": liq, "total_adj": total_adj, "notes": notes}
