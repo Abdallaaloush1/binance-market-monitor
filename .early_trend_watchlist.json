@@ -1,47 +1,5 @@
 [
   {
-    "symbol": "GRAM/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 0.9858,
-    "current_price": 0.9858,
-    "entry_zone_low": 0.9564231599999999,
-    "entry_zone_high": 0.97574484,
-    "invalidation": 0.9274406399999999,
-    "support": 0.9660839999999999,
-    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.6 +2, RSI 1H 63.2 +1, RSI 4H 54.7 +1",
-    "high": 1.0048,
-    "expires_at": "2026-11-27T14:01:14.726814+00:00"
-  },
-  {
-    "symbol": "NIGHT/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 0.049874,
-    "current_price": 0.049874,
-    "entry_zone_low": 0.0483877548,
-    "entry_zone_high": 0.0493652852,
-    "invalidation": 0.0469214592,
-    "support": 0.04887652,
-    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.2 +2, RSI 1H 61.2 +1, RSI 4H 60.2 +1",
-    "high": 0.050795,
-    "expires_at": "2026-11-27T14:01:18.065616+00:00"
-  },
-  {
-    "symbol": "PUMP/USDT",
-    "exchange": "gate",
-    "score": 6,
-    "breakout_price": 0.002685,
-    "current_price": 0.002685,
-    "entry_zone_low": 0.002604987,
-    "entry_zone_high": 0.002657613,
-    "invalidation": 0.002526048,
-    "support": 0.0026313,
-    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.4 +2, RSI 1H 64.3 +1, RSI 4H 59.0 +1",
-    "high": 0.002694,
-    "expires_at": "2026-11-27T14:01:28.444714+00:00"
-  },
-  {
     "symbol": "BTW/USDT",
     "exchange": "gate",
     "score": 6,
