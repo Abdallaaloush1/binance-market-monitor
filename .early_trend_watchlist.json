@@ -1,19 +1,5 @@
 [
   {
-    "symbol": "VVV/USDT",
-    "exchange": "gate",
-    "score": 6,
-    "breakout_price": 27.488,
-    "current_price": 27.488,
-    "entry_zone_low": 26.6688576,
-    "entry_zone_high": 27.2076224,
-    "invalidation": 25.8607104,
-    "support": 26.93824,
-    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x3.2 +2, RSI 1H 57.0 +1, RSI 4H 55.6 +1",
-    "high": 27.519,
-    "expires_at": "2026-11-27T17:01:17.961709+00:00"
-  },
-  {
     "symbol": "BNB/USDT",
     "exchange": "okx",
     "score": 6,
@@ -38,7 +24,35 @@
     "invalidation": 114.551808,
     "support": 119.3248,
     "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x6.2 +2, RSI 1H 64.1 +1, RSI 4H 64.0 +1",
-    "high": 121.76,
+    "high": 122.05,
     "expires_at": "2026-11-27T21:01:18.903509+00:00"
+  },
+  {
+    "symbol": "RMRK/USDT",
+    "exchange": "bitget",
+    "score": 6,
+    "breakout_price": 141.43,
+    "current_price": 141.43,
+    "entry_zone_low": 137.21538600000002,
+    "entry_zone_high": 139.987414,
+    "invalidation": 133.057344,
+    "support": 138.6014,
+    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x4.7 +2, RSI 1H 58.6 +1, RSI 4H 58.3 +1",
+    "high": 141.43,
+    "expires_at": "2026-11-27T22:01:20.284030+00:00"
+  },
+  {
+    "symbol": "XAUT/USDT",
+    "exchange": "bitget",
+    "score": 6,
+    "breakout_price": 3642.85,
+    "current_price": 3642.85,
+    "entry_zone_low": 3534.2930699999997,
+    "entry_zone_high": 3605.69293,
+    "invalidation": 3427.19328,
+    "support": 3569.993,
+    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x6.3 +2, RSI 1H 59.2 +1, RSI 4H 55.4 +1",
+    "high": 3642.85,
+    "expires_at": "2026-11-27T22:01:22.620471+00:00"
   }
 ]
