@@ -1,33 +1,5 @@
 [
   {
-    "symbol": "RLUSD/USDT",
-    "exchange": "okx",
-    "score": 7,
-    "breakout_price": 1.0013,
-    "current_price": 1.0013,
-    "entry_zone_low": 0.9714612600000001,
-    "entry_zone_high": 0.9910867400000001,
-    "invalidation": 0.94202304,
-    "support": 0.9812740000000001,
-    "details": "كسر قمة 24H +2, فوق EMA50 +1, فوق EMA200 +1, فوليوم x9.4 +2, RSI 1H 55.2 +1",
-    "high": 1.0013,
-    "expires_at": "2026-11-27T12:01:15.765610+00:00"
-  },
-  {
-    "symbol": "PEPE/USDT",
-    "exchange": "gate",
-    "score": 6,
-    "breakout_price": 3.602e-06,
-    "current_price": 3.602e-06,
-    "entry_zone_low": 3.4946603999999997e-06,
-    "entry_zone_high": 3.5652596e-06,
-    "invalidation": 3.3887615999999997e-06,
-    "support": 3.52996e-06,
-    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.3 +2, RSI 1H 61.5 +1, RSI 4H 55.6 +1",
-    "high": 3.647e-06,
-    "expires_at": "2026-11-27T12:01:21.904091+00:00"
-  },
-  {
     "symbol": "XAUT/USDT",
     "exchange": "okx",
     "score": 7,
@@ -52,7 +24,7 @@
     "invalidation": 0.9274406399999999,
     "support": 0.9660839999999999,
     "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.6 +2, RSI 1H 63.2 +1, RSI 4H 54.7 +1",
-    "high": 0.9928,
+    "high": 0.9995,
     "expires_at": "2026-11-27T14:01:14.726814+00:00"
   },
   {
@@ -80,7 +52,21 @@
     "invalidation": 0.002526048,
     "support": 0.0026313,
     "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.4 +2, RSI 1H 64.3 +1, RSI 4H 59.0 +1",
-    "high": 0.00269,
+    "high": 0.002694,
     "expires_at": "2026-11-27T14:01:28.444714+00:00"
+  },
+  {
+    "symbol": "BTW/USDT",
+    "exchange": "gate",
+    "score": 6,
+    "breakout_price": 1.0,
+    "current_price": 1.0,
+    "entry_zone_low": 0.9702,
+    "entry_zone_high": 0.9898,
+    "invalidation": 0.9408,
+    "support": 0.98,
+    "details": "كسر قمة 24H +2, فوق EMA50 +1, فوق EMA200 +1, RSI 1H 60.5 +1, RSI 4H 61.5 +1",
+    "high": 1.0,
+    "expires_at": "2026-11-27T16:01:44.528411+00:00"
   }
 ]
