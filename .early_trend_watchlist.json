@@ -1,19 +1,5 @@
 [
   {
-    "symbol": "BTW/USDT",
-    "exchange": "gate",
-    "score": 6,
-    "breakout_price": 1.0,
-    "current_price": 1.0,
-    "entry_zone_low": 0.9702,
-    "entry_zone_high": 0.9898,
-    "invalidation": 0.9408,
-    "support": 0.98,
-    "details": "كسر قمة 24H +2, فوق EMA50 +1, فوق EMA200 +1, RSI 1H 60.5 +1, RSI 4H 61.5 +1",
-    "high": 1.144,
-    "expires_at": "2026-11-27T16:01:44.528411+00:00"
-  },
-  {
     "symbol": "VVV/USDT",
     "exchange": "gate",
     "score": 6,
@@ -40,5 +26,19 @@
     "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x3.5 +2, RSI 1H 59.4 +1, RSI 4H 58.3 +1",
     "high": 562.94,
     "expires_at": "2026-11-27T18:01:17.145726+00:00"
+  },
+  {
+    "symbol": "RBX/USDT",
+    "exchange": "bitget",
+    "score": 6,
+    "breakout_price": 121.76,
+    "current_price": 121.76,
+    "entry_zone_low": 118.131552,
+    "entry_zone_high": 120.518048,
+    "invalidation": 114.551808,
+    "support": 119.3248,
+    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x6.2 +2, RSI 1H 64.1 +1, RSI 4H 64.0 +1",
+    "high": 121.76,
+    "expires_at": "2026-11-27T21:01:18.903509+00:00"
   }
 ]
