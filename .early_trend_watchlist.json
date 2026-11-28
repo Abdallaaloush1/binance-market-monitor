@@ -1,16 +1,1 @@
-[
-  {
-    "symbol": "COLLECT/USDT",
-    "exchange": "bitget",
-    "score": 6,
-    "breakout_price": 0.029153,
-    "current_price": 0.029153,
-    "entry_zone_low": 0.0282842406,
-    "entry_zone_high": 0.028855639399999997,
-    "invalidation": 0.027427142399999997,
-    "support": 0.02856994,
-    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.1 +2, RSI 1H 58.2 +1, RSI 4H 51.6 +1",
-    "high": 0.029153,
-    "expires_at": "2026-11-28T20:01:00.510713+00:00"
-  }
-]
+[]
