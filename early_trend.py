@@ -18,7 +18,7 @@ WATCH_MIN_SCORE = 6
 ENTRY_MIN_SCORE = 8
 
 # فلاتر صارمة - لا تخفيف
-MIN_QUOTE_VOLUME = 10_000_000  # رفعناه من 2M لـ 10M عشان السبام
+MIN_QUOTE_VOLUME = 5_000_000  # خفض من 10M لـ 5M عشان AVA-type: SPACE 21M و ICNT 59M يدخلوا، و AVA 3.6M هيتغطى من Money Flow (500k)
 UNIVERSE_SIZE = 150
 MAX_SYMBOLS = 80
 MAX_PUMP_24H = 50.0
@@ -400,6 +400,15 @@ def get_exchange_instance(name):
     cls = getattr(ccxt, name, None)
     if not cls:
         return None
+    # Binance: defaultType=swap عشان fetch_tickers يرجع Perpetual مش Spot
+    # لو فشل Perp (451 من GitHub)، الكود تحت بيجرب Spot كـ fallback
+    if name == "binance":
+        ex = cls({"enableRateLimit": True, "timeout": 15000, "options": {"defaultType": "swap"}})
+        try:
+            ex.options["defaultType"] = "swap"
+        except Exception:
+            pass
+        return ex
     ex = cls({"enableRateLimit": True, "timeout": 15000})
     return ex
 
@@ -409,7 +418,7 @@ def run_early_trend(send_func):
     send_func(msg) -> يبعت للتليجرام
     ترجع تقرير تشخيص
     """
-    exchanges = ["okx", "bitget", "gate"]
+    exchanges = ["binance", "okx", "bitget", "gate"]  # Binance أولا - أعلى سيولة، و ICNT موجود عليها بس
     watchlist = load_watchlist()
     existing = {(w["symbol"], w["exchange"]) for w in watchlist}
 

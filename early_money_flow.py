@@ -880,7 +880,7 @@ def run_early_money_flow(send_func, btc_trend=None):
     # لأن collect_global_universe في market_utils.py بيجيب Spot+Swap وبيفضل الأعلى فوليوم (غالبا Spot)
     # وتعديله هيأثر على Reversal و Early Trend اللي بيستخدموه، فمش بنلمسه خالص.
     # بنستخدم _build_perp_universe اللي جوه الملف ده بس، وبنتحقق من بيانات السوق الأصلية.
-    exchanges, candidates_by_exchange, selected_count = _build_perp_universe(["okx", "bitget", "gate"])
+    exchanges, candidates_by_exchange, selected_count = _build_perp_universe(["binance", "okx", "bitget", "gate"])
     # حماية OI و Funding بعد التأكد من نوع السوق
     _oi_funding_status = _validate_perp_oi_funding(exchanges)
     # FIX 3: اتشالت إعادة المحاولة بعد 20 ثانية
@@ -899,7 +899,7 @@ def run_early_money_flow(send_func, btc_trend=None):
         try:
             _old_min = MIN_QUOTE_VOLUME
             globals()['MIN_QUOTE_VOLUME'] = 200_000
-            exchanges, candidates_by_exchange, selected_count = _build_perp_universe(["okx", "bitget", "gate"])
+            exchanges, candidates_by_exchange, selected_count = _build_perp_universe(["binance", "okx", "bitget", "gate"])
             globals()['MIN_QUOTE_VOLUME'] = _old_min
             _oi_funding_status = _validate_perp_oi_funding(exchanges)
             print(f'Money Flow retry 200k universe: {selected_count} assets')
@@ -908,7 +908,7 @@ def run_early_money_flow(send_func, btc_trend=None):
     if selected_count == 0 or not any(candidates_by_exchange.values()):
         print('Money Flow universe empty - retry with single exchange PERP-only (bitget)')
         try:
-            exchanges, candidates_by_exchange, selected_count = _build_perp_universe(["bitget"])
+            exchanges, candidates_by_exchange, selected_count = _build_perp_universe(["bitget"])  # fallback طوارئ
             _oi_funding_status = _validate_perp_oi_funding(exchanges)
             print(f'Money Flow fallback PERP universe: {selected_count} assets')
         except Exception as _fe:
