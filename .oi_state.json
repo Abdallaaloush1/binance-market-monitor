@@ -1,1 +1,467 @@
-{}
+{
+  "binance_proxy|BTCUSDT|openInterest": {
+    "value": 101213.398,
+    "timestamp": 1795951033247,
+    "metric": "openInterest"
+  },
+  "binance_proxy|ETHUSDT|openInterest": {
+    "value": 2446715.756,
+    "timestamp": 1795951034739,
+    "metric": "openInterest"
+  },
+  "binance_proxy|SOXLUSDT|openInterest": {
+    "value": 11628398.17,
+    "timestamp": 1795951036017,
+    "metric": "openInterest"
+  },
+  "binance_proxy|ZECUSDT|openInterest": {
+    "value": 516045.819,
+    "timestamp": 1795951037215,
+    "metric": "openInterest"
+  },
+  "binance_proxy|SOLUSDT|openInterest": {
+    "value": 7722134.61,
+    "timestamp": 1795951038479,
+    "metric": "openInterest"
+  },
+  "binance_proxy|EVAAUSDT|openInterest": {
+    "value": 16062906.6,
+    "timestamp": 1795951039730,
+    "metric": "openInterest"
+  },
+  "binance_proxy|XRPUSDT|openInterest": {
+    "value": 265196517.6,
+    "timestamp": 1795951040931,
+    "metric": "openInterest"
+  },
+  "binance_proxy|WLFIUSDT|openInterest": {
+    "value": 1398138745.0,
+    "timestamp": 1795951042197,
+    "metric": "openInterest"
+  },
+  "binance_proxy|OUSDT|openInterest": {
+    "value": 18681266.0,
+    "timestamp": 1795951043203,
+    "metric": "openInterest"
+  },
+  "binance_proxy|NVDAUSDT|openInterest": {
+    "value": 2336178.96,
+    "timestamp": 1795951044432,
+    "metric": "openInterest"
+  },
+  "binance_proxy|HYPEUSDT|openInterest": {
+    "value": 4167804.57,
+    "timestamp": 1795951045542,
+    "metric": "openInterest"
+  },
+  "binance_proxy|TRUMPUSDT|openInterest": {
+    "value": 39897568.61,
+    "timestamp": 1795951046754,
+    "metric": "openInterest"
+  },
+  "binance_proxy|OPUSDT|openInterest": {
+    "value": 181761857.8,
+    "timestamp": 1795951048022,
+    "metric": "openInterest"
+  },
+  "binance_proxy|NEARUSDT|openInterest": {
+    "value": 48411207.0,
+    "timestamp": 1795951049031,
+    "metric": "openInterest"
+  },
+  "binance_proxy|ONDOUSDT|openInterest": {
+    "value": 76818181.5,
+    "timestamp": 1795951050286,
+    "metric": "openInterest"
+  },
+  "binance_proxy|ENAUSDT|openInterest": {
+    "value": 496295799.0,
+    "timestamp": 1795951051341,
+    "metric": "openInterest"
+  },
+  "binance_proxy|SOXSUSDT|openInterest": {
+    "value": 1512289.86,
+    "timestamp": 1795951052573,
+    "metric": "openInterest"
+  },
+  "binance_proxy|SNDKUSDT|openInterest": {
+    "value": 2172708.45,
+    "timestamp": 1795951054874,
+    "metric": "openInterest"
+  },
+  "binance_proxy|LABUSDT|openInterest": {
+    "value": 318301358.0,
+    "timestamp": 1795951055938,
+    "metric": "openInterest"
+  },
+  "binance_proxy|QQQUSDT|openInterest": {
+    "value": 213976.45,
+    "timestamp": 1795951057014,
+    "metric": "openInterest"
+  },
+  "binance_proxy|XMRUSDT|openInterest": {
+    "value": 94608.513,
+    "timestamp": 1795951058088,
+    "metric": "openInterest"
+  },
+  "binance_proxy|MMTUSDT|openInterest": {
+    "value": 69988505.0,
+    "timestamp": 1795951058942,
+    "metric": "openInterest"
+  },
+  "binance_proxy|ANTUSDT|openInterest": {
+    "value": 2573533.53,
+    "timestamp": 1795951059946,
+    "metric": "openInterest"
+  },
+  "binance_proxy|KORUUSDT|openInterest": {
+    "value": 15724406.31,
+    "timestamp": 1795951060809,
+    "metric": "openInterest"
+  },
+  "binance_proxy|SUIUSDT|openInterest": {
+    "value": 96397334.5,
+    "timestamp": 1795951061885,
+    "metric": "openInterest"
+  },
+  "binance_proxy|BTWUSDT|openInterest": {
+    "value": 24479739.0,
+    "timestamp": 1795951062936,
+    "metric": "openInterest"
+  },
+  "binance_proxy|XAUTUSDT|openInterest": {
+    "value": 12545.653,
+    "timestamp": 1795951063965,
+    "metric": "openInterest"
+  },
+  "binance_proxy|ELSAUSDT|openInterest": {
+    "value": 127247089.0,
+    "timestamp": 1795951064985,
+    "metric": "openInterest"
+  },
+  "binance_proxy|MUUSDT|openInterest": {
+    "value": 242507.2,
+    "timestamp": 1795951066130,
+    "metric": "openInterest"
+  },
+  "binance_proxy|PARTIUSDT|openInterest": {
+    "value": 179244993.0,
+    "timestamp": 1795951067181,
+    "metric": "openInterest"
+  },
+  "binance_proxy|TAGUSDT|openInterest": {
+    "value": 12721047991.0,
+    "timestamp": 1795951068187,
+    "metric": "openInterest"
+  },
+  "binance_proxy|DOGEUSDT|openInterest": {
+    "value": 2214588164.0,
+    "timestamp": 1795951069425,
+    "metric": "openInterest"
+  },
+  "binance_proxy|SKHYUSDT|openInterest": {
+    "value": 1233366.2,
+    "timestamp": 1795951070433,
+    "metric": "openInterest"
+  },
+  "binance_proxy|ADAUSDT|openInterest": {
+    "value": 380717618.0,
+    "timestamp": 1795951071517,
+    "metric": "openInterest"
+  },
+  "binance_proxy|LINKUSDT|openInterest": {
+    "value": 6913139.96,
+    "timestamp": 1795951072544,
+    "metric": "openInterest"
+  },
+  "binance_proxy|FARTCOINUSDT|openInterest": {
+    "value": 116142897.0,
+    "timestamp": 1795951073773,
+    "metric": "openInterest"
+  },
+  "binance_proxy|AKEUSDT|openInterest": {
+    "value": 12305284052.0,
+    "timestamp": 1795951074811,
+    "metric": "openInterest"
+  },
+  "binance_proxy|PIEVERSEUSDT|openInterest": {
+    "value": 12032947.0,
+    "timestamp": 1795951075858,
+    "metric": "openInterest"
+  },
+  "binance_proxy|WCTUSDT|openInterest": {
+    "value": 72890979.0,
+    "timestamp": 1795951076715,
+    "metric": "openInterest"
+  },
+  "binance_proxy|CFGUSDT|openInterest": {
+    "value": 61240062.0,
+    "timestamp": 1795951077755,
+    "metric": "openInterest"
+  },
+  "binance_proxy|WLDUSDT|openInterest": {
+    "value": 204515789.0,
+    "timestamp": 1795951078594,
+    "metric": "openInterest"
+  },
+  "binance_proxy|MSTRUSDT|openInterest": {
+    "value": 542317.15,
+    "timestamp": 1795951079605,
+    "metric": "openInterest"
+  },
+  "binance_proxy|CRCLUSDT|openInterest": {
+    "value": 1357259.42,
+    "timestamp": 1795951080486,
+    "metric": "openInterest"
+  },
+  "binance_proxy|LISTAUSDT|openInterest": {
+    "value": 55324115.0,
+    "timestamp": 1795951081440,
+    "metric": "openInterest"
+  },
+  "binance_proxy|PUMPUSDT|openInterest": {
+    "value": 16765666892.0,
+    "timestamp": 1795951082470,
+    "metric": "openInterest"
+  },
+  "binance_proxy|PNUTUSDT|openInterest": {
+    "value": 96592437.0,
+    "timestamp": 1795951083491,
+    "metric": "openInterest"
+  },
+  "binance_proxy|ICNTUSDT|openInterest": {
+    "value": 21944095.0,
+    "timestamp": 1795951084488,
+    "metric": "openInterest"
+  },
+  "binance_proxy|INITUSDT|openInterest": {
+    "value": 103317609.0,
+    "timestamp": 1795951085726,
+    "metric": "openInterest"
+  },
+  "binance_proxy|UNIUSDT|openInterest": {
+    "value": 16468027.0,
+    "timestamp": 1795951086787,
+    "metric": "openInterest"
+  },
+  "binance_proxy|TAOUSDT|openInterest": {
+    "value": 204174.309,
+    "timestamp": 1795951088084,
+    "metric": "openInterest"
+  },
+  "binance_proxy|MSTUUSDT|openInterest": {
+    "value": 114377.9,
+    "timestamp": 1795951089119,
+    "metric": "openInterest"
+  },
+  "binance_proxy|SKHYNIXUSDT|openInterest": {
+    "value": 302316.32,
+    "timestamp": 1795951090187,
+    "metric": "openInterest"
+  },
+  "binance_proxy|IDOLUSDT|openInterest": {
+    "value": 634817286.0,
+    "timestamp": 1795951091247,
+    "metric": "openInterest"
+  },
+  "binance_proxy|OPENAIUSDT|openInterest": {
+    "value": 13242.97,
+    "timestamp": 1795951092293,
+    "metric": "openInterest"
+  },
+  "binance_proxy|WIFUSDT|openInterest": {
+    "value": 72303825.4,
+    "timestamp": 1795951093294,
+    "metric": "openInterest"
+  },
+  "binance_proxy|SPCXUSDT|openInterest": {
+    "value": 3512467.2,
+    "timestamp": 1795951094330,
+    "metric": "openInterest"
+  },
+  "binance_proxy|NIGHTUSDT|openInterest": {
+    "value": 205175601.0,
+    "timestamp": 1795951095191,
+    "metric": "openInterest"
+  },
+  "binance_proxy|BNBUSDT|openInterest": {
+    "value": 505703.7,
+    "timestamp": 1795951096223,
+    "metric": "openInterest"
+  },
+  "binance_proxy|SSVUSDT|openInterest": {
+    "value": 2358115.96,
+    "timestamp": 1795951097259,
+    "metric": "openInterest"
+  },
+  "binance_proxy|THEUSDT|openInterest": {
+    "value": 140416639.3,
+    "timestamp": 1795951098308,
+    "metric": "openInterest"
+  },
+  "binance_proxy|EWYUSDT|openInterest": {
+    "value": 228666.75,
+    "timestamp": 1795951099406,
+    "metric": "openInterest"
+  },
+  "binance_proxy|COINUSDT|openInterest": {
+    "value": 141914.18,
+    "timestamp": 1795951100266,
+    "metric": "openInterest"
+  },
+  "binance_proxy|ZHIPUUSDT|openInterest": {
+    "value": 177260.6,
+    "timestamp": 1795951101170,
+    "metric": "openInterest"
+  },
+  "binance_proxy|SNXXUSDT|openInterest": {
+    "value": 15581617.36,
+    "timestamp": 1795951102028,
+    "metric": "openInterest"
+  },
+  "binance_proxy|AVAXUSDT|openInterest": {
+    "value": 7744130.0,
+    "timestamp": 1795951102918,
+    "metric": "openInterest"
+  },
+  "binance_proxy|DRAMUSDT|openInterest": {
+    "value": 540163.67,
+    "timestamp": 1795951104025,
+    "metric": "openInterest"
+  },
+  "binance_proxy|SKDDUSDT|openInterest": {
+    "value": 159731.41,
+    "timestamp": 1795951104920,
+    "metric": "openInterest"
+  },
+  "binance_proxy|ARXUSDT|openInterest": {
+    "value": 43057185.0,
+    "timestamp": 1795951105810,
+    "metric": "openInterest"
+  },
+  "binance_proxy|PEOPLEUSDT|openInterest": {
+    "value": 577692049.0,
+    "timestamp": 1795951107197,
+    "metric": "openInterest"
+  },
+  "binance_proxy|AMDUSDT|openInterest": {
+    "value": 77055.42,
+    "timestamp": 1795951108214,
+    "metric": "openInterest"
+  },
+  "binance_proxy|ACEUSDT|openInterest": {
+    "value": 63308995.3,
+    "timestamp": 1795951109070,
+    "metric": "openInterest"
+  },
+  "binance_proxy|SQQQUSDT|openInterest": {
+    "value": 417341.06,
+    "timestamp": 1795951110074,
+    "metric": "openInterest"
+  },
+  "binance_proxy|LTCUSDT|openInterest": {
+    "value": 1035544.966,
+    "timestamp": 1795951111354,
+    "metric": "openInterest"
+  },
+  "binance_proxy|FILUSDT|openInterest": {
+    "value": 57462425.3,
+    "timestamp": 1795951113277,
+    "metric": "openInterest"
+  },
+  "binance_proxy|BCHUSDT|openInterest": {
+    "value": 224621.831,
+    "timestamp": 1795951114311,
+    "metric": "openInterest"
+  },
+  "binance_proxy|APTUSDT|openInterest": {
+    "value": 33648890.6,
+    "timestamp": 1795951115379,
+    "metric": "openInterest"
+  },
+  "binance_proxy|MINIMAXUSDT|openInterest": {
+    "value": 352803.94,
+    "timestamp": 1795951116382,
+    "metric": "openInterest"
+  },
+  "binance_proxy|ARBUSDT|openInterest": {
+    "value": 210976970.5,
+    "timestamp": 1795951117240,
+    "metric": "openInterest"
+  },
+  "binance_proxy|SPYUSDT|openInterest": {
+    "value": 69824.92,
+    "timestamp": 1795951147077,
+    "metric": "openInterest"
+  },
+  "binance_proxy|BULLAUSDT|openInterest": {
+    "value": 535187498.0,
+    "timestamp": 1795951149356,
+    "metric": "openInterest"
+  },
+  "binance_proxy|ARIAUSDT|openInterest": {
+    "value": 112668205.0,
+    "timestamp": 1795951169324,
+    "metric": "openInterest"
+  },
+  "binance_proxy|ICPUSDT|openInterest": {
+    "value": 8616096.0,
+    "timestamp": 1795951172929,
+    "metric": "openInterest"
+  },
+  "binance_proxy|FETUSDT|openInterest": {
+    "value": 137893905.0,
+    "timestamp": 1795951173825,
+    "metric": "openInterest"
+  },
+  "binance_proxy|SAMSUNGUSDT|openInterest": {
+    "value": 183207.72,
+    "timestamp": 1795951174817,
+    "metric": "openInterest"
+  },
+  "binance_proxy|INTCUSDT|openInterest": {
+    "value": 1192274.11,
+    "timestamp": 1795951177251,
+    "metric": "openInterest"
+  },
+  "binance_proxy|AAVEUSDT|openInterest": {
+    "value": 427566.2,
+    "timestamp": 1795951177938,
+    "metric": "openInterest"
+  },
+  "binance_proxy|TRXUSDT|openInterest": {
+    "value": 209471647.0,
+    "timestamp": 1795951181214,
+    "metric": "openInterest"
+  },
+  "binance_proxy|AAPLUSDT|openInterest": {
+    "value": 162474.07,
+    "timestamp": 1795951182942,
+    "metric": "openInterest"
+  },
+  "binance_proxy|DOTUSDT|openInterest": {
+    "value": 37345100.6,
+    "timestamp": 1795951183624,
+    "metric": "openInterest"
+  },
+  "binance_proxy|CXMTUSDT|openInterest": {
+    "value": 663310.1,
+    "timestamp": 1795951186265,
+    "metric": "openInterest"
+  },
+  "binance_proxy|PONSUSDT|openInterest": {
+    "value": 110689950.0,
+    "timestamp": 1795951188587,
+    "metric": "openInterest"
+  },
+  "binance_proxy|UNITREEUSDT|openInterest": {
+    "value": 150653.09,
+    "timestamp": 1795951189525,
+    "metric": "openInterest"
+  },
+  "binance_proxy|XLMUSDT|openInterest": {
+    "value": 203062336.0,
+    "timestamp": 1795951190205,
+    "metric": "openInterest"
+  }
+}
