@@ -414,7 +414,7 @@ def run_early_trend(send_func):
     send_func(msg) -> يبعت للتليجرام
     ترجع تقرير تشخيص
     """
-    exchanges = ["binance", "okx", "bitget", "gate", "mexc", "kucoin"]  # Binance via vision (direct HTTP, no CCXT). Bybit محظورة من أمريكا زي Binance - شلناها. MEXC و KuCoin بيشتغلوا من GitHub وفيهم ICNT/SPACE
+    exchanges = ["binance", "binanceus", "okx", "bitget", "gate", "mexc", "kucoin"]  # Binance via vision (direct HTTP, no CCXT). Bybit محظورة من أمريكا زي Binance - شلناها. MEXC و KuCoin بيشتغلوا من GitHub وفيهم ICNT/SPACE
     watchlist = load_watchlist()
     existing = {(w["symbol"], w["exchange"]) for w in watchlist}
 
