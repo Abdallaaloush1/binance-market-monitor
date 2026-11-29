@@ -372,49 +372,101 @@ def _extract_oi_value(oi_data):
 
 
 
-def _fetch_oi_binance_proxy(base, oi_state=None):
-    """حل OI: Binance كـ Proxy لنفس العملة.
-    Gate مش بيدعم OI، و Bitget بيرجع رد من غير رقم موحد.
-    Binance fapi/v1/openInterest عام من غير مفتاح، و OI بتاع Binance مرتبط بـ OI بتاع باقي المنصات لنفس العملة.
-    مش رقم OI بتاع Gate/Bitget بالظبط، بس اتجاهه ونسبته مؤشر كويس - أحسن من 'غير متاح'.
-    للعملات اللي مش على Binance (زي SPCX)، بيرجع None وبيفضل UNKNOWN.
+def _fetch_oi_binance_proxy(base, oi_state=None, exchange_id="gate"):
+    """حل OI V6: Binance اتلغى كـ Proxy.
+
+    المشكلة في V5:
+    - fapi.binance.com بيرجع HTTP 451 من GitHub Actions (سيرفرات أمريكا)
+    - 451 = Unavailable For Legal Reasons = Binance بيحظر IP أمريكي، مش "العملة مش على Binance"
+    - AVAX موجودة على Binance، بس الـ Proxy كان بيتفسر أي كود غير 200 على إنه "مش موجودة"
+    - النتيجة: كل العملات كانت بتفشل OI من GitHub، حتى اللي على Binance
+
+    الحل V6 - 3 مصادر شغالة من GitHub Actions، من غير حظر جغرافي:
+    1. Gate نفسه (لو الإشارة من Gate): api.gateio.ws/api/v4/futures/usdt/contracts/AVAX_USDT
+       ده OI الحقيقي بتاع نفس المنصة اللي جت منها الإشارة، مش Proxy
+    2. Bybit العام: api.bybit.com/v5/market/open-interest - شغال من أمريكا، من غير مفتاح
+    3. Bitget العام: api.bitget.com/api/v2/mix/market/open-interest - شغال من أمريكا
+    كلهم بيتحسب منهم % التغير بنفس طريقة العينات (عينة أولى -> عينة تانية بعد 15د+)
     """
     import requests as _req
     if not base or not isinstance(base, str):
-        return None, "Binance OI proxy: base غير صالح"
-    sym = f"{base.upper()}USDT"
+        return None, "OI fallback: base غير صالح"
+    b = base.upper().strip()
+    sym_usdt = f"{b}USDT"
+    sym_gate = f"{b}_USDT"
+
+    # --- المحاولة 1: Gate نفسه (الأدق - OI بتاع نفس العقد) ---
+    if str(exchange_id).lower() == "gate":
+        try:
+            r = _req.get(f"https://api.gateio.ws/api/v4/futures/usdt/contracts/{sym_gate}", timeout=10)
+            if r.status_code == 200:
+                d = r.json()
+                # total_size = عدد العقود، mark_price = السعر
+                total_size = _safe_float(d.get("total_size"))
+                mark = _safe_float(d.get("mark_price")) or _safe_float(d.get("last_price"))
+                if total_size is not None and total_size > 0 and mark:
+                    value = total_size * mark  # OI بالدولار
+                    return _oi_fallback_sample(f"gate|{sym_gate}", value, oi_state, "Gate OI")
+        except Exception:
+            pass  # كمل للمصدر اللي بعده
+
+    # --- المحاولة 2: Bybit (شغال من GitHub Actions، من غير حظر) ---
     try:
-        r = _req.get(f"https://fapi.binance.com/fapi/v1/openInterest?symbol={sym}", timeout=10)
-        if r.status_code != 200:
-            return None, f"Binance OI proxy: HTTP {r.status_code} (العملة مش على Binance)"
-        data = r.json()
-        value = _safe_float(data.get("openInterest"))
-        if value is None or value <= 0:
-            return None, "Binance OI proxy: openInterest غير متاح"
-    except Exception as exc:
-        return None, f"Binance OI proxy فشل: {type(exc).__name__}"
+        r = _req.get(f"https://api.bybit.com/v5/market/open-interest?category=linear&symbol={sym_usdt}&intervalTime=5min&limit=2", timeout=10)
+        if r.status_code == 200:
+            j = r.json()
+            lst = (j.get("result") or {}).get("list") or []
+            if lst:
+                # أحدث عينة: openInterest بالعملة نفسها - % التغير هو اللي يهمنا
+                v = _safe_float(lst[0].get("openInterest"))
+                if v is not None and v > 0:
+                    return _oi_fallback_sample(f"bybit|{sym_usdt}", v, oi_state, "Bybit OI")
+    except Exception:
+        pass
+
+    # --- المحاولة 3: Bitget ---
+    try:
+        r = _req.get(f"https://api.bitget.com/api/v2/mix/market/open-interest?symbol={sym_usdt}&productType=USDT-FUTURES", timeout=10)
+        if r.status_code == 200:
+            j = r.json()
+            data = j.get("data") or []
+            if isinstance(data, list) and data:
+                v = _safe_float(data[0].get("openInterest"))
+                if v is not None and v > 0:
+                    return _oi_fallback_sample(f"bitget|{sym_usdt}", v, oi_state, "Bitget OI")
+            elif isinstance(data, dict):
+                v = _safe_float(data.get("openInterest"))
+                if v is not None and v > 0:
+                    return _oi_fallback_sample(f"bitget|{sym_usdt}", v, oi_state, "Bitget OI")
+    except Exception:
+        pass
+
+    return None, "OI fallback: Gate/Bybit/Bitget فشلوا - OI غير متاح دلوقتي (مش 451، ومش معناه العملة مش موجودة)"
+
+
+def _oi_fallback_sample(key, value, oi_state, label):
+    """حفظ/مقارنة عينة OI - نفس منطق الـ baseline الأصلي."""
     if oi_state is None:
         oi_state = _load_oi_state()
-    key = f"binance_proxy|{sym}|openInterest"
     now_ms = int(__import__("time").time() * 1000)
     prev = oi_state.get(key)
     if not isinstance(prev, dict):
-        oi_state[key] = {"value": value, "timestamp": now_ms, "metric": "openInterest"}
-        return None, "Binance OI proxy: تم حفظ عينة أولى؛ نحتاج عينة لاحقة"
+        oi_state[key] = {"value": value, "timestamp": now_ms, "metric": label}
+        return None, f"{label}: تم حفظ عينة أولى؛ نحتاج عينة لاحقة"
     old_value = _safe_float(prev.get("value"))
     old_ts = _safe_float(prev.get("timestamp"))
     if old_value is None or old_value <= 0 or old_ts is None:
-        oi_state[key] = {"value": value, "timestamp": now_ms, "metric": "openInterest"}
-        return None, "Binance OI proxy: عينة سابقة غير صالحة"
+        oi_state[key] = {"value": value, "timestamp": now_ms, "metric": label}
+        return None, f"{label}: عينة سابقة غير صالحة"
     age_minutes = (now_ms - int(old_ts)) / 60000
     if age_minutes < OI_MIN_SAMPLE_AGE_MINUTES:
-        return None, f"Binance OI proxy: عينة حديثة جدا ({age_minutes:.1f} د)"
+        return None, f"{label}: عينة حديثة جدا ({age_minutes:.1f} د)"
     if age_minutes > OI_MAX_SAMPLE_AGE_HOURS * 60:
-        oi_state[key] = {"value": value, "timestamp": now_ms, "metric": "openInterest"}
-        return None, "Binance OI proxy: عينة قديمة؛ أعيد تأسيس خط الأساس"
+        oi_state[key] = {"value": value, "timestamp": now_ms, "metric": label}
+        return None, f"{label}: عينة قديمة؛ أعيد تأسيس خط الأساس"
     change = (value - old_value) / old_value * 100
-    oi_state[key] = {"value": value, "timestamp": now_ms, "metric": "openInterest"}
-    return change, f"Binance OI proxy: {old_value:.0f} -> {value:.0f} خلال {age_minutes:.0f} د"
+    oi_state[key] = {"value": value, "timestamp": now_ms, "metric": label}
+    return change, f"{label}: {old_value:.0f} -> {value:.0f} خلال {age_minutes:.0f} د"
 
 
 def fetch_oi_change(ex, symbol, ohlcv_1h=None, oi_state=None):
@@ -459,14 +511,14 @@ def fetch_oi_change(ex, symbol, ohlcv_1h=None, oi_state=None):
     # المحاولة 2: Binance Proxy - لو CCXT فشل، جرب Binance لنفس العملة
     if _ccxt_failed:
         _base = _market_base(symbol)
-        _proxy_change, _proxy_note = _fetch_oi_binance_proxy(_base, oi_state)
+        _proxy_change, _proxy_note = _fetch_oi_binance_proxy(_base, oi_state, exchange_id=getattr(ex, 'id', 'gate'))
         if _proxy_change is not None:
-            return _proxy_change, f"{_proxy_note} (Proxy من Binance، مش OI المنصة نفسها)"
+            return _proxy_change, f"{_proxy_note} (Fallback - مش OI CCXT)"
         # لو الـ Proxy رجع عينة أولى، رجع ملاحظته بدل 'غير متاح' عشان تعرف إنه بيبني خط أساس
         if "عينة أولى" in _proxy_note or "عينة سابقة" in _proxy_note:
             return None, _proxy_note
         # لو العملة مش على Binance أصلا (زي SPCX)، رجع السبب الأصلي
-        return None, f"OI غير متاح على المنصة + Binance Proxy: {_proxy_note}"
+        return None, f"OI غير متاح على المنصة + Fallback: {_proxy_note}"
 
     if oi_state is None:
         oi_state = _load_oi_state()
