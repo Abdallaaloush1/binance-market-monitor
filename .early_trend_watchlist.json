@@ -1,1 +1,16 @@
-[]
+[
+  {
+    "symbol": "XAUT/USDT",
+    "exchange": "bitget",
+    "score": 6,
+    "breakout_price": 3653.86,
+    "current_price": 3653.86,
+    "entry_zone_low": 3544.974972,
+    "entry_zone_high": 3616.590628,
+    "invalidation": 3437.5514879999996,
+    "support": 3580.7828,
+    "details": "كسر قمة 24H +2, فوق EMA50 +1, فوق EMA200 +1, RSI 1H 59.4 +1, RSI 4H 55.7 +1",
+    "high": 3653.86,
+    "expires_at": "2026-11-29T18:01:18.119925+00:00"
+  }
+]
