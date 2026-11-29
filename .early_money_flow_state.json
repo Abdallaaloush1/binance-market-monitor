@@ -1,16 +1,1 @@
-{
-  "AVAX|gate": {
-    "stage": "early",
-    "expires_at": "2026-11-29T10:01:52.659526+00:00",
-    "score": 6,
-    "symbol": "AVAX/USDT:USDT",
-    "exchange": "gate"
-  },
-  "SPY|gate": {
-    "stage": "early",
-    "expires_at": "2026-11-29T11:01:55.441216+00:00",
-    "score": 7,
-    "symbol": "SPY/USDT:USDT",
-    "exchange": "gate"
-  }
-}
+{}
