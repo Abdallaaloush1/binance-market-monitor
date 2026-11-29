@@ -10,7 +10,21 @@
     "invalidation": 3433.694208,
     "support": 3576.7648,
     "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x3.1 +2, RSI 1H 56.3 +1, RSI 4H 58.2 +1",
-    "high": 3649.76,
+    "high": 3652.72,
     "expires_at": "2026-11-29T03:01:01.993951+00:00"
+  },
+  {
+    "symbol": "PONS/USDT",
+    "exchange": "okx",
+    "score": 6,
+    "breakout_price": 0.10623,
+    "current_price": 0.10623,
+    "entry_zone_low": 0.103064346,
+    "entry_zone_high": 0.105146454,
+    "invalidation": 0.099941184,
+    "support": 0.1041054,
+    "details": "فوق EMA50 +1, فوق EMA200 +1, فوليوم x2.0 +2, RSI 1H 64.1 +1, RSI 4H 59.9 +1",
+    "high": 0.10623,
+    "expires_at": "2026-11-29T04:01:13.437080+00:00"
   }
 ]
