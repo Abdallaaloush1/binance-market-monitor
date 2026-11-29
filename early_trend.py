@@ -400,21 +400,11 @@ def get_exchange_instance(name):
     cls = getattr(ccxt, name, None)
     if not cls:
         return None
-    # Binance: GitHub Actions في أمريكا -> api.binance.com بيرجع 451 دايما، و fapi بيرجع 451 للـ Futures
-    # الحل: استخدم data-api.binance.vision للـ Spot فقط (نفس endpoints الـ Spot، من غير 451)
-    # الـ Futures بتاع Binance مش موجود على vision، فـ Perp هيفشل وهيعمل fallback لـ Spot
-    # وده كفاية لـ Early Trend (اللي بيقبل Spot كـ fallback)، و Bybit بتغطي الـ Perp
+    # Binance: GitHub في أمريكا -> api.binance.com 451. الحل الصح: متستخدمش CCXT لـ Binance خالص.
+    # بنرجع wrapper بيستخدم data-api.binance.vision بـ requests مباشر (من غير 451)
+    # الـ wrapper بيعمل نفس واجهة CCXT اللي run_early_trend بيستخدمها: load_markets / fetch_tickers / fetch_ohlcv
     if name == "binance":
-        ex = cls({"enableRateLimit": True, "timeout": 15000, "options": {"defaultType": "spot"}})
-        try:
-            ex.urls["api"] = "https://data-api.binance.vision"
-        except Exception:
-            pass
-        try:
-            ex.options["defaultType"] = "spot"
-        except Exception:
-            pass
-        return ex
+        return BinanceVisionExchange()
     ex = cls({"enableRateLimit": True, "timeout": 15000})
     return ex
 
@@ -424,7 +414,7 @@ def run_early_trend(send_func):
     send_func(msg) -> يبعت للتليجرام
     ترجع تقرير تشخيص
     """
-    exchanges = ["bybit", "binance", "okx", "bitget", "gate"]  # Bybit أولا - ICNT و SPACE عليها ومش محظورة من GitHub. Binance تانيا عبر vision للـ Spot فقط
+    exchanges = ["binance", "okx", "bitget", "gate", "mexc", "kucoin"]  # Binance via vision (direct HTTP, no CCXT). Bybit محظورة من أمريكا زي Binance - شلناها. MEXC و KuCoin بيشتغلوا من GitHub وفيهم ICNT/SPACE
     watchlist = load_watchlist()
     existing = {(w["symbol"], w["exchange"]) for w in watchlist}
 

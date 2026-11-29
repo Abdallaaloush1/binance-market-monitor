@@ -228,20 +228,10 @@ def get_exchange_instance(name):
     cls = getattr(ccxt, name.lower(), None)
     if not cls:
         return None
-    # Binance: GitHub في أمريكا -> api.binance.com 451. استخدم vision للـ Spot فقط.
-    # الـ Perp بتاع Binance مش على vision، فـ Money Flow هيعتمد على Bybit/OKX/Bitget/Gate للـ Perp
-    # و Binance Spot هتتفلتر بره لأن Money Flow Perp-only
+    # Binance: Futures مش موجود على vision، و fapi محظور 451 من GitHub. Money Flow Perp-only، فـ Binance متتفحصش هنا.
+    # Early Trend بيغطي Binance Spot عبر vision. Money Flow بيغطي ICNT/SPACE من MEXC/KuCoin/OKX/Bitget/Gate
     if name.lower() == "binance":
-        ex = cls({"enableRateLimit": True, "timeout": 20000, "options": {"defaultType": "spot"}})
-        try:
-            ex.urls["api"] = "https://data-api.binance.vision"
-        except Exception:
-            pass
-        try:
-            ex.options["defaultType"] = "spot"
-        except Exception:
-            pass
-        return ex
+        return None
     # FIX ROOT CAUSE: fetch_tickers() من غير defaultType=swap بيرجع Spot tickers بس على OKX/Bitget/Gate
     # Money Flow بيفلتر لـ swap، فـ perp_pass كان 0 والـ Universe كان 0
     # Reversal/Early Trend كانوا بينجحوا لأنهم بيقبلوا Spot
@@ -894,7 +884,7 @@ def run_early_money_flow(send_func, btc_trend=None):
     # لأن collect_global_universe في market_utils.py بيجيب Spot+Swap وبيفضل الأعلى فوليوم (غالبا Spot)
     # وتعديله هيأثر على Reversal و Early Trend اللي بيستخدموه، فمش بنلمسه خالص.
     # بنستخدم _build_perp_universe اللي جوه الملف ده بس، وبنتحقق من بيانات السوق الأصلية.
-    exchanges, candidates_by_exchange, selected_count = _build_perp_universe(["bybit", "binance", "okx", "bitget", "gate"])
+    exchanges, candidates_by_exchange, selected_count = _build_perp_universe(["okx", "bitget", "gate", "mexc", "kucoin"])
     # حماية OI و Funding بعد التأكد من نوع السوق
     _oi_funding_status = _validate_perp_oi_funding(exchanges)
     # FIX 3: اتشالت إعادة المحاولة بعد 20 ثانية
@@ -913,7 +903,7 @@ def run_early_money_flow(send_func, btc_trend=None):
         try:
             _old_min = MIN_QUOTE_VOLUME
             globals()['MIN_QUOTE_VOLUME'] = 200_000
-            exchanges, candidates_by_exchange, selected_count = _build_perp_universe(["bybit", "binance", "okx", "bitget", "gate"])
+            exchanges, candidates_by_exchange, selected_count = _build_perp_universe(["okx", "bitget", "gate", "mexc", "kucoin"])
             globals()['MIN_QUOTE_VOLUME'] = _old_min
             _oi_funding_status = _validate_perp_oi_funding(exchanges)
             print(f'Money Flow retry 200k universe: {selected_count} assets')
