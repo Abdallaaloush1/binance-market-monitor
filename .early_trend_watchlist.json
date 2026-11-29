@@ -75,27 +75,12 @@
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 59.2 +1, RSI 4H 47.2 +1"
   },
   {
-    "symbol": "RBX/USDT",
-    "exchange": "bitget",
-    "score": 6,
-    "breakout_price": 122.5,
-    "current_price": 122.5,
-    "high": 122.5,
-    "entry_zone_low": 119.66774078998904,
-    "entry_zone_high": 123.29403596544326,
-    "invalidation": 117.25021067301957,
-    "support": 120.87650584847378,
-    "created_at": "2026-11-29T19:44:28.099653+00:00",
-    "expires_at": "2026-11-29T23:44:28.099653+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 68.4 +1, RSI 4H 62.7 +1"
-  },
-  {
     "symbol": "XAUT/USDT",
     "exchange": "bitget",
     "score": 6,
     "breakout_price": 3661.49,
     "current_price": 3661.49,
-    "high": 3661.49,
+    "high": 3663.02,
     "entry_zone_low": 3614.3052493166083,
     "entry_zone_high": 3723.829650811051,
     "invalidation": 3541.2889816536463,
