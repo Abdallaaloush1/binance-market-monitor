@@ -1,1 +1,9 @@
-{}
+{
+  "WDC|gate": {
+    "stage": "early",
+    "expires_at": "2026-11-30T20:01:49.227293+00:00",
+    "score": 6,
+    "symbol": "WDC/USDT:USDT",
+    "exchange": "gate"
+  }
+}
