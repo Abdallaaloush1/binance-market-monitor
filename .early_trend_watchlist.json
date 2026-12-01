@@ -5,7 +5,7 @@
     "score": 6,
     "breakout_price": 60.585,
     "current_price": 60.585,
-    "high": 60.8,
+    "high": 61.02,
     "entry_zone_low": 58.70279925633419,
     "entry_zone_high": 60.48167196107159,
     "invalidation": 57.51688411984259,
@@ -13,35 +13,5 @@
     "created_at": "2026-12-01T17:01:29.885328+00:00",
     "expires_at": "2026-12-01T21:01:29.885328+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 67.5 +1, RSI 4H 52.5 +1"
-  },
-  {
-    "symbol": "AAVE/USDT",
-    "exchange": "gate",
-    "score": 6,
-    "breakout_price": 98.68,
-    "current_price": 98.68,
-    "high": 98.68,
-    "entry_zone_low": 95.76938662783122,
-    "entry_zone_high": 98.67148925291703,
-    "invalidation": 93.83465154444069,
-    "support": 96.73675416952649,
-    "created_at": "2026-12-01T19:01:33.431139+00:00",
-    "expires_at": "2026-12-01T23:01:33.431139+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 68.2 +1, RSI 4H 62.8 +1"
-  },
-  {
-    "symbol": "ZEC/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 866.42,
-    "current_price": 866.42,
-    "high": 866.42,
-    "entry_zone_low": 828.3811358089929,
-    "entry_zone_high": 853.4835944698715,
-    "invalidation": 811.6461633684072,
-    "support": 836.7486220292858,
-    "created_at": "2026-12-01T20:01:21.970702+00:00",
-    "expires_at": "2026-12-02T00:01:21.970702+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 66.6 +1, RSI 4H 68.6 +1"
   }
 ]
