@@ -75,21 +75,6 @@
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 67.5 +1, RSI 4H 58.6 +1"
   },
   {
-    "symbol": "GRAM/USDT",
-    "exchange": "gate",
-    "score": 7,
-    "breakout_price": 1.0002,
-    "current_price": 1.0002,
-    "high": 1.0011,
-    "entry_zone_low": 0.9704450205606932,
-    "entry_zone_high": 0.9998524454261687,
-    "invalidation": 0.9508400706503761,
-    "support": 0.9802474955158517,
-    "created_at": "2026-12-01T12:01:35.042787+00:00",
-    "expires_at": "2026-12-01T16:01:35.042787+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 64.1 +1, RSI 4H 56.9 +1, Funding 0.00005 +1"
-  },
-  {
     "symbol": "GOLD(PAXG)/USDT",
     "exchange": "mexc",
     "score": 6,
@@ -105,42 +90,12 @@
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 62.1 +1, RSI 4H 49.2 +1"
   },
   {
-    "symbol": "SOL/USDT",
-    "exchange": "okx",
-    "score": 7,
-    "breakout_price": 73.9,
-    "current_price": 73.9,
-    "high": 73.9,
-    "entry_zone_low": 71.99747303246092,
-    "entry_zone_high": 74.17921463950519,
-    "invalidation": 70.54297862776474,
-    "support": 72.72472023480901,
-    "created_at": "2026-12-01T13:01:09.988198+00:00",
-    "expires_at": "2026-12-01T17:01:09.988198+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 66.2 +1, RSI 4H 54.4 +1, Funding 0.00009 +1"
-  },
-  {
-    "symbol": "LIT/USDT",
-    "exchange": "okx",
-    "score": 7,
-    "breakout_price": 2.964,
-    "current_price": 2.964,
-    "high": 2.964,
-    "entry_zone_low": 2.8606172181837306,
-    "entry_zone_high": 2.9473025884317225,
-    "invalidation": 2.802826971351736,
-    "support": 2.889512341599728,
-    "created_at": "2026-12-01T13:01:13.803449+00:00",
-    "expires_at": "2026-12-01T17:01:13.803449+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 63.2 +1, RSI 4H 59.1 +1, Funding 0.00005 +1"
-  },
-  {
     "symbol": "TRUMP/USDT",
     "exchange": "okx",
     "score": 6,
     "breakout_price": 0.8114,
     "current_price": 0.8114,
-    "high": 0.8114,
+    "high": 0.8277,
     "entry_zone_low": 0.7601470799028384,
     "entry_zone_high": 0.7831818398998941,
     "invalidation": 0.7447905732381346,
@@ -148,20 +103,5 @@
     "created_at": "2026-12-01T13:12:29.110849+00:00",
     "expires_at": "2026-12-01T17:12:29.110849+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 69.1 +1, RSI 4H 46.3 +1"
-  },
-  {
-    "symbol": "SEI/USDT",
-    "exchange": "kucoin",
-    "score": 7,
-    "breakout_price": 0.03758,
-    "current_price": 0.03758,
-    "high": 0.03758,
-    "entry_zone_low": 0.036654899682837264,
-    "entry_zone_high": 0.03776565421868082,
-    "invalidation": 0.03591439665894156,
-    "support": 0.03702515119478512,
-    "created_at": "2026-12-01T13:12:55.196919+00:00",
-    "expires_at": "2026-12-01T17:12:55.196919+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 59.8 +1, RSI 4H 47.8 +1, Funding 0.00010 +1"
   }
 ]
