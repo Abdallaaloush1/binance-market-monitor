@@ -1,20 +1,5 @@
 [
   {
-    "symbol": "TRUMP/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 0.8114,
-    "current_price": 0.8114,
-    "high": 1.0342,
-    "entry_zone_low": 0.7601470799028384,
-    "entry_zone_high": 0.7831818398998941,
-    "invalidation": 0.7447905732381346,
-    "support": 0.7678253332351903,
-    "created_at": "2026-12-01T13:12:29.110849+00:00",
-    "expires_at": "2026-12-01T17:12:29.110849+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 69.1 +1, RSI 4H 46.3 +1"
-  },
-  {
     "symbol": "BTW/USDT",
     "exchange": "bitget",
     "score": 7,
@@ -45,18 +30,18 @@
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 67.5 +1, RSI 4H 52.5 +1"
   },
   {
-    "symbol": "AKE/USDT",
-    "exchange": "gate",
+    "symbol": "LIT/USDT",
+    "exchange": "okx",
     "score": 6,
-    "breakout_price": 0.0009935,
-    "current_price": 0.0009935,
-    "high": 0.0009935,
-    "entry_zone_low": 0.000904333759586985,
-    "entry_zone_high": 0.0009317378129078028,
-    "invalidation": 0.0008860643907064398,
-    "support": 0.0009134684440272576,
-    "created_at": "2026-12-01T17:01:38.791095+00:00",
-    "expires_at": "2026-12-01T21:01:38.791095+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 65.6 +1, RSI 4H 50.3 +1"
+    "breakout_price": 2.9645,
+    "current_price": 2.9645,
+    "high": 2.9645,
+    "entry_zone_low": 2.878889488290536,
+    "entry_zone_high": 2.96612856369328,
+    "invalidation": 2.820730104688707,
+    "support": 2.9079691800914507,
+    "created_at": "2026-12-01T18:01:22.500901+00:00",
+    "expires_at": "2026-12-01T22:01:22.500901+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 60.3 +1, Funding 0.00005 +1"
   }
 ]
