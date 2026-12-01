@@ -5,5 +5,12 @@
     "score": 7,
     "symbol": "ADA/USDT:USDT",
     "exchange": "mexc"
+  },
+  "INTCSTOCK|mexc": {
+    "stage": "early",
+    "expires_at": "2026-12-01T06:01:56.446392+00:00",
+    "score": 6,
+    "symbol": "INTCSTOCK/USDT:USDT",
+    "exchange": "mexc"
   }
 }
