@@ -5,7 +5,7 @@
     "score": 7,
     "breakout_price": 2.22394,
     "current_price": 2.22394,
-    "high": 2.4118,
+    "high": 2.41495,
     "entry_zone_low": 1.9621094082400523,
     "entry_zone_high": 2.0215672690958115,
     "invalidation": 1.922470834336213,
@@ -35,7 +35,7 @@
     "score": 6,
     "breakout_price": 2.9645,
     "current_price": 2.9645,
-    "high": 2.9645,
+    "high": 2.9715,
     "entry_zone_low": 2.878889488290536,
     "entry_zone_high": 2.96612856369328,
     "invalidation": 2.820730104688707,
@@ -43,5 +43,35 @@
     "created_at": "2026-12-01T18:01:22.500901+00:00",
     "expires_at": "2026-12-01T22:01:22.500901+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 60.3 +1, Funding 0.00005 +1"
+  },
+  {
+    "symbol": "AAVE/USDT",
+    "exchange": "gate",
+    "score": 6,
+    "breakout_price": 98.68,
+    "current_price": 98.68,
+    "high": 98.68,
+    "entry_zone_low": 95.76938662783122,
+    "entry_zone_high": 98.67148925291703,
+    "invalidation": 93.83465154444069,
+    "support": 96.73675416952649,
+    "created_at": "2026-12-01T19:01:33.431139+00:00",
+    "expires_at": "2026-12-01T23:01:33.431139+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 68.2 +1, RSI 4H 62.8 +1"
+  },
+  {
+    "symbol": "DOT/USDT",
+    "exchange": "kucoin",
+    "score": 7,
+    "breakout_price": 0.6799,
+    "current_price": 0.6799,
+    "high": 0.6799,
+    "entry_zone_low": 0.6613777685916692,
+    "entry_zone_high": 0.6814195191550532,
+    "invalidation": 0.6480166015494132,
+    "support": 0.6680583521127972,
+    "created_at": "2026-12-01T19:01:41.271118+00:00",
+    "expires_at": "2026-12-01T23:01:41.271118+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 65.7 +1, RSI 4H 60.4 +1, Funding 0.00007 +1"
   }
 ]
