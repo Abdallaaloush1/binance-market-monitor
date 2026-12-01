@@ -1,20 +1,5 @@
 [
   {
-    "symbol": "ADA/USDT",
-    "exchange": "bitget",
-    "score": 7,
-    "breakout_price": 0.1483,
-    "current_price": 0.1483,
-    "high": 0.1515,
-    "entry_zone_low": 0.14357492318637177,
-    "entry_zone_high": 0.14792567843444365,
-    "invalidation": 0.14067441968765718,
-    "support": 0.14502517493572906,
-    "created_at": "2026-12-01T02:01:11.449701+00:00",
-    "expires_at": "2026-12-01T06:01:11.449701+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 66.1 +1, RSI 4H 53.0 +1, Funding 0.00010 +1"
-  },
-  {
     "symbol": "ETH/USDT",
     "exchange": "binanceus",
     "score": 6,
@@ -28,36 +13,6 @@
     "created_at": "2026-12-01T03:01:18.975634+00:00",
     "expires_at": "2026-12-01T07:01:18.975634+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 64.4 +1, RSI 4H 46.6 +1"
-  },
-  {
-    "symbol": "SOL/USDT",
-    "exchange": "okx",
-    "score": 7,
-    "breakout_price": 73.7,
-    "current_price": 73.7,
-    "high": 73.84,
-    "entry_zone_low": 71.00455114343944,
-    "entry_zone_high": 73.15620420839215,
-    "invalidation": 69.5701157668043,
-    "support": 71.72176883175702,
-    "created_at": "2026-12-01T03:01:22.263235+00:00",
-    "expires_at": "2026-12-01T07:01:22.263235+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 68.4 +1, RSI 4H 56.6 +1, Funding 0.00006 +1"
-  },
-  {
-    "symbol": "LIT/USDT",
-    "exchange": "okx",
-    "score": 7,
-    "breakout_price": 2.9495,
-    "current_price": 2.9495,
-    "high": 2.9495,
-    "entry_zone_low": 2.8189726347576287,
-    "entry_zone_high": 2.9043960479321025,
-    "invalidation": 2.762023692641313,
-    "support": 2.8474471058157866,
-    "created_at": "2026-12-01T03:01:26.990560+00:00",
-    "expires_at": "2026-12-01T07:01:26.990560+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 64.9 +1, RSI 4H 66.7 +1, Funding 0.00005 +1"
   },
   {
     "symbol": "HYPE/USDT",
@@ -163,5 +118,20 @@
     "created_at": "2026-12-01T06:01:26.087829+00:00",
     "expires_at": "2026-12-01T10:01:26.087829+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 61.7 +1, RSI 4H 52.1 +1"
+  },
+  {
+    "symbol": "BTC/USDT",
+    "exchange": "binanceus",
+    "score": 6,
+    "breakout_price": 60542.45,
+    "current_price": 60542.45,
+    "high": 60542.45,
+    "entry_zone_low": 59154.603897345936,
+    "entry_zone_high": 60947.16765181097,
+    "invalidation": 57959.56139436925,
+    "support": 59752.12514883428,
+    "created_at": "2026-12-01T07:01:10.834464+00:00",
+    "expires_at": "2026-12-01T11:01:10.834464+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 62.9 +1, RSI 4H 50.9 +1"
   }
 ]
