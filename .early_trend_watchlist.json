@@ -20,7 +20,7 @@
     "score": 6,
     "breakout_price": 1711.03,
     "current_price": 1711.03,
-    "high": 1716.2,
+    "high": 1716.21,
     "entry_zone_low": 1663.249671800819,
     "entry_zone_high": 1713.6511770069046,
     "invalidation": 1629.6486683300955,
@@ -95,7 +95,7 @@
     "score": 6,
     "breakout_price": 3653.82,
     "current_price": 3653.82,
-    "high": 3659.09,
+    "high": 3659.52,
     "entry_zone_low": 3597.174114636641,
     "entry_zone_high": 3706.1793908377517,
     "invalidation": 3524.5039305025675,
@@ -133,5 +133,35 @@
     "created_at": "2026-12-01T13:01:13.803449+00:00",
     "expires_at": "2026-12-01T17:01:13.803449+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 63.2 +1, RSI 4H 59.1 +1, Funding 0.00005 +1"
+  },
+  {
+    "symbol": "TRUMP/USDT",
+    "exchange": "okx",
+    "score": 6,
+    "breakout_price": 0.8114,
+    "current_price": 0.8114,
+    "high": 0.8114,
+    "entry_zone_low": 0.7601470799028384,
+    "entry_zone_high": 0.7831818398998941,
+    "invalidation": 0.7447905732381346,
+    "support": 0.7678253332351903,
+    "created_at": "2026-12-01T13:12:29.110849+00:00",
+    "expires_at": "2026-12-01T17:12:29.110849+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 69.1 +1, RSI 4H 46.3 +1"
+  },
+  {
+    "symbol": "SEI/USDT",
+    "exchange": "kucoin",
+    "score": 7,
+    "breakout_price": 0.03758,
+    "current_price": 0.03758,
+    "high": 0.03758,
+    "entry_zone_low": 0.036654899682837264,
+    "entry_zone_high": 0.03776565421868082,
+    "invalidation": 0.03591439665894156,
+    "support": 0.03702515119478512,
+    "created_at": "2026-12-01T13:12:55.196919+00:00",
+    "expires_at": "2026-12-01T17:12:55.196919+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 59.8 +1, RSI 4H 47.8 +1, Funding 0.00010 +1"
   }
 ]
