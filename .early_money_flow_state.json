@@ -5,5 +5,12 @@
     "score": 6,
     "symbol": "FET/USDT:USDT",
     "exchange": "mexc"
+  },
+  "ADA|mexc": {
+    "stage": "early",
+    "expires_at": "2026-12-01T04:02:11.732147+00:00",
+    "score": 7,
+    "symbol": "ADA/USDT:USDT",
+    "exchange": "mexc"
   }
 }
