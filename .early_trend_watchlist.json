@@ -1,1 +1,17 @@
-[]
+[
+  {
+    "symbol": "DOGE/USDT",
+    "exchange": "okx",
+    "score": 6,
+    "breakout_price": 0.05948,
+    "current_price": 0.05948,
+    "high": 0.05948,
+    "entry_zone_low": 0.058438754046091314,
+    "entry_zone_high": 0.060209625380821356,
+    "invalidation": 0.05725817315627128,
+    "support": 0.059029044491001326,
+    "created_at": "2026-12-02T07:01:16.772005+00:00",
+    "expires_at": "2026-12-02T11:01:16.772005+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 59.0 +1, RSI 4H 58.1 +1"
+  }
+]
