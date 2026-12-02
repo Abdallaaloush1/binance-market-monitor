@@ -1,17 +1,47 @@
 [
   {
-    "symbol": "DOGE/USDT",
+    "symbol": "BNB/USDT",
     "exchange": "okx",
+    "score": 7,
+    "breakout_price": 572.64,
+    "current_price": 572.64,
+    "high": 572.64,
+    "entry_zone_low": 559.5873212109499,
+    "entry_zone_high": 576.5445127627969,
+    "invalidation": 548.2825268430519,
+    "support": 565.2397183948989,
+    "created_at": "2026-12-02T08:01:21.082171+00:00",
+    "expires_at": "2026-12-02T12:01:21.082171+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 66.2 +1, RSI 4H 61.9 +1, Funding 0.00007 +1"
+  },
+  {
+    "symbol": "EVAA/USDT",
+    "exchange": "bitget",
     "score": 6,
-    "breakout_price": 0.05948,
-    "current_price": 0.05948,
-    "high": 0.05948,
-    "entry_zone_low": 0.058438754046091314,
-    "entry_zone_high": 0.060209625380821356,
-    "invalidation": 0.05725817315627128,
-    "support": 0.059029044491001326,
-    "created_at": "2026-12-02T07:01:16.772005+00:00",
-    "expires_at": "2026-12-02T11:01:16.772005+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 59.0 +1, RSI 4H 58.1 +1"
+    "breakout_price": 18.4681,
+    "current_price": 18.4681,
+    "high": 18.4681,
+    "entry_zone_low": 14.867626052823145,
+    "entry_zone_high": 15.318160175635967,
+    "invalidation": 14.56726997094793,
+    "support": 15.017804093760752,
+    "created_at": "2026-12-02T08:01:32.466932+00:00",
+    "expires_at": "2026-12-02T12:01:32.466932+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 68.7 +1, RSI 4H 68.2 +1"
+  },
+  {
+    "symbol": "PIEVERSE/USDT",
+    "exchange": "kucoin",
+    "score": 6,
+    "breakout_price": 3.29501,
+    "current_price": 3.29501,
+    "high": 3.29501,
+    "entry_zone_low": 3.084799725432947,
+    "entry_zone_high": 3.178278504991521,
+    "invalidation": 3.022480539060564,
+    "support": 3.1159593186191383,
+    "created_at": "2026-12-02T08:01:51.351972+00:00",
+    "expires_at": "2026-12-02T12:01:51.351972+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 60.1 +1, Funding 0.00005 +1"
   }
 ]
