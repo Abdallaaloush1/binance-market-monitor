@@ -5,7 +5,7 @@
     "score": 6,
     "breakout_price": 18.4681,
     "current_price": 18.4681,
-    "high": 18.626,
+    "high": 19.376,
     "entry_zone_low": 14.867626052823145,
     "entry_zone_high": 15.318160175635967,
     "invalidation": 14.56726997094793,
@@ -28,21 +28,6 @@
     "created_at": "2026-12-02T08:01:51.351972+00:00",
     "expires_at": "2026-12-02T12:01:51.351972+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 60.1 +1, Funding 0.00005 +1"
-  },
-  {
-    "symbol": "MON/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 0.00968,
-    "current_price": 0.00968,
-    "high": 0.00968,
-    "entry_zone_low": 0.008972415894789025,
-    "entry_zone_high": 0.009244307285540208,
-    "invalidation": 0.00879115496762157,
-    "support": 0.009063046358372753,
-    "created_at": "2026-12-02T10:01:19.842495+00:00",
-    "expires_at": "2026-12-02T14:01:19.842495+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 67.1 +1, RSI 4H 50.9 +1"
   },
   {
     "symbol": "RFOX/USDT",
