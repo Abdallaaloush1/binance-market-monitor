@@ -5,7 +5,7 @@
     "score": 6,
     "breakout_price": 18.4681,
     "current_price": 18.4681,
-    "high": 19.376,
+    "high": 20.1287,
     "entry_zone_low": 14.867626052823145,
     "entry_zone_high": 15.318160175635967,
     "invalidation": 14.56726997094793,
@@ -43,5 +43,20 @@
     "created_at": "2026-12-02T10:01:25.102009+00:00",
     "expires_at": "2026-12-02T14:01:25.102009+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 69.3 +1, RSI 4H 59.7 +1"
+  },
+  {
+    "symbol": "TRX/USDT",
+    "exchange": "okx",
+    "score": 6,
+    "breakout_price": 0.29423,
+    "current_price": 0.29423,
+    "high": 0.29423,
+    "entry_zone_low": 0.2883955254686814,
+    "entry_zone_high": 0.2971347838162172,
+    "invalidation": 0.2825693532369909,
+    "support": 0.2913086115845267,
+    "created_at": "2026-12-02T12:01:27.535943+00:00",
+    "expires_at": "2026-12-02T16:01:27.535943+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 67.5 +1, RSI 4H 46.1 +1"
   }
 ]
