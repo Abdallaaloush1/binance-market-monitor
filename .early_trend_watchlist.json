@@ -1,35 +1,5 @@
 [
   {
-    "symbol": "SOXL5L/USDT",
-    "exchange": "gate",
-    "score": 6,
-    "breakout_price": 0.015483,
-    "current_price": 0.015483,
-    "high": 0.020495,
-    "entry_zone_low": 0.012658490187300048,
-    "entry_zone_high": 0.013042080799036414,
-    "invalidation": 0.012402763112809138,
-    "support": 0.012786353724545504,
-    "created_at": "2026-12-03T15:01:52.191039+00:00",
-    "expires_at": "2026-12-03T19:01:52.191039+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 57.9 +1, RSI 4H 46.9 +1"
-  },
-  {
-    "symbol": "NEAR/USDT",
-    "exchange": "okx",
-    "score": 7,
-    "breakout_price": 3.467,
-    "current_price": 3.467,
-    "high": 3.517,
-    "entry_zone_low": 3.1620978379513485,
-    "entry_zone_high": 3.2579189845559346,
-    "invalidation": 3.098217073548291,
-    "support": 3.194038220152877,
-    "created_at": "2026-12-03T15:27:03.091059+00:00",
-    "expires_at": "2026-12-03T19:27:03.091059+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 68.9 +1, RSI 4H 52.6 +1, Funding 0.00010 +1"
-  },
-  {
     "symbol": "MUON/USDT",
     "exchange": "kucoin",
     "score": 6,
