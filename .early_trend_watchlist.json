@@ -20,7 +20,7 @@
     "score": 6,
     "breakout_price": 0.7989,
     "current_price": 0.7989,
-    "high": 0.8404,
+    "high": 0.8556,
     "entry_zone_low": 0.774529818846932,
     "entry_zone_high": 0.7980004194180511,
     "invalidation": 0.7588827517995191,
@@ -35,7 +35,7 @@
     "score": 6,
     "breakout_price": 0.015483,
     "current_price": 0.015483,
-    "high": 0.015483,
+    "high": 0.0163,
     "entry_zone_low": 0.012658490187300048,
     "entry_zone_high": 0.013042080799036414,
     "invalidation": 0.012402763112809138,
@@ -58,5 +58,35 @@
     "created_at": "2026-12-03T15:01:55.704057+00:00",
     "expires_at": "2026-12-03T19:01:55.704057+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 72.3 +1, RSI 4H 68.2 +1"
+  },
+  {
+    "symbol": "NEAR/USDT",
+    "exchange": "okx",
+    "score": 7,
+    "breakout_price": 3.467,
+    "current_price": 3.467,
+    "high": 3.467,
+    "entry_zone_low": 3.1620978379513485,
+    "entry_zone_high": 3.2579189845559346,
+    "invalidation": 3.098217073548291,
+    "support": 3.194038220152877,
+    "created_at": "2026-12-03T15:27:03.091059+00:00",
+    "expires_at": "2026-12-03T19:27:03.091059+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 68.9 +1, RSI 4H 52.6 +1, Funding 0.00010 +1"
+  },
+  {
+    "symbol": "ARB/USDT",
+    "exchange": "okx",
+    "score": 6,
+    "breakout_price": 0.11942,
+    "current_price": 0.11942,
+    "high": 0.11942,
+    "entry_zone_low": 0.11461816269169012,
+    "entry_zone_high": 0.11809144034901406,
+    "invalidation": 0.11230264425347415,
+    "support": 0.1157759219107981,
+    "created_at": "2026-12-03T15:27:12.935653+00:00",
+    "expires_at": "2026-12-03T19:27:12.935653+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 58.4 +1, Funding 0.00010 +1"
   }
 ]
