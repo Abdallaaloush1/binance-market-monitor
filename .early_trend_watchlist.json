@@ -1,20 +1,5 @@
 [
   {
-    "symbol": "GOLD(PAXG)/USDT",
-    "exchange": "mexc",
-    "score": 6,
-    "breakout_price": 3657.68,
-    "current_price": 3657.68,
-    "high": 3657.68,
-    "entry_zone_low": 3591.5524312645584,
-    "entry_zone_high": 3700.3873534240906,
-    "invalidation": 3518.995816491537,
-    "support": 3627.830738651069,
-    "created_at": "2026-12-02T20:01:36.827513+00:00",
-    "expires_at": "2026-12-03T00:01:36.827513+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 65.3 +1, RSI 4H 54.7 +1"
-  },
-  {
     "symbol": "RBX/USDT",
     "exchange": "bitget",
     "score": 6,
