@@ -1,1 +1,9 @@
-{}
+{
+  "COIN|gate": {
+    "stage": "early",
+    "expires_at": "2026-12-03T08:02:11.972195+00:00",
+    "score": 6,
+    "symbol": "COIN/USDT:USDT",
+    "exchange": "gate"
+  }
+}
