@@ -50,7 +50,7 @@
     "score": 6,
     "breakout_price": 145.74,
     "current_price": 145.74,
-    "high": 145.74,
+    "high": 145.75,
     "entry_zone_low": 142.75050400650585,
     "entry_zone_high": 147.07627685518784,
     "invalidation": 139.86665544071786,
@@ -73,21 +73,6 @@
     "created_at": "2026-12-04T17:01:38.044378+00:00",
     "expires_at": "2026-12-04T21:01:38.044378+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 68.6 +1, RSI 4H 55.8 +1"
-  },
-  {
-    "symbol": "GOLD(XAUT)/USDT",
-    "exchange": "mexc",
-    "score": 6,
-    "breakout_price": 3750.72,
-    "current_price": 3750.72,
-    "high": 3750.72,
-    "entry_zone_low": 3648.6417705492236,
-    "entry_zone_high": 3759.206672687079,
-    "invalidation": 3574.931835790653,
-    "support": 3685.4967379285085,
-    "created_at": "2026-12-04T17:01:58.026192+00:00",
-    "expires_at": "2026-12-04T21:01:58.026192+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 66.8 +1, RSI 4H 56.3 +1"
   },
   {
     "symbol": "PIEVERSE/USDT",
