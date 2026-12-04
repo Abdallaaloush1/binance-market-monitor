@@ -1,26 +1,11 @@
 [
   {
-    "symbol": "TRX/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 0.28488,
-    "current_price": 0.28488,
-    "high": 0.28488,
-    "entry_zone_low": 0.2799462814248642,
-    "entry_zone_high": 0.28842950207410256,
-    "invalidation": 0.2742908009920387,
-    "support": 0.282774021641277,
-    "created_at": "2026-12-04T14:01:39.056855+00:00",
-    "expires_at": "2026-12-04T18:01:39.056855+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 57.4 +1, Funding 0.00006 +1"
-  },
-  {
     "symbol": "BTW/USDT",
     "exchange": "bitget",
     "score": 7,
     "breakout_price": 2.61789,
     "current_price": 2.61789,
-    "high": 2.72581,
+    "high": 2.89694,
     "entry_zone_low": 2.3981848568574713,
     "entry_zone_high": 2.470857125247092,
     "invalidation": 2.3497366779310576,
@@ -65,7 +50,7 @@
     "score": 6,
     "breakout_price": 2.85313,
     "current_price": 2.85313,
-    "high": 2.85313,
+    "high": 2.86275,
     "entry_zone_low": 2.677878241175891,
     "entry_zone_high": 2.7590260666660695,
     "invalidation": 2.6237796908491053,
@@ -88,5 +73,20 @@
     "created_at": "2026-12-04T18:01:23.504152+00:00",
     "expires_at": "2026-12-04T22:01:23.504152+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 51.4 +1, RSI 4H 45.2 +1"
+  },
+  {
+    "symbol": "GOLD(XAUT)/USDT",
+    "exchange": "mexc",
+    "score": 6,
+    "breakout_price": 3747.16,
+    "current_price": 3747.16,
+    "high": 3747.16,
+    "entry_zone_low": 3657.513260934656,
+    "entry_zone_high": 3768.3469961144942,
+    "invalidation": 3583.624104148097,
+    "support": 3694.4578393279353,
+    "created_at": "2026-12-04T19:02:05.941406+00:00",
+    "expires_at": "2026-12-04T23:02:05.941406+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 65.6 +1, RSI 4H 62.8 +1"
   }
 ]
