@@ -1,11 +1,4 @@
 {
-  "TIA|gate": {
-    "stage": "early",
-    "expires_at": "2026-12-04T12:50:44.947898+00:00",
-    "score": 6,
-    "symbol": "TIA/USDT:USDT",
-    "exchange": "gate"
-  },
   "UNI|gate": {
     "stage": "early",
     "expires_at": "2026-12-04T15:02:21.774078+00:00",
