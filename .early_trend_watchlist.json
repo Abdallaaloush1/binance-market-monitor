@@ -1,20 +1,5 @@
 [
   {
-    "symbol": "RLUSD/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 1.0016,
-    "current_price": 1.0016,
-    "high": 1.0016,
-    "entry_zone_low": 0.9915096604315365,
-    "entry_zone_high": 1.0215554077173408,
-    "invalidation": 0.9714791622410005,
-    "support": 1.0015249095268046,
-    "created_at": "2026-12-04T11:01:18.877851+00:00",
-    "expires_at": "2026-12-04T15:01:18.877851+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 54.2 +1, RSI 4H 56.1 +1"
-  },
-  {
     "symbol": "PIEVERSE/USDT",
     "exchange": "kucoin",
     "score": 6,
@@ -28,36 +13,6 @@
     "created_at": "2026-12-04T11:01:53.708684+00:00",
     "expires_at": "2026-12-04T15:01:53.708684+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 62.4 +1, Funding 0.00005 +1"
-  },
-  {
-    "symbol": "RMRK/USDT",
-    "exchange": "bitget",
-    "score": 6,
-    "breakout_price": 144.9052,
-    "current_price": 144.9052,
-    "high": 145.4755,
-    "entry_zone_low": 142.10754751081208,
-    "entry_zone_high": 146.41383682932155,
-    "invalidation": 139.2366879651391,
-    "support": 143.54297728364858,
-    "created_at": "2026-12-04T12:01:46.896759+00:00",
-    "expires_at": "2026-12-04T16:01:46.896759+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 66.4 +1, RSI 4H 60.5 +1"
-  },
-  {
-    "symbol": "ARB/USDT",
-    "exchange": "okx",
-    "score": 7,
-    "breakout_price": 0.12145,
-    "current_price": 0.12145,
-    "high": 0.1215,
-    "entry_zone_low": 0.11714222635914275,
-    "entry_zone_high": 0.12069199079426829,
-    "invalidation": 0.11477571673572572,
-    "support": 0.11832548117085126,
-    "created_at": "2026-12-04T13:01:27.235221+00:00",
-    "expires_at": "2026-12-04T17:01:27.235221+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 58.8 +1, RSI 4H 58.4 +1, Funding 0.00010 +1"
   },
   {
     "symbol": "TRX/USDT",
@@ -75,18 +30,18 @@
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 57.4 +1, Funding 0.00006 +1"
   },
   {
-    "symbol": "RBX/USDT",
+    "symbol": "RFOX/USDT",
     "exchange": "bitget",
     "score": 6,
-    "breakout_price": 126.37,
-    "current_price": 126.37,
-    "high": 126.37,
-    "entry_zone_low": 122.40092810048844,
-    "entry_zone_high": 126.11004713383657,
-    "invalidation": 119.92818207825634,
-    "support": 123.63730111160449,
-    "created_at": "2026-12-04T14:01:52.520743+00:00",
-    "expires_at": "2026-12-04T18:01:52.520743+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 65.6 +1, RSI 4H 64.8 +1"
+    "breakout_price": 62.16,
+    "current_price": 62.16,
+    "high": 62.16,
+    "entry_zone_low": 60.03631586124106,
+    "entry_zone_high": 61.85559816006654,
+    "invalidation": 58.8234609953574,
+    "support": 60.642743294182885,
+    "created_at": "2026-12-04T15:01:43.207026+00:00",
+    "expires_at": "2026-12-04T19:01:43.207026+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 68.5 +1, RSI 4H 59.5 +1"
   }
 ]

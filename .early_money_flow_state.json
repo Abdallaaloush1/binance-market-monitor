@@ -1,9 +1,1 @@
-{
-  "UNI|gate": {
-    "stage": "early",
-    "expires_at": "2026-12-04T15:02:21.774078+00:00",
-    "score": 6,
-    "symbol": "UNI/USDT:USDT",
-    "exchange": "gate"
-  }
-}
+{}
