@@ -1,20 +1,5 @@
 [
   {
-    "symbol": "NEAR/USDT",
-    "exchange": "okx",
-    "score": 7,
-    "breakout_price": 3.521,
-    "current_price": 3.521,
-    "high": 3.521,
-    "entry_zone_low": 3.2746469795669757,
-    "entry_zone_high": 3.3738787062205207,
-    "invalidation": 3.208492495131279,
-    "support": 3.307724221784824,
-    "created_at": "2026-12-03T23:01:37.759033+00:00",
-    "expires_at": "2026-12-04T03:01:37.759033+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 64.1 +1, RSI 4H 62.9 +1, Funding 0.00010 +1"
-  },
-  {
     "symbol": "QQQX/USDT",
     "exchange": "kucoin",
     "score": 6,
