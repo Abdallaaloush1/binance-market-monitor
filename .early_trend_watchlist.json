@@ -20,7 +20,7 @@
     "score": 6,
     "breakout_price": 143.95,
     "current_price": 143.95,
-    "high": 144.57,
+    "high": 145.0147,
     "entry_zone_low": 141.2822671380037,
     "entry_zone_high": 145.56354796036746,
     "invalidation": 138.42807992309454,
@@ -43,20 +43,5 @@
     "created_at": "2026-12-04T06:02:17.356523+00:00",
     "expires_at": "2026-12-04T10:02:17.356523+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 56.4 +1, RSI 4H 49.5 +1"
-  },
-  {
-    "symbol": "RBX/USDT",
-    "exchange": "bitget",
-    "score": 6,
-    "breakout_price": 123.98,
-    "current_price": 123.98,
-    "high": 123.98,
-    "entry_zone_low": 121.68555145898996,
-    "entry_zone_high": 125.37299241229269,
-    "invalidation": 119.22725749012147,
-    "support": 122.9146984434242,
-    "created_at": "2026-12-04T08:49:51.608385+00:00",
-    "expires_at": "2026-12-04T12:49:51.608385+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 58.5 +1, RSI 4H 54.6 +1"
   }
 ]
