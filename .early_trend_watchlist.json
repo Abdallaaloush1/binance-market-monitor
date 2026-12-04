@@ -1,20 +1,5 @@
 [
   {
-    "symbol": "PIEVERSE/USDT",
-    "exchange": "kucoin",
-    "score": 6,
-    "breakout_price": 2.81611,
-    "current_price": 2.81611,
-    "high": 2.81611,
-    "entry_zone_low": 2.6320750068088428,
-    "entry_zone_high": 2.71183485550002,
-    "invalidation": 2.5789017743480582,
-    "support": 2.6586616230392353,
-    "created_at": "2026-12-04T11:01:53.708684+00:00",
-    "expires_at": "2026-12-04T15:01:53.708684+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 62.4 +1, Funding 0.00005 +1"
-  },
-  {
     "symbol": "TRX/USDT",
     "exchange": "okx",
     "score": 6,
@@ -43,5 +28,20 @@
     "created_at": "2026-12-04T15:01:43.207026+00:00",
     "expires_at": "2026-12-04T19:01:43.207026+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 68.5 +1, RSI 4H 59.5 +1"
+  },
+  {
+    "symbol": "BTW/USDT",
+    "exchange": "bitget",
+    "score": 7,
+    "breakout_price": 2.61789,
+    "current_price": 2.61789,
+    "high": 2.61789,
+    "entry_zone_low": 2.3981848568574713,
+    "entry_zone_high": 2.470857125247092,
+    "invalidation": 2.3497366779310576,
+    "support": 2.422408946320678,
+    "created_at": "2026-12-04T16:01:37.760390+00:00",
+    "expires_at": "2026-12-04T20:01:37.760390+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 65.3 +1, RSI 4H 70.0 +1, Funding 0.00005 +1"
   }
 ]
