@@ -1,20 +1,5 @@
 [
   {
-    "symbol": "BTW/USDT",
-    "exchange": "bitget",
-    "score": 7,
-    "breakout_price": 2.61789,
-    "current_price": 2.61789,
-    "high": 2.99835,
-    "entry_zone_low": 2.3981848568574713,
-    "entry_zone_high": 2.470857125247092,
-    "invalidation": 2.3497366779310576,
-    "support": 2.422408946320678,
-    "created_at": "2026-12-04T16:01:37.760390+00:00",
-    "expires_at": "2026-12-04T20:01:37.760390+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 65.3 +1, RSI 4H 70.0 +1, Funding 0.00005 +1"
-  },
-  {
     "symbol": "RMRK/USDT",
     "exchange": "bitget",
     "score": 6,
@@ -65,7 +50,7 @@
     "score": 6,
     "breakout_price": 1.0015,
     "current_price": 1.0015,
-    "high": 1.0015,
+    "high": 1.0016,
     "entry_zone_low": 0.9914413057459311,
     "entry_zone_high": 1.0214849816776261,
     "invalidation": 0.9714121884581346,
@@ -103,5 +88,35 @@
     "created_at": "2026-12-04T20:02:01.299072+00:00",
     "expires_at": "2026-12-05T00:02:01.299072+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 69.8 +1, RSI 4H 60.9 +1"
+  },
+  {
+    "symbol": "ARB/USDT",
+    "exchange": "okx",
+    "score": 7,
+    "breakout_price": 0.12285,
+    "current_price": 0.12285,
+    "high": 0.12285,
+    "entry_zone_low": 0.11880222024873166,
+    "entry_zone_high": 0.12240228752899626,
+    "invalidation": 0.11640217539522192,
+    "support": 0.12000224267548652,
+    "created_at": "2026-12-04T21:01:32.299114+00:00",
+    "expires_at": "2026-12-05T01:01:32.299114+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 60.9 +1, RSI 4H 64.7 +1, Funding 0.00010 +1"
+  },
+  {
+    "symbol": "RFOX/USDT",
+    "exchange": "bitget",
+    "score": 6,
+    "breakout_price": 61.31,
+    "current_price": 61.31,
+    "high": 61.31,
+    "entry_zone_low": 60.31335623661774,
+    "entry_zone_high": 62.14103369833343,
+    "invalidation": 59.09490459547395,
+    "support": 60.922582057189636,
+    "created_at": "2026-12-04T21:01:39.373709+00:00",
+    "expires_at": "2026-12-05T01:01:39.373709+00:00",
+    "details": "\u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, \u0641\u0648\u0644\u064a\u0648\u0645 x4.4 +2, RSI 1H 56.0 +1, RSI 4H 65.2 +1"
   }
 ]
