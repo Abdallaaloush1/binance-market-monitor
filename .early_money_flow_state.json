@@ -5,5 +5,12 @@
     "score": 6,
     "symbol": "BZ/USDT:USDT",
     "exchange": "gate"
+  },
+  "TIA|gate": {
+    "stage": "early",
+    "expires_at": "2026-12-04T12:50:44.947898+00:00",
+    "score": 6,
+    "symbol": "TIA/USDT:USDT",
+    "exchange": "gate"
   }
 }
