@@ -45,21 +45,6 @@
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 61.9 +1, RSI 4H 57.2 +1"
   },
   {
-    "symbol": "QQQX/USDT",
-    "exchange": "kucoin",
-    "score": 6,
-    "breakout_price": 673.79,
-    "current_price": 673.79,
-    "high": 673.79,
-    "entry_zone_low": 661.2509980638876,
-    "entry_zone_high": 681.2889070961266,
-    "invalidation": 647.8923920423949,
-    "support": 667.9303010746339,
-    "created_at": "2026-12-03T21:02:30.517300+00:00",
-    "expires_at": "2026-12-04T01:02:30.517300+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 60.3 +1, RSI 4H 55.0 +1"
-  },
-  {
     "symbol": "ZEC/USDT",
     "exchange": "binanceus",
     "score": 6,
