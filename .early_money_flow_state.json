@@ -1,1 +1,9 @@
-{}
+{
+  "BZ|gate": {
+    "stage": "early",
+    "expires_at": "2026-12-04T10:02:56.097832+00:00",
+    "score": 6,
+    "symbol": "BZ/USDT:USDT",
+    "exchange": "gate"
+  }
+}
