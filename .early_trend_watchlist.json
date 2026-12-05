@@ -1,20 +1,5 @@
 [
   {
-    "symbol": "STRK/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 0.04009,
-    "current_price": 0.04009,
-    "high": 0.04009,
-    "entry_zone_low": 0.03519616299965831,
-    "entry_zone_high": 0.03626271339358735,
-    "invalidation": 0.034485129403705614,
-    "support": 0.035551679797634655,
-    "created_at": "2026-12-05T09:01:46.777249+00:00",
-    "expires_at": "2026-12-05T13:01:46.777249+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 68.4 +1, RSI 4H 64.6 +1"
-  },
-  {
     "symbol": "BTW/USDT",
     "exchange": "bitget",
     "score": 6,
@@ -28,5 +13,35 @@
     "created_at": "2026-12-05T12:01:48.945737+00:00",
     "expires_at": "2026-12-05T16:01:48.945737+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 65.9 +1, Funding 0.00005 +1"
+  },
+  {
+    "symbol": "STRK/USDT",
+    "exchange": "okx",
+    "score": 6,
+    "breakout_price": 0.04061,
+    "current_price": 0.04061,
+    "high": 0.04061,
+    "entry_zone_low": 0.036560167028426974,
+    "entry_zone_high": 0.03766805087777325,
+    "invalidation": 0.03582157779552946,
+    "support": 0.03692946164487573,
+    "created_at": "2026-12-05T14:01:45.312781+00:00",
+    "expires_at": "2026-12-05T18:01:45.312781+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 65.3 +1, RSI 4H 68.7 +1"
+  },
+  {
+    "symbol": "PIEVERSE/USDT",
+    "exchange": "kucoin",
+    "score": 7,
+    "breakout_price": 2.86841,
+    "current_price": 2.86841,
+    "high": 2.86841,
+    "entry_zone_low": 2.7707354179093864,
+    "entry_zone_high": 2.854697097239974,
+    "invalidation": 2.714760965022328,
+    "support": 2.7987226443529156,
+    "created_at": "2026-12-05T14:02:34.735321+00:00",
+    "expires_at": "2026-12-05T18:02:34.735321+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 57.6 +1, RSI 4H 47.3 +1, Funding 0.00008 +1"
   }
 ]
