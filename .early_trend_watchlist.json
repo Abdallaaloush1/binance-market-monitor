@@ -1,20 +1,5 @@
 [
   {
-    "symbol": "RBC/USDT",
-    "exchange": "bitget",
-    "score": 6,
-    "breakout_price": 74.5,
-    "current_price": 74.5,
-    "high": 74.5,
-    "entry_zone_low": 73.40189950505803,
-    "entry_zone_high": 75.62619949005979,
-    "invalidation": 71.91903284839019,
-    "support": 74.14333283339195,
-    "created_at": "2026-12-04T22:01:40.215652+00:00",
-    "expires_at": "2026-12-05T02:01:40.215652+00:00",
-    "details": "\u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, \u0641\u0648\u0644\u064a\u0648\u0645 x3.0 +2, RSI 1H 55.7 +1, RSI 4H 56.4 +1"
-  },
-  {
     "symbol": "BTW/USDT",
     "exchange": "bitget",
     "score": 6,
@@ -28,5 +13,35 @@
     "created_at": "2026-12-05T01:01:44.182471+00:00",
     "expires_at": "2026-12-05T05:01:44.182471+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 71.9 +1, Funding 0.00014 +1"
+  },
+  {
+    "symbol": "RLUSD/USDT",
+    "exchange": "okx",
+    "score": 6,
+    "breakout_price": 1.0016,
+    "current_price": 1.0016,
+    "high": 1.0016,
+    "entry_zone_low": 0.9914180593262322,
+    "entry_zone_high": 1.0214610308209664,
+    "invalidation": 0.9713894116630759,
+    "support": 1.0014323831578102,
+    "created_at": "2026-12-05T03:01:40.998672+00:00",
+    "expires_at": "2026-12-05T07:01:40.998672+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 54.0 +1, RSI 4H 49.0 +1"
+  },
+  {
+    "symbol": "STRK/USDT",
+    "exchange": "okx",
+    "score": 6,
+    "breakout_price": 0.03555,
+    "current_price": 0.03555,
+    "high": 0.03555,
+    "entry_zone_low": 0.03291287287095334,
+    "entry_zone_high": 0.03391023265492162,
+    "invalidation": 0.032247966348307816,
+    "support": 0.0332453261322761,
+    "created_at": "2026-12-05T03:01:41.730028+00:00",
+    "expires_at": "2026-12-05T07:01:41.730028+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 60.0 +1, RSI 4H 56.4 +1"
   }
 ]
