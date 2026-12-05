@@ -1,41 +1,11 @@
 [
   {
-    "symbol": "RLUSD/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 1.0016,
-    "current_price": 1.0016,
-    "high": 1.0016,
-    "entry_zone_low": 0.9914180593262322,
-    "entry_zone_high": 1.0214610308209664,
-    "invalidation": 0.9713894116630759,
-    "support": 1.0014323831578102,
-    "created_at": "2026-12-05T03:01:40.998672+00:00",
-    "expires_at": "2026-12-05T07:01:40.998672+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 54.0 +1, RSI 4H 49.0 +1"
-  },
-  {
-    "symbol": "STRK/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 0.03555,
-    "current_price": 0.03555,
-    "high": 0.03925,
-    "entry_zone_low": 0.03291287287095334,
-    "entry_zone_high": 0.03391023265492162,
-    "invalidation": 0.032247966348307816,
-    "support": 0.0332453261322761,
-    "created_at": "2026-12-05T03:01:41.730028+00:00",
-    "expires_at": "2026-12-05T07:01:41.730028+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 60.0 +1, RSI 4H 56.4 +1"
-  },
-  {
     "symbol": "ALGO/USDT",
     "exchange": "okx",
     "score": 6,
     "breakout_price": 0.1056,
     "current_price": 0.1056,
-    "high": 0.1056,
+    "high": 0.10741,
     "entry_zone_low": 0.09881002416850761,
     "entry_zone_high": 0.10180426732512905,
     "invalidation": 0.09681386206409331,
@@ -43,5 +13,20 @@
     "created_at": "2026-12-05T07:01:49.193773+00:00",
     "expires_at": "2026-12-05T11:01:49.193773+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 59.5 +1, RSI 4H 64.5 +1"
+  },
+  {
+    "symbol": "RLUSD/USDT",
+    "exchange": "okx",
+    "score": 6,
+    "breakout_price": 1.0015,
+    "current_price": 1.0015,
+    "high": 1.0015,
+    "entry_zone_low": 0.9914289565183504,
+    "entry_zone_high": 1.0214722582310276,
+    "invalidation": 0.9714000887098988,
+    "support": 1.0014433904225761,
+    "created_at": "2026-12-05T08:01:30.497667+00:00",
+    "expires_at": "2026-12-05T12:01:30.497667+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 51.9 +1, RSI 4H 51.9 +1"
   }
 ]
