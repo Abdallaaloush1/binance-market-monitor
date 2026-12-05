@@ -1,26 +1,11 @@
 [
   {
-    "symbol": "SNDKX/USDT",
-    "exchange": "kucoin",
-    "score": 6,
-    "breakout_price": 105.21,
-    "current_price": 105.21,
-    "high": 105.21,
-    "entry_zone_low": 100.43519571026253,
-    "entry_zone_high": 103.47868648936141,
-    "invalidation": 98.40620185752995,
-    "support": 101.44969263662882,
-    "created_at": "2026-12-05T17:39:22.723587+00:00",
-    "expires_at": "2026-12-05T21:39:22.723587+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 63.6 +1, RSI 4H 53.0 +1"
-  },
-  {
     "symbol": "PIEVERSE/USDT",
     "exchange": "kucoin",
     "score": 7,
     "breakout_price": 2.87025,
     "current_price": 2.87025,
-    "high": 3.00142,
+    "high": 3.10445,
     "entry_zone_low": 2.771076844484203,
     "entry_zone_high": 2.8550488700746333,
     "invalidation": 2.7150954940905825,
@@ -28,5 +13,35 @@
     "created_at": "2026-12-05T18:02:11.677578+00:00",
     "expires_at": "2026-12-05T22:02:11.677578+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 57.7 +1, RSI 4H 45.1 +1, Funding 0.00023 +1"
+  },
+  {
+    "symbol": "HBAR/USDT",
+    "exchange": "okx",
+    "score": 6,
+    "breakout_price": 0.04947,
+    "current_price": 0.04947,
+    "high": 0.04947,
+    "entry_zone_low": 0.04550389324724192,
+    "entry_zone_high": 0.04688279910321895,
+    "invalidation": 0.044584622676590566,
+    "support": 0.0459635285325676,
+    "created_at": "2026-12-05T22:01:48.740413+00:00",
+    "expires_at": "2026-12-06T02:01:48.740413+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 66.4 +1, Funding 0.00006 +1"
+  },
+  {
+    "symbol": "ASTER/USDT",
+    "exchange": "gate",
+    "score": 6,
+    "breakout_price": 0.3858,
+    "current_price": 0.3858,
+    "high": 0.3858,
+    "entry_zone_low": 0.37074461554953836,
+    "entry_zone_high": 0.3819793008692214,
+    "invalidation": 0.3632548253364164,
+    "support": 0.37448951065609937,
+    "created_at": "2026-12-05T22:02:15.690236+00:00",
+    "expires_at": "2026-12-06T02:02:15.690236+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 58.6 +1, Funding 0.00001 +1"
   }
 ]
