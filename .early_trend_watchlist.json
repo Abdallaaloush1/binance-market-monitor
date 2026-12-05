@@ -1,20 +1,5 @@
 [
   {
-    "symbol": "STRK/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 0.04061,
-    "current_price": 0.04061,
-    "high": 0.04801,
-    "entry_zone_low": 0.036560167028426974,
-    "entry_zone_high": 0.03766805087777325,
-    "invalidation": 0.03582157779552946,
-    "support": 0.03692946164487573,
-    "created_at": "2026-12-05T14:01:45.312781+00:00",
-    "expires_at": "2026-12-05T18:01:45.312781+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 65.3 +1, RSI 4H 68.7 +1"
-  },
-  {
     "symbol": "ALGO/USDT",
     "exchange": "okx",
     "score": 6,
@@ -65,7 +50,7 @@
     "score": 7,
     "breakout_price": 2.87025,
     "current_price": 2.87025,
-    "high": 2.87025,
+    "high": 2.94591,
     "entry_zone_low": 2.771076844484203,
     "entry_zone_high": 2.8550488700746333,
     "invalidation": 2.7150954940905825,
