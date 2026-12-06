@@ -1,20 +1,5 @@
 [
   {
-    "symbol": "TRUMP/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 0.7551,
-    "current_price": 0.7551,
-    "high": 0.7692,
-    "entry_zone_low": 0.7320701818421061,
-    "entry_zone_high": 0.7542541267464125,
-    "invalidation": 0.7172808852392353,
-    "support": 0.7394648301435416,
-    "created_at": "2026-12-06T14:01:37.287737+00:00",
-    "expires_at": "2026-12-06T18:01:37.287737+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 56.0 +1, RSI 4H 46.2 +1"
-  },
-  {
     "symbol": "XLM/USDT",
     "exchange": "okx",
     "score": 6,
@@ -133,5 +118,65 @@
     "created_at": "2026-12-06T17:02:09.349861+00:00",
     "expires_at": "2026-12-06T21:02:09.349861+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 61.6 +1, RSI 4H 51.8 +1"
+  },
+  {
+    "symbol": "HYPE/USDT",
+    "exchange": "okx",
+    "score": 7,
+    "breakout_price": 62.472,
+    "current_price": 62.472,
+    "high": 62.472,
+    "entry_zone_low": 60.40071769890982,
+    "entry_zone_high": 62.231042477664666,
+    "invalidation": 59.18050117973993,
+    "support": 61.01082595849477,
+    "created_at": "2026-12-06T19:01:03.812087+00:00",
+    "expires_at": "2026-12-06T23:01:03.812087+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 59.2 +1, RSI 4H 48.0 +1, Funding 0.00003 +1"
+  },
+  {
+    "symbol": "TRX/USDT",
+    "exchange": "okx",
+    "score": 6,
+    "breakout_price": 0.26321,
+    "current_price": 0.26321,
+    "high": 0.26321,
+    "entry_zone_low": 0.2580265656218325,
+    "entry_zone_high": 0.26584555245885777,
+    "invalidation": 0.25281390773048235,
+    "support": 0.2606328945675076,
+    "created_at": "2026-12-06T19:01:07.483899+00:00",
+    "expires_at": "2026-12-06T23:01:07.483899+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 64.7 +1, Funding 0.00010 +1"
+  },
+  {
+    "symbol": "NVDAX/USDT",
+    "exchange": "kucoin",
+    "score": 6,
+    "breakout_price": 141.34,
+    "current_price": 141.34,
+    "high": 141.34,
+    "entry_zone_low": 135.5381805672465,
+    "entry_zone_high": 139.6453981601934,
+    "invalidation": 132.80003550528193,
+    "support": 136.9072530982288,
+    "created_at": "2026-12-06T19:01:28.810501+00:00",
+    "expires_at": "2026-12-06T23:01:28.810501+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 74.0 +1, RSI 4H 46.3 +1"
+  },
+  {
+    "symbol": "SPYX/USDT",
+    "exchange": "kucoin",
+    "score": 6,
+    "breakout_price": 732.23,
+    "current_price": 732.23,
+    "high": 732.23,
+    "entry_zone_low": 721.3686478374469,
+    "entry_zone_high": 743.2283038325211,
+    "invalidation": 706.7955438407308,
+    "support": 728.655199835805,
+    "created_at": "2026-12-06T19:01:30.446505+00:00",
+    "expires_at": "2026-12-06T23:01:30.446505+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 58.5 +1, RSI 4H 51.0 +1"
   }
 ]
