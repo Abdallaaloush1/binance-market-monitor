@@ -1,20 +1,5 @@
 [
   {
-    "symbol": "ELSA/USDT",
-    "exchange": "kucoin",
-    "score": 6,
-    "breakout_price": 0.08628,
-    "current_price": 0.08628,
-    "high": 0.09047,
-    "entry_zone_low": 0.08160994696040423,
-    "entry_zone_high": 0.08408297565617406,
-    "invalidation": 0.07996126116322434,
-    "support": 0.08243428985899418,
-    "created_at": "2026-12-06T09:02:10.899801+00:00",
-    "expires_at": "2026-12-06T13:02:10.899801+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 67.0 +1, Funding 0.00005 +1"
-  },
-  {
     "symbol": "HYPE/USDT",
     "exchange": "okx",
     "score": 6,
@@ -105,21 +90,6 @@
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 60.6 +1, RSI 4H 51.1 +1"
   },
   {
-    "symbol": "MUX/USDT",
-    "exchange": "kucoin",
-    "score": 6,
-    "breakout_price": 736.51,
-    "current_price": 736.51,
-    "high": 736.51,
-    "entry_zone_low": 721.0141705917403,
-    "entry_zone_high": 742.863084852096,
-    "invalidation": 706.448227751503,
-    "support": 728.2971420118588,
-    "created_at": "2026-12-06T11:02:47.823136+00:00",
-    "expires_at": "2026-12-06T15:02:47.823136+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 61.3 +1, RSI 4H 53.5 +1"
-  },
-  {
     "symbol": "ARB/USDT",
     "exchange": "okx",
     "score": 6,
@@ -180,21 +150,6 @@
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 70.8 +1, Funding 0.00001 +1"
   },
   {
-    "symbol": "QQQX/USDT",
-    "exchange": "kucoin",
-    "score": 6,
-    "breakout_price": 655.38,
-    "current_price": 655.38,
-    "high": 655.38,
-    "entry_zone_low": 646.2081298576259,
-    "entry_zone_high": 665.7901943987661,
-    "invalidation": 633.1534201635324,
-    "support": 652.7354847046726,
-    "created_at": "2026-12-06T13:02:10.465673+00:00",
-    "expires_at": "2026-12-06T17:02:10.465673+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 56.1 +1, RSI 4H 46.6 +1"
-  },
-  {
     "symbol": "SNDKX/USDT",
     "exchange": "kucoin",
     "score": 6,
@@ -208,5 +163,20 @@
     "created_at": "2026-12-06T13:02:11.783133+00:00",
     "expires_at": "2026-12-06T17:02:11.783133+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 63.4 +1, RSI 4H 68.6 +1"
+  },
+  {
+    "symbol": "TRUMP/USDT",
+    "exchange": "okx",
+    "score": 6,
+    "breakout_price": 0.7551,
+    "current_price": 0.7551,
+    "high": 0.7551,
+    "entry_zone_low": 0.7320701818421061,
+    "entry_zone_high": 0.7542541267464125,
+    "invalidation": 0.7172808852392353,
+    "support": 0.7394648301435416,
+    "created_at": "2026-12-06T14:01:37.287737+00:00",
+    "expires_at": "2026-12-06T18:01:37.287737+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 56.0 +1, RSI 4H 46.2 +1"
   }
 ]
