@@ -13,6 +13,7 @@ from datetime import datetime, timezone, timedelta
 import ccxt
 
 WATCHLIST_FILE = ".early_trend_watchlist.json"
+ENTERED_FILE = ".early_trend_entered.json"
 WATCH_EXPIRY_HOURS = 4
 WATCH_MIN_SCORE = 6
 ENTRY_MIN_SCORE = 8
@@ -159,6 +160,27 @@ def load_watchlist():
 def save_watchlist(watchlist):
     with open(WATCHLIST_FILE, "w") as f:
         json.dump(watchlist, f, indent=2)
+
+
+def load_entered():
+    """العملات اللي اتبعت لها ENTRY ولسه فعالة - عشان منبعتش WATCH تاني لنفس العملة"""
+    try:
+        with open(ENTERED_FILE, "r") as f:
+            data = json.load(f)
+        now = datetime.now(timezone.utc)
+        fresh = []
+        for e in data:
+            exp = datetime.fromisoformat(e["expires_at"])
+            if now < exp:
+                fresh.append(e)
+        return fresh
+    except Exception:
+        return []
+
+
+def save_entered(entered):
+    with open(ENTERED_FILE, "w") as f:
+        json.dump(entered, f, indent=2)
 
 
 def format_watch_msg(item, score_detail):
@@ -416,6 +438,8 @@ def run_early_trend(send_func):
     """
     exchanges = ["binance", "binanceus", "okx", "bitget", "gate", "mexc", "kucoin"]  # Binance via vision (direct HTTP, no CCXT). Bybit محظورة من أمريكا زي Binance - شلناها. MEXC و KuCoin بيشتغلوا من GitHub وفيهم ICNT/SPACE
     watchlist = load_watchlist()
+    entered = load_entered()
+    entered_bases = {e["base"].upper() for e in entered}
     existing = {(w["symbol"], w["exchange"]) for w in watchlist}
 
     new_watches = []
@@ -492,6 +516,10 @@ def run_early_trend(send_func):
                             if len(new_entries) < MAX_ENTRY_PER_RUN:
                                 new_entries.append(entry)
                                 watchlist = [w for w in watchlist if (w["symbol"], w["exchange"]) != key]
+                                # سجل إن العملة دي اتبعت لها ENTRY - عشان الساعة الجاية منبعتش WATCH تاني لنفس العملة
+                                _base = sym.split("/")[0].split(":")[0].upper()
+                                entered.append({"base": _base, "symbol": sym, "exchange": ex_name, "entry_price": entry.get("entry_price") or entry.get("current_price"), "expires_at": (datetime.now(timezone.utc) + timedelta(hours=4)).isoformat()})
+                                entered_bases.add(_base)
                                 send_func(format_entry_msg(entry, entry["details"]))
                             else:
                                 watchlist = [w for w in watchlist if (w["symbol"], w["exchange"]) != key]
@@ -502,6 +530,11 @@ def run_early_trend(send_func):
                                 watch_item["high"] = float(closes[-1])
                         continue
 
+                    # لو العملة دي اتبعت لها ENTRY من أقل من 4 ساعات -> متبعتش WATCH تاني ليها
+                    # ده اللي كان بيخلي TRX يتبعت ENTRY الساعة 11 وبعدها WATCH الساعة 12:12 لنفس الصفقة
+                    _base2 = sym.split("/")[0].split(":")[0].upper()
+                    if _base2 in entered_bases:
+                        continue
                     # لو مش في المراقبة -> جرب Watch جديد
                     w = analyze_watch(sym, ex_name, ohlcv, ticker, funding, oi_change)
                     if w:
@@ -520,6 +553,7 @@ def run_early_trend(send_func):
             continue
 
     save_watchlist(watchlist)
+    save_entered(entered)
     return {
         "checked": checked,
         "failed": failed,
