@@ -1,35 +1,5 @@
 [
   {
-    "symbol": "HBAR/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 0.04947,
-    "current_price": 0.04947,
-    "high": 0.05344,
-    "entry_zone_low": 0.04550389324724192,
-    "entry_zone_high": 0.04688279910321895,
-    "invalidation": 0.044584622676590566,
-    "support": 0.0459635285325676,
-    "created_at": "2026-12-05T22:01:48.740413+00:00",
-    "expires_at": "2026-12-06T02:01:48.740413+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 66.4 +1, Funding 0.00006 +1"
-  },
-  {
-    "symbol": "ASTER/USDT",
-    "exchange": "gate",
-    "score": 6,
-    "breakout_price": 0.3858,
-    "current_price": 0.3858,
-    "high": 0.3858,
-    "entry_zone_low": 0.37074461554953836,
-    "entry_zone_high": 0.3819793008692214,
-    "invalidation": 0.3632548253364164,
-    "support": 0.37448951065609937,
-    "created_at": "2026-12-05T22:02:15.690236+00:00",
-    "expires_at": "2026-12-06T02:02:15.690236+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 58.6 +1, Funding 0.00001 +1"
-  },
-  {
     "symbol": "WIF/USDT",
     "exchange": "kucoin",
     "score": 6,
