@@ -35,7 +35,7 @@
     "score": 6,
     "breakout_price": 3.1663e-06,
     "current_price": 3.1663e-06,
-    "high": 3.1908e-06,
+    "high": 3.2434e-06,
     "entry_zone_low": 2.9988968322583253e-06,
     "entry_zone_high": 3.089772493841911e-06,
     "invalidation": 2.938313057869268e-06,
@@ -50,7 +50,7 @@
     "score": 6,
     "breakout_price": 0.09064,
     "current_price": 0.09064,
-    "high": 0.09064,
+    "high": 0.09069,
     "entry_zone_low": 0.08769703795076413,
     "entry_zone_high": 0.09035452394927213,
     "invalidation": 0.08592538061842546,
@@ -133,5 +133,35 @@
     "created_at": "2026-12-06T11:02:47.823136+00:00",
     "expires_at": "2026-12-06T15:02:47.823136+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 61.3 +1, RSI 4H 53.5 +1"
+  },
+  {
+    "symbol": "ARB/USDT",
+    "exchange": "okx",
+    "score": 6,
+    "breakout_price": 0.11343,
+    "current_price": 0.11343,
+    "high": 0.11343,
+    "entry_zone_low": 0.10294346229422321,
+    "entry_zone_high": 0.10606296115162392,
+    "invalidation": 0.10086379638928941,
+    "support": 0.10398329524669012,
+    "created_at": "2026-12-06T12:01:35.936046+00:00",
+    "expires_at": "2026-12-06T16:01:35.936046+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 70.3 +1, RSI 4H 46.9 +1"
+  },
+  {
+    "symbol": "PIEVERSE/USDT",
+    "exchange": "kucoin",
+    "score": 7,
+    "breakout_price": 3.15557,
+    "current_price": 3.15557,
+    "high": 3.15557,
+    "entry_zone_low": 2.9933510050548504,
+    "entry_zone_high": 3.0840586112686337,
+    "invalidation": 2.9328792675789948,
+    "support": 3.023586873792778,
+    "created_at": "2026-12-06T12:02:05.806366+00:00",
+    "expires_at": "2026-12-06T16:02:05.806366+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 64.8 +1, RSI 4H 54.8 +1, Funding 0.00052 +1"
   }
 ]
