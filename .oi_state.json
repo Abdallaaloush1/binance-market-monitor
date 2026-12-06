@@ -463,5 +463,670 @@
     "value": 203062336.0,
     "timestamp": 1795951190205,
     "metric": "openInterest"
+  },
+  "bybit|BTCUSDT": {
+    "value": 73876.844,
+    "timestamp": 1796555024666,
+    "metric": "Bybit OI"
+  },
+  "bybit|ETHUSDT": {
+    "value": 795756.23,
+    "timestamp": 1796555026645,
+    "metric": "Bybit OI"
+  },
+  "bybit|SOLUSDT": {
+    "value": 4729456.59999999,
+    "timestamp": 1796555028817,
+    "metric": "Bybit OI"
+  },
+  "bybit|SOXLUSDT": {
+    "value": 1495082.42,
+    "timestamp": 1796555030832,
+    "metric": "Bybit OI"
+  },
+  "bybit|ZECUSDT": {
+    "value": 118909.5,
+    "timestamp": 1796555032782,
+    "metric": "Bybit OI"
+  },
+  "bybit|XRPUSDT": {
+    "value": 177422635.6,
+    "timestamp": 1796555034786,
+    "metric": "Bybit OI"
+  },
+  "bybit|SOXSUSDT": {
+    "value": 148632.94,
+    "timestamp": 1796555036766,
+    "metric": "Bybit OI"
+  },
+  "bybit|STRKUSDT": {
+    "value": 414886615.7,
+    "timestamp": 1796555038491,
+    "metric": "Bybit OI"
+  },
+  "bybit|HYPEUSDT": {
+    "value": 3085353.9,
+    "timestamp": 1796555040484,
+    "metric": "Bybit OI"
+  },
+  "bybit|NVDAUSDT": {
+    "value": 444631.1,
+    "timestamp": 1796555042531,
+    "metric": "Bybit OI"
+  },
+  "bybit|SNDKUSDT": {
+    "value": 218729.18,
+    "timestamp": 1796555044271,
+    "metric": "Bybit OI"
+  },
+  "bybit|MSTRUSDT": {
+    "value": 316300.46,
+    "timestamp": 1796555045946,
+    "metric": "Bybit OI"
+  },
+  "bybit|ANTUSDT": {
+    "value": 938952.694,
+    "timestamp": 1796555047748,
+    "metric": "Bybit OI"
+  },
+  "bybit|EVAAUSDT": {
+    "value": 8901286.8,
+    "timestamp": 1796555049362,
+    "metric": "Bybit OI"
+  },
+  "bybit|DOGEUSDT": {
+    "value": 1167513003.0,
+    "timestamp": 1796555054378,
+    "metric": "Bybit OI"
+  },
+  "bybit|NEARUSDT": {
+    "value": 27761382.3,
+    "timestamp": 1796555056935,
+    "metric": "Bybit OI"
+  },
+  "bybit|CKBUSDT": {
+    "value": 1743275060.0,
+    "timestamp": 1796555059007,
+    "metric": "Bybit OI"
+  },
+  "bybit|CRCLUSDT": {
+    "value": 204590.24,
+    "timestamp": 1796555061093,
+    "metric": "Bybit OI"
+  },
+  "bybit|ADAUSDT": {
+    "value": 273076252.0,
+    "timestamp": 1796555063082,
+    "metric": "Bybit OI"
+  },
+  "bybit|ALGOUSDT": {
+    "value": 110036471.3,
+    "timestamp": 1796555065042,
+    "metric": "Bybit OI"
+  },
+  "bybit|QQQUSDT": {
+    "value": 47832.01,
+    "timestamp": 1796555067154,
+    "metric": "Bybit OI"
+  },
+  "bybit|MUUSDT": {
+    "value": 24492.92,
+    "timestamp": 1796555068631,
+    "metric": "Bybit OI"
+  },
+  "bybit|SUIUSDT": {
+    "value": 63289760.0,
+    "timestamp": 1796555070381,
+    "metric": "Bybit OI"
+  },
+  "bybit|COINUSDT": {
+    "value": 33530.66,
+    "timestamp": 1796555072269,
+    "metric": "Bybit OI"
+  },
+  "bybit|BTWUSDT": {
+    "value": 4201890.0,
+    "timestamp": 1796555074031,
+    "metric": "Bybit OI"
+  },
+  "bybit|KORUUSDT": {
+    "value": 1072305.8,
+    "timestamp": 1796555076640,
+    "metric": "Bybit OI"
+  },
+  "bybit|OPENAIUSDT": {
+    "value": 334.544,
+    "timestamp": 1796555078386,
+    "metric": "Bybit OI"
+  },
+  "bybit|ENAUSDT": {
+    "value": 347818095.0,
+    "timestamp": 1796555079722,
+    "metric": "Bybit OI"
+  },
+  "bybit|UAIUSDT": {
+    "value": 54676690.0,
+    "timestamp": 1796555081861,
+    "metric": "Bybit OI"
+  },
+  "bybit|BNBUSDT": {
+    "value": 168628.14,
+    "timestamp": 1796555084081,
+    "metric": "Bybit OI"
+  },
+  "bybit|TQQQUSDT": {
+    "value": 75561.82,
+    "timestamp": 1796555086327,
+    "metric": "Bybit OI"
+  },
+  "bybit|SPCXUSDT": {
+    "value": 215621.54,
+    "timestamp": 1796555087883,
+    "metric": "Bybit OI"
+  },
+  "bybit|TRUMPUSDT": {
+    "value": 18619970.5,
+    "timestamp": 1796555090045,
+    "metric": "Bybit OI"
+  },
+  "bybit|APTUSDT": {
+    "value": 24573651.52,
+    "timestamp": 1796555092164,
+    "metric": "Bybit OI"
+  },
+  "bybit|SKHYUSDT": {
+    "value": 68316.25,
+    "timestamp": 1796555094878,
+    "metric": "Bybit OI"
+  },
+  "bybit|MSTUUSDT": {
+    "value": 150972.31,
+    "timestamp": 1796555096851,
+    "metric": "Bybit OI"
+  },
+  "bybit|SQQQUSDT": {
+    "value": 28639.08,
+    "timestamp": 1796555098923,
+    "metric": "Bybit OI"
+  },
+  "bybit|EWYUSDT": {
+    "value": 20018.43999999,
+    "timestamp": 1796555100482,
+    "metric": "Bybit OI"
+  },
+  "bybit|MINIMAXUSDT": {
+    "value": 34927.29,
+    "timestamp": 1796555102433,
+    "metric": "Bybit OI"
+  },
+  "bybit|SNXXUSDT": {
+    "value": 1574830.68,
+    "timestamp": 1796555104285,
+    "metric": "Bybit OI"
+  },
+  "bybit|WLDUSDT": {
+    "value": 114779925.0,
+    "timestamp": 1796555106227,
+    "metric": "Bybit OI"
+  },
+  "bybit|SKHYNIXUSDT": {
+    "value": 15300.874,
+    "timestamp": 1796555108038,
+    "metric": "Bybit OI"
+  },
+  "bybit|XAUTUSDT": {
+    "value": 34344.69999999,
+    "timestamp": 1796555109961,
+    "metric": "Bybit OI"
+  },
+  "bybit|MEMEUSDT": {
+    "value": 8061871270.0,
+    "timestamp": 1796555111860,
+    "metric": "Bybit OI"
+  },
+  "bybit|LINKUSDT": {
+    "value": 4402745.9,
+    "timestamp": 1796555114053,
+    "metric": "Bybit OI"
+  },
+  "bybit|NBISUSDT": {
+    "value": 139528.46,
+    "timestamp": 1796555119122,
+    "metric": "Bybit OI"
+  },
+  "bybit|XLMUSDT": {
+    "value": 161229271.0,
+    "timestamp": 1796555121078,
+    "metric": "Bybit OI"
+  },
+  "bybit|OUSDT": {
+    "value": 3175505.0,
+    "timestamp": 1796555123889,
+    "metric": "Bybit OI"
+  },
+  "bybit|TAOUSDT": {
+    "value": 139684.582,
+    "timestamp": 1796555126341,
+    "metric": "Bybit OI"
+  },
+  "bybit|BMNRUSDT": {
+    "value": 196444.1,
+    "timestamp": 1796555128559,
+    "metric": "Bybit OI"
+  },
+  "bybit|UNIUSDT": {
+    "value": 4878944.3,
+    "timestamp": 1796555130791,
+    "metric": "Bybit OI"
+  },
+  "bybit|DRAMUSDT": {
+    "value": 140744.2,
+    "timestamp": 1796555133042,
+    "metric": "Bybit OI"
+  },
+  "bybit|MRVLUSDT": {
+    "value": 24596.38,
+    "timestamp": 1796555135034,
+    "metric": "Bybit OI"
+  },
+  "bybit|ARBUSDT": {
+    "value": 132755064.8,
+    "timestamp": 1796555139653,
+    "metric": "Bybit OI"
+  },
+  "bybit|HBARUSDT": {
+    "value": 340534636.0,
+    "timestamp": 1796555142080,
+    "metric": "Bybit OI"
+  },
+  "bybit|INJUSDT": {
+    "value": 1905194.7,
+    "timestamp": 1796555144235,
+    "metric": "Bybit OI"
+  },
+  "bybit|WLFIUSDT": {
+    "value": 1317981618.0,
+    "timestamp": 1796555146671,
+    "metric": "Bybit OI"
+  },
+  "bybit|JCTUSDT": {
+    "value": 2423995700.0,
+    "timestamp": 1796555149417,
+    "metric": "Bybit OI"
+  },
+  "bybit|BCHUSDT": {
+    "value": 126313.01,
+    "timestamp": 1796555152196,
+    "metric": "Bybit OI"
+  },
+  "bybit|AVAXUSDT": {
+    "value": 5159826.7,
+    "timestamp": 1796555155375,
+    "metric": "Bybit OI"
+  },
+  "bybit|CRWVUSDT": {
+    "value": 72683.06,
+    "timestamp": 1796555157674,
+    "metric": "Bybit OI"
+  },
+  "bybit|GOOGLUSDT": {
+    "value": 87473.88,
+    "timestamp": 1796555160074,
+    "metric": "Bybit OI"
+  },
+  "bybit|FARTCOINUSDT": {
+    "value": 102046522.0,
+    "timestamp": 1796555162045,
+    "metric": "Bybit OI"
+  },
+  "bybit|ONDOUSDT": {
+    "value": 93252720.0,
+    "timestamp": 1796555164222,
+    "metric": "Bybit OI"
+  },
+  "bybit|CLUSDT": {
+    "value": 229532.62,
+    "timestamp": 1796555166838,
+    "metric": "Bybit OI"
+  },
+  "bybit|AKEUSDT": {
+    "value": 6555024000.0,
+    "timestamp": 1796555168717,
+    "metric": "Bybit OI"
+  },
+  "bybit|FIGHTUSDT": {
+    "value": 462249910.0,
+    "timestamp": 1796555173461,
+    "metric": "Bybit OI"
+  },
+  "bybit|POWERUSDT": {
+    "value": 18271343.0,
+    "timestamp": 1796555175873,
+    "metric": "Bybit OI"
+  },
+  "bybit|XMRUSDT": {
+    "value": 61033.21,
+    "timestamp": 1796555178284,
+    "metric": "Bybit OI"
+  },
+  "bybit|LITEUSDT": {
+    "value": 4295.78,
+    "timestamp": 1796555180603,
+    "metric": "Bybit OI"
+  },
+  "bybit|HOODUSDT": {
+    "value": 39729.72,
+    "timestamp": 1796555182470,
+    "metric": "Bybit OI"
+  },
+  "bybit|LTCUSDT": {
+    "value": 1051873.1,
+    "timestamp": 1796555184354,
+    "metric": "Bybit OI"
+  },
+  "bybit|MUUUSDT": {
+    "value": 133678.5,
+    "timestamp": 1796555186455,
+    "metric": "Bybit OI"
+  },
+  "bybit|AAVEUSDT": {
+    "value": 345371.5,
+    "timestamp": 1796555190913,
+    "metric": "Bybit OI"
+  },
+  "bybit|SPYUSDT": {
+    "value": 15796.46,
+    "timestamp": 1796555192913,
+    "metric": "Bybit OI"
+  },
+  "bybit|TRXUSDT": {
+    "value": 195888762.0,
+    "timestamp": 1796555309211,
+    "metric": "Bybit OI"
+  },
+  "bybit|PENGUUSDT": {
+    "value": 2208899730.0,
+    "timestamp": 1796555318593,
+    "metric": "Bybit OI"
+  },
+  "bybit|OPUSDT": {
+    "value": 78483602.8,
+    "timestamp": 1796555321333,
+    "metric": "Bybit OI"
+  },
+  "bybit|ETCUSDT": {
+    "value": 1121598.2,
+    "timestamp": 1796555327038,
+    "metric": "Bybit OI"
+  },
+  "bybit|PAXGUSDT": {
+    "value": 5506.452,
+    "timestamp": 1796555332190,
+    "metric": "Bybit OI"
+  },
+  "bybit|TIAUSDT": {
+    "value": 20503894.39999999,
+    "timestamp": 1796555342265,
+    "metric": "Bybit OI"
+  },
+  "bybit|ICPUSDT": {
+    "value": 4202037.2,
+    "timestamp": 1796555350678,
+    "metric": "Bybit OI"
+  },
+  "bybit|PIEVERSEUSDT": {
+    "value": 5215015.0,
+    "timestamp": 1796555358502,
+    "metric": "Bybit OI"
+  },
+  "bybit|ZROUSDT": {
+    "value": 16075203.4,
+    "timestamp": 1796555361683,
+    "metric": "Bybit OI"
+  },
+  "bybit|VVVUSDT": {
+    "value": 1228830.87,
+    "timestamp": 1796555364499,
+    "metric": "Bybit OI"
+  },
+  "bybit|BLESSUSDT": {
+    "value": 303262810.0,
+    "timestamp": 1796555367415,
+    "metric": "Bybit OI"
+  },
+  "bybit|FETUSDT": {
+    "value": 3900382.0,
+    "timestamp": 1796555373775,
+    "metric": "Bybit OI"
+  },
+  "bybit|ETHFIUSDT": {
+    "value": 21881771.1,
+    "timestamp": 1796555379638,
+    "metric": "Bybit OI"
+  },
+  "bybit|SAMSUNGUSDT": {
+    "value": 23367.52,
+    "timestamp": 1796555393440,
+    "metric": "Bybit OI"
+  },
+  "bybit|VIRTUALUSDT": {
+    "value": 12290606.0,
+    "timestamp": 1796555395882,
+    "metric": "Bybit OI"
+  },
+  "bybit|AVGOUSDT": {
+    "value": 7066.14,
+    "timestamp": 1796555404117,
+    "metric": "Bybit OI"
+  },
+  "bybit|TSLAUSDT": {
+    "value": 26005.98,
+    "timestamp": 1796555414504,
+    "metric": "Bybit OI"
+  },
+  "bybit|XAUUSDT": {
+    "value": 27057.322,
+    "timestamp": 1796555436004,
+    "metric": "Bybit OI"
+  },
+  "bybit|QNTUSDT": {
+    "value": 53826.3,
+    "timestamp": 1796555466642,
+    "metric": "Bybit OI"
+  },
+  "bybit|RIVERUSDT": {
+    "value": 3564795.6,
+    "timestamp": 1796555512962,
+    "metric": "Bybit OI"
+  },
+  "bybit|DOTUSDT": {
+    "value": 22374439.6,
+    "timestamp": 1796555518292,
+    "metric": "Bybit OI"
+  },
+  "bybit|ASTERUSDT": {
+    "value": 60096674.0,
+    "timestamp": 1796555542336,
+    "metric": "Bybit OI"
+  },
+  "bybit|USELESSUSDT": {
+    "value": 59704324.0,
+    "timestamp": 1796555553949,
+    "metric": "Bybit OI"
+  },
+  "bybit|KASUSDT": {
+    "value": 141730720.0,
+    "timestamp": 1796555557935,
+    "metric": "Bybit OI"
+  },
+  "bybit|WIFUSDT": {
+    "value": 53680286.0,
+    "timestamp": 1796555559237,
+    "metric": "Bybit OI"
+  },
+  "bybit|RENDERUSDT": {
+    "value": 3302391.9,
+    "timestamp": 1796555563218,
+    "metric": "Bybit OI"
+  },
+  "bybit|TWTUSDT": {
+    "value": 7044465.0,
+    "timestamp": 1796555573192,
+    "metric": "Bybit OI"
+  },
+  "bybit|FHEUSDT": {
+    "value": 65886480.0,
+    "timestamp": 1796555577981,
+    "metric": "Bybit OI"
+  },
+  "bybit|HEMIUSDT": {
+    "value": 116839916.0,
+    "timestamp": 1796555586585,
+    "metric": "Bybit OI"
+  },
+  "bybit|CAKEUSDT": {
+    "value": 1184688.8,
+    "timestamp": 1796555587973,
+    "metric": "Bybit OI"
+  },
+  "bybit|ZEREBROUSDT": {
+    "value": 181604690.0,
+    "timestamp": 1796555589605,
+    "metric": "Bybit OI"
+  },
+  "bybit|CLOUSDT": {
+    "value": 15329798.0,
+    "timestamp": 1796555591191,
+    "metric": "Bybit OI"
+  },
+  "bybit|4USDT": {
+    "value": 88169690.0,
+    "timestamp": 1796555592748,
+    "metric": "Bybit OI"
+  },
+  "bybit|MYXUSDT": {
+    "value": 36252824.0,
+    "timestamp": 1796555597492,
+    "metric": "Bybit OI"
+  },
+  "bybit|SOMIUSDT": {
+    "value": 6741842.2,
+    "timestamp": 1796555602127,
+    "metric": "Bybit OI"
+  },
+  "bybit|ALPINEUSDT": {
+    "value": 1720843.8,
+    "timestamp": 1796555606962,
+    "metric": "Bybit OI"
+  },
+  "bybit|ZKUSDT": {
+    "value": 548774963.0,
+    "timestamp": 1796555608604,
+    "metric": "Bybit OI"
+  },
+  "bybit|FOLKSUSDT": {
+    "value": 550371.19999999,
+    "timestamp": 1796555611898,
+    "metric": "Bybit OI"
+  },
+  "bybit|FFUSDT": {
+    "value": 105110611.0,
+    "timestamp": 1796555614931,
+    "metric": "Bybit OI"
+  },
+  "bybit|ALLOUSDT": {
+    "value": 6342758.0,
+    "timestamp": 1796555616624,
+    "metric": "Bybit OI"
+  },
+  "bybit|VETUSDT": {
+    "value": 567754614.0,
+    "timestamp": 1796555619743,
+    "metric": "Bybit OI"
+  },
+  "bybit|JASMYUSDT": {
+    "value": 753495458.0,
+    "timestamp": 1796555627576,
+    "metric": "Bybit OI"
+  },
+  "bybit|XANUSDT": {
+    "value": 96641886.0,
+    "timestamp": 1796555629139,
+    "metric": "Bybit OI"
+  },
+  "bybit|RAVEUSDT": {
+    "value": 11925479.0,
+    "timestamp": 1796555633921,
+    "metric": "Bybit OI"
+  },
+  "bybit|ZBTUSDT": {
+    "value": 7693100.6,
+    "timestamp": 1796555635629,
+    "metric": "Bybit OI"
+  },
+  "bybit|APEUSDT": {
+    "value": 64099518.8,
+    "timestamp": 1796555649929,
+    "metric": "Bybit OI"
+  },
+  "bybit|LIGHTUSDT": {
+    "value": 5706660.0,
+    "timestamp": 1796555654653,
+    "metric": "Bybit OI"
+  },
+  "bybit|MELANIAUSDT": {
+    "value": 16769792.2,
+    "timestamp": 1796555656297,
+    "metric": "Bybit OI"
+  },
+  "bybit|SUSDT": {
+    "value": 86914796.0,
+    "timestamp": 1796555657983,
+    "metric": "Bybit OI"
+  },
+  "bybit|LDOUSDT": {
+    "value": 36938325.2,
+    "timestamp": 1796555661001,
+    "metric": "Bybit OI"
+  },
+  "bybit|ZENUSDT": {
+    "value": 326315.0,
+    "timestamp": 1796555664147,
+    "metric": "Bybit OI"
+  },
+  "bybit|CRVUSDT": {
+    "value": 44192299.0,
+    "timestamp": 1796555665803,
+    "metric": "Bybit OI"
+  },
+  "bybit|MUSDT": {
+    "value": 3944672.0,
+    "timestamp": 1796555667477,
+    "metric": "Bybit OI"
+  },
+  "bybit|FILUSDT": {
+    "value": 16355144.1,
+    "timestamp": 1796555668877,
+    "metric": "Bybit OI"
+  },
+  "bybit|SPXUSDT": {
+    "value": 22182518.0,
+    "timestamp": 1796555672033,
+    "metric": "Bybit OI"
+  },
+  "bybit|IRYSUSDT": {
+    "value": 75011980.0,
+    "timestamp": 1796555678870,
+    "metric": "Bybit OI"
+  },
+  "bybit|SEIUSDT": {
+    "value": 132781582.0,
+    "timestamp": 1796555681965,
+    "metric": "Bybit OI"
+  },
+  "bybit|GRAMUSDT": {
+    "value": 16678506.6,
+    "timestamp": 1796555686896,
+    "metric": "Bybit OI"
   }
 }
