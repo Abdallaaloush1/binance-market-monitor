@@ -43,5 +43,35 @@
     "created_at": "2026-12-06T00:02:11.136499+00:00",
     "expires_at": "2026-12-06T04:02:11.136499+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 56.9 +1, Funding 0.00005 +1"
+  },
+  {
+    "symbol": "ASTER/USDT",
+    "exchange": "mexc",
+    "score": 6,
+    "breakout_price": 0.3894,
+    "current_price": 0.3894,
+    "high": 0.3894,
+    "entry_zone_low": 0.373306591229268,
+    "entry_zone_high": 0.38461891217560945,
+    "invalidation": 0.365765043931707,
+    "support": 0.3770773648780485,
+    "created_at": "2026-12-06T01:01:58.801783+00:00",
+    "expires_at": "2026-12-06T05:01:58.801783+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 60.5 +1, Funding 0.00005 +1"
+  },
+  {
+    "symbol": "PIEVERSE/USDT",
+    "exchange": "kucoin",
+    "score": 7,
+    "breakout_price": 3.08854,
+    "current_price": 3.08854,
+    "high": 3.08854,
+    "entry_zone_low": 2.8749982382084687,
+    "entry_zone_high": 2.9621193969420587,
+    "invalidation": 2.8169174657194085,
+    "support": 2.9040386244529985,
+    "created_at": "2026-12-06T01:02:03.741392+00:00",
+    "expires_at": "2026-12-06T05:02:03.741392+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 65.2 +1, RSI 4H 56.6 +1, Funding 0.00057 +1"
   }
 ]
