@@ -5,5 +5,12 @@
     "score": 6,
     "symbol": "SPCXSTOCK/USDT:USDT",
     "exchange": "mexc"
+  },
+  "CL|bitget": {
+    "stage": "early",
+    "expires_at": "2026-12-06T21:02:37.080059+00:00",
+    "score": 6,
+    "symbol": "CL/USDT:USDT",
+    "exchange": "bitget"
   }
 }
