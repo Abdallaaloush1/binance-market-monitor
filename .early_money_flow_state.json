@@ -1,9 +1,9 @@
 {
-  "SPY|mexc": {
+  "CRCLSTOCK|mexc": {
     "stage": "early",
-    "expires_at": "2026-12-07T16:02:19.826071+00:00",
+    "expires_at": "2026-12-07T20:02:28.645668+00:00",
     "score": 6,
-    "symbol": "SPY/USDT:USDT",
+    "symbol": "CRCLSTOCK/USDT:USDT",
     "exchange": "mexc"
   }
 }
