@@ -1,35 +1,5 @@
 [
   {
-    "symbol": "NVDAX/USDT",
-    "exchange": "kucoin",
-    "score": 6,
-    "breakout_price": 141.34,
-    "current_price": 141.34,
-    "high": 142.49,
-    "entry_zone_low": 135.5381805672465,
-    "entry_zone_high": 139.6453981601934,
-    "invalidation": 132.80003550528193,
-    "support": 136.9072530982288,
-    "created_at": "2026-12-06T19:01:28.810501+00:00",
-    "expires_at": "2026-12-06T23:01:28.810501+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 74.0 +1, RSI 4H 46.3 +1"
-  },
-  {
-    "symbol": "SPYX/USDT",
-    "exchange": "kucoin",
-    "score": 6,
-    "breakout_price": 732.23,
-    "current_price": 732.23,
-    "high": 732.79,
-    "entry_zone_low": 721.3686478374469,
-    "entry_zone_high": 743.2283038325211,
-    "invalidation": 706.7955438407308,
-    "support": 728.655199835805,
-    "created_at": "2026-12-06T19:01:30.446505+00:00",
-    "expires_at": "2026-12-06T23:01:30.446505+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 58.5 +1, RSI 4H 51.0 +1"
-  },
-  {
     "symbol": "MUX/USDT",
     "exchange": "kucoin",
     "score": 6,
@@ -65,7 +35,7 @@
     "score": 6,
     "breakout_price": 0.26337,
     "current_price": 0.26337,
-    "high": 0.26337,
+    "high": 0.26405,
     "entry_zone_low": 0.2585693513373931,
     "entry_zone_high": 0.266404786226405,
     "invalidation": 0.25334572807805184,
@@ -88,5 +58,20 @@
     "created_at": "2026-12-06T22:12:47.897627+00:00",
     "expires_at": "2026-12-07T02:12:47.897627+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 70.6 +1, RSI 4H 46.3 +1"
+  },
+  {
+    "symbol": "BGB/USDT",
+    "exchange": "bitget",
+    "score": 6,
+    "breakout_price": 1.3227,
+    "current_price": 1.3227,
+    "high": 1.3227,
+    "entry_zone_low": 1.2964805801678307,
+    "entry_zone_high": 1.3357678704759468,
+    "invalidation": 1.2702890532957534,
+    "support": 1.3095763436038694,
+    "created_at": "2026-12-07T00:01:43.630850+00:00",
+    "expires_at": "2026-12-07T04:01:43.630850+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 64.5 +1, Funding 0.00010 +1"
   }
 ]
