@@ -1,20 +1,5 @@
 [
   {
-    "symbol": "ELSA/USDT",
-    "exchange": "kucoin",
-    "score": 6,
-    "breakout_price": 0.107,
-    "current_price": 0.107,
-    "high": 0.11695,
-    "entry_zone_low": 0.09324979114479183,
-    "entry_zone_high": 0.09607554239160371,
-    "invalidation": 0.09136595698025057,
-    "support": 0.09419170822706245,
-    "created_at": "2026-12-07T08:01:47.523057+00:00",
-    "expires_at": "2026-12-07T12:01:47.523057+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 4H 66.2 +1, Funding 0.00005 +1"
-  },
-  {
     "symbol": "PIEVERSE/USDT",
     "exchange": "gate",
     "score": 6,
