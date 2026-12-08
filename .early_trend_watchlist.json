@@ -1,50 +1,5 @@
 [
   {
-    "symbol": "STRK/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 0.0603,
-    "current_price": 0.0603,
-    "high": 0.06134,
-    "entry_zone_low": 0.055030514102677446,
-    "entry_zone_high": 0.05669810543912222,
-    "invalidation": 0.0539187865450476,
-    "support": 0.05558637788149237,
-    "created_at": "2026-12-08T03:54:29.958776+00:00",
-    "expires_at": "2026-12-08T07:54:29.958776+00:00",
-    "details": "\u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, \u0641\u0648\u0644\u064a\u0648\u0645 x2.0 +2, RSI 1H 58.4 +1, RSI 4H 56.5 +1"
-  },
-  {
-    "symbol": "LTC/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 35.4,
-    "current_price": 35.4,
-    "high": 36.06,
-    "entry_zone_low": 34.54443081198304,
-    "entry_zone_high": 35.591231745679494,
-    "invalidation": 33.846563522852065,
-    "support": 34.893364456548525,
-    "created_at": "2026-12-08T03:54:33.997447+00:00",
-    "expires_at": "2026-12-08T07:54:33.997447+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 61.2 +1, Funding 0.00004 +1"
-  },
-  {
-    "symbol": "SKYAI/USDT",
-    "exchange": "kucoin",
-    "score": 6,
-    "breakout_price": 0.04018,
-    "current_price": 0.04018,
-    "high": 0.04068,
-    "entry_zone_low": 0.03543485464631883,
-    "entry_zone_high": 0.0365086381204497,
-    "invalidation": 0.034718998996898245,
-    "support": 0.03579278247102912,
-    "created_at": "2026-12-08T03:55:05.316139+00:00",
-    "expires_at": "2026-12-08T07:55:05.316139+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 4H 64.6 +1, Funding 0.00016 +1"
-  },
-  {
     "symbol": "NEAR/USDT",
     "exchange": "okx",
     "score": 6,
@@ -75,18 +30,18 @@
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 57.7 +1, RSI 4H 60.9 +1"
   },
   {
-    "symbol": "SEI/USDT",
-    "exchange": "kucoin",
+    "symbol": "TRX/USDT",
+    "exchange": "okx",
     "score": 6,
-    "breakout_price": 0.03184,
-    "current_price": 0.03184,
-    "high": 0.03184,
-    "entry_zone_low": 0.030840797552856822,
-    "entry_zone_high": 0.031775367175670664,
-    "invalidation": 0.030217751137647592,
-    "support": 0.031152320760461438,
-    "created_at": "2026-12-08T07:01:53.901531+00:00",
-    "expires_at": "2026-12-08T11:01:53.901531+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 65.5 +1, RSI 4H 47.2 +1"
+    "breakout_price": 0.26641,
+    "current_price": 0.26641,
+    "high": 0.26641,
+    "entry_zone_low": 0.2629342292478462,
+    "entry_zone_high": 0.2709019331644476,
+    "invalidation": 0.2576224266367786,
+    "support": 0.26559013055338,
+    "created_at": "2026-12-08T08:01:27.382799+00:00",
+    "expires_at": "2026-12-08T12:01:27.382799+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 64.1 +1, Funding 0.00007 +1"
   }
 ]
