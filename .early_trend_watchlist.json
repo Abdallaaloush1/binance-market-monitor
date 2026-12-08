@@ -35,7 +35,7 @@
     "score": 6,
     "breakout_price": 0.04018,
     "current_price": 0.04018,
-    "high": 0.04018,
+    "high": 0.04068,
     "entry_zone_low": 0.03543485464631883,
     "entry_zone_high": 0.0365086381204497,
     "invalidation": 0.034718998996898245,
@@ -50,7 +50,7 @@
     "score": 6,
     "breakout_price": 2.95,
     "current_price": 2.95,
-    "high": 2.95,
+    "high": 2.96,
     "entry_zone_low": 2.8462158242079525,
     "entry_zone_high": 2.9324647885778905,
     "invalidation": 2.788716514627994,
@@ -58,5 +58,35 @@
     "created_at": "2026-12-08T05:01:13.828949+00:00",
     "expires_at": "2026-12-08T09:01:13.828949+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 62.9 +1, Funding 0.00010 +1"
+  },
+  {
+    "symbol": "TRX/USDT",
+    "exchange": "okx",
+    "score": 6,
+    "breakout_price": 0.26629,
+    "current_price": 0.26629,
+    "high": 0.26629,
+    "entry_zone_low": 0.26278222818190117,
+    "entry_zone_high": 0.27074532600559514,
+    "invalidation": 0.2574734962994385,
+    "support": 0.2654365941231325,
+    "created_at": "2026-12-08T06:01:22.379667+00:00",
+    "expires_at": "2026-12-08T10:01:22.379667+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 62.9 +1, Funding 0.00001 +1"
+  },
+  {
+    "symbol": "AAVE/USDT",
+    "exchange": "gate",
+    "score": 6,
+    "breakout_price": 86.28,
+    "current_price": 86.28,
+    "high": 86.28,
+    "entry_zone_low": 84.2397064588711,
+    "entry_zone_high": 86.79242483641265,
+    "invalidation": 82.53789420717673,
+    "support": 85.09061258471829,
+    "created_at": "2026-12-08T06:01:43.217292+00:00",
+    "expires_at": "2026-12-08T10:01:43.217292+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 61.5 +1, RSI 4H 45.4 +1"
   }
 ]
