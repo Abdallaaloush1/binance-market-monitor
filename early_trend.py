@@ -32,12 +32,28 @@ STABLECOINS = {"USDT","USDC","USDE","DAI","FDUSD","TUSD","USDG","USDGO","USDO","
 R_CRYPTO_WHITELIST = {"RENDER","RUNE","ROSE","RAY","RLC","RNDR","RSR","RVN","RPL","REQ","RIF","RAD","RARE","RBN","RARI","RDNT","RATS","RNS","RBX","RBC","RNT","RING","RIDE","RND","RACA","RFOX","RMRK","RWA","RHEA"}
 # OKX / Gate أسهم مرمزة بتبدأ بـ X: XNVDA=Nvidia, XAAPL=Apple, XTSLA=Tesla - مش كريبتو
 X_CRYPTO_WHITELIST = {"XRP","XLM","XMR","XTZ","XCH","XEC","XRD","XDC","XPR","XAI","XNO","XEM","XCN","XEN","XAVA","XBT","XVS","XVG","XEM","XFT","XPLA","XPRT","XNY","XEP","XCAD","XDEFI","XDB","XKI","XMD","XNL","XRD","XRT"}
-STOCK_TOKENS = {"XAUT", "XAUP", "PAXG", "XAU", "RGLD","RWMT","RCSCO","RQQQ","RASML","RXLF","RNVDA","RAAPL","RMSFT","RTSLA","RGOOG","RAMZN","RMETA","RCOIN","RHOOD","RPLTR","RAMD","RINTC","RABNB","RJPM","RV","RSPX","RNDX","RDJI","RTSM","RARM","RUAL","RDAL","RBA","RCAT","RHD","RMA","RVISA","RMAST","RPYPL","RGOOGL","RBRK","RCRM","RADBE","RORCL","RUNH","RGDX","RAVGO","RIWM","RTTWO","RCRWD","RTGT"}
+STOCK_TOKENS = {"XAUT", "XAUP", "PAXG", "XAU", "RGLD","RWMT","RCSCO","RQQQ","RASML","RXLF","RNVDA","RAAPL","RMSFT","RTSLA","RGOOG","RAMZN","RMETA","RCOIN","RHOOD","RPLTR","RAMD","RINTC","RABNB","RJPM","RV","RSPX","RNDX","RDJI","RTSM","RARM","RUAL","RDAL","RBA","RCAT","RHD","RMA","RVISA","RMAST","RPYPL","RGOOGL","RBRK","RCRM","RADBE","RORCL","RUNH","RGDX","RAVGO","RIWM","RTTWO","RCRWD","RTGT",
+# أسهم مرمزة من غير بادئة R/X - دي اللي بتعدي زي NVDX
+"NVDX","NVDA","NVDAX","AAPLX","AAPL","TSLAX","TSLA","GOOGLX","GOOGL","GOOG","AMZNX","AMZN","METAX","META","MSFTX","MSFT","NFLX","NFLXX","AMD","AMDX","INTC","COIN","HOOD","PLTR","SPX","SPX500","NDX","NDX100","DJI","DJI30","QQQ","SPY","DIA","IWM","AAPL","NVDA","TSLA","AMZN","GOOG","META","MSFT","AMD","INTC","AVGO","CRM","ADBE","ORCL","UNH","GDX","COST","MCD","DIS","V","MA","JPM","BAC","WMT","HD","CAT","BA","UAL","DAL","ARM","TSM","ASML","CRWD","TGT","PLTR","HOOD","COIN","MSTR","RIOT","MARA","CLSK",
+# أسهم مرمزة بصيغة X + سهم على Gate/OKX/Bitget - NVDX مثال
+"XNVDX","XNVDA","XNVD","XAAPL","XTSLA","XGOOG","XAMZN","XMETA","XMSFT","XAMD","XINTC","XCOIN","XHOOD","XPLTR","XSPX","XNDX",
+# عملات وهمية مش كريبتو - ذهب وفضة وسلع
+"XAU","XAG","XPT","XPD","USOIL","UKOIL","GOLD","SILVER","OIL","NGAS","WHEAT","CORN"}
+
+# تيكرز أسهم أمريكية معروفة - لو العملة اسمها كده يبقى سهم مش كريبتو
+US_STOCK_TICKERS = {"NVDA","AAPL","TSLA","GOOG","GOOGL","AMZN","META","MSFT","AMD","INTC","AVGO","NFLX","CRM","ADBE","ORCL","UNH","COST","MCD","DIS","V","MA","JPM","BAC","WMT","HD","CAT","BA","UAL","DAL","ARM","TSM","ASML","CRWD","TGT","PLTR","HOOD","COIN","MSTR","SPY","QQQ","DIA","IWM","SPX","NDX","DJI"}
 
 def is_stock_token(base, exchange):
     base = base.upper()
     ex = exchange.lower()
     if base in STOCK_TOKENS:
+        return True
+    # NVDX / AAPLX / TSLAX : سهم + X في الآخر على Bitget/Gate - دي أسهم مرمزة مش كريبتو
+    # الكريبتو الحقيقي اللي بينتهي بـ X زي IMX و ARB و OP مش في القايمة دي فمش هيتأثر
+    if base in {"NVDX","AAPLX","TSLAX","GOOGLX","AMZNX","METAX","MSFTX","NFLXX","AMDX","COINX","HOODX","PLTRX","SPXX","NDXX"}:
+        return True
+    # لو الاسم نفسه تيكر سهم أمريكي بالظبط - NVDA, AAPL, TSLA - يبقى سهم
+    if base in US_STOCK_TICKERS:
         return True
     # Bitget: R + سهم -> RUNH, RGDX, RAVGO
     if ex == "bitget" and base.startswith("R") and base not in R_CRYPTO_WHITELIST:
@@ -116,6 +132,30 @@ def calc_rsi(closes, period=14):
         return 100.0
     rs = avg_gain / avg_loss
     return 100 - (100 / (1 + rs))
+
+
+def get_btc_regime(ex):
+    """نحدد السوق Bear ولا لا من BTC على 1H. لو BTC تحت EMA50 وتحت EMA200 -> Bear Mode"""
+    try:
+        ohlcv = ex.fetch_ohlcv("BTC/USDT:USDT", "1h", limit=210)
+    except Exception:
+        try:
+            ohlcv = ex.fetch_ohlcv("BTC/USDT", "1h", limit=210)
+        except Exception:
+            return False, "unknown"
+    closes = [c[4] for c in ohlcv]
+    if len(closes) < 200:
+        return False, "unknown"
+    ema50 = calc_ema(closes, 50)
+    ema200 = calc_ema(closes, 200)
+    last = closes[-1]
+    # هبوط 24 ساعة
+    chg24 = (last - closes[-24]) / closes[-24] * 100 if len(closes) >= 24 else 0
+    if last < ema50 and last < ema200:
+        return True, f"BTC تحت EMA50/EMA200 - هبوط 24h {chg24:.1f}%"
+    if chg24 < -3:
+        return True, f"BTC هبوط قوي 24h {chg24:.1f}%"
+    return False, f"BTC فوق المتوسطات - هبوط 24h {chg24:.1f}%"
 
 
 def is_rejection_candle(ohlcv):
@@ -437,6 +477,18 @@ def run_early_trend(send_func):
     ترجع تقرير تشخيص
     """
     exchanges = ["binance", "binanceus", "okx", "bitget", "gate", "mexc", "kucoin"]  # Binance via vision (direct HTTP, no CCXT). Bybit محظورة من أمريكا زي Binance - شلناها. MEXC و KuCoin بيشتغلوا من GitHub وفيهم ICNT/SPACE
+    # --- Bear Market Mode: لو BTC في هبوط، ارفع الفلاتر عشان الصفقات متضربش وقف ---
+    bear_mode = False
+    bear_reason = ""
+    try:
+        _tmp = get_exchange_instance("okx")
+        if _tmp:
+            bear_mode, bear_reason = get_btc_regime(_tmp)
+    except Exception:
+        bear_mode = False
+    # في Bear Mode: WATCH من 6 -> 7، ENTRY من 8 -> 9. الصفقات الضعيفة متتبعتش
+    _watch_min = 7 if bear_mode else WATCH_MIN_SCORE
+    _entry_min = 9 if bear_mode else ENTRY_MIN_SCORE
     watchlist = load_watchlist()
     entered = load_entered()
     entered_bases = {e["base"].upper() for e in entered}
@@ -447,6 +499,12 @@ def run_early_trend(send_func):
     checked = 0
     failed = 0
     seen_bases = set()  # منع تكرار نفس العملة من 3 منصات - SOL مرة واحدة بس
+    # طبّق حدود Bear Mode على التشغيلة دي
+    import builtins as _b
+    _orig_watch = WATCH_MIN_SCORE
+    _orig_entry = ENTRY_MIN_SCORE
+    globals()["WATCH_MIN_SCORE"] = _watch_min
+    globals()["ENTRY_MIN_SCORE"] = _entry_min
 
     for ex_name in exchanges:
         try:
@@ -554,10 +612,14 @@ def run_early_trend(send_func):
 
     save_watchlist(watchlist)
     save_entered(entered)
+    globals()["WATCH_MIN_SCORE"] = _orig_watch
+    globals()["ENTRY_MIN_SCORE"] = _orig_entry
     return {
         "checked": checked,
         "failed": failed,
         "watchlist_total": len(watchlist),
         "new_watches": len(new_watches),
         "new_entries": len(new_entries),
+        "bear_mode": bear_mode,
+        "bear_reason": bear_reason,
     }
