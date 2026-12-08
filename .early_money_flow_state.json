@@ -1,16 +1,1 @@
-{
-  "ORCL|gate": {
-    "stage": "early",
-    "expires_at": "2026-12-08T19:02:14.074689+00:00",
-    "score": 6,
-    "symbol": "ORCL/USDT:USDT",
-    "exchange": "gate"
-  },
-  "SQQQ|mexc": {
-    "stage": "early",
-    "expires_at": "2026-12-08T19:02:14.074689+00:00",
-    "score": 6,
-    "symbol": "SQQQ/USDT:USDT",
-    "exchange": "mexc"
-  }
-}
+{}
