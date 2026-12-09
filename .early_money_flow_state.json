@@ -5,5 +5,12 @@
     "score": 6,
     "symbol": "USOIL/USDT:USDT",
     "exchange": "mexc"
+  },
+  "SKHYSTOCK|mexc": {
+    "stage": "early",
+    "expires_at": "2026-12-09T20:02:23.718413+00:00",
+    "score": 6,
+    "symbol": "SKHYSTOCK/USDT:USDT",
+    "exchange": "mexc"
   }
 }
