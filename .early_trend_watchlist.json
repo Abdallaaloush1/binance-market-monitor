@@ -1,35 +1,5 @@
 [
   {
-    "symbol": "HYPE/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 64.008,
-    "current_price": 64.008,
-    "high": 64.008,
-    "entry_zone_low": 60.254286029156745,
-    "entry_zone_high": 62.08017348458574,
-    "invalidation": 59.03702772553741,
-    "support": 60.86291518096641,
-    "created_at": "2026-12-09T15:01:23.038596+00:00",
-    "expires_at": "2026-12-09T19:01:23.038596+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 4H 67.2 +1, Funding 0.00007 +1"
-  },
-  {
-    "symbol": "GOLD(XAUT)/USDT",
-    "exchange": "mexc",
-    "score": 6,
-    "breakout_price": 3777.05,
-    "current_price": 3777.05,
-    "high": 3777.05,
-    "entry_zone_low": 3719.211429661191,
-    "entry_zone_high": 3831.914806317591,
-    "invalidation": 3644.075845223591,
-    "support": 3756.779221879991,
-    "created_at": "2026-12-09T15:01:53.129651+00:00",
-    "expires_at": "2026-12-09T19:01:53.129651+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 61.3 +1, RSI 4H 54.0 +1"
-  },
-  {
     "symbol": "PIEVERSE/USDT",
     "exchange": "kucoin",
     "score": 6,
@@ -58,5 +28,20 @@
     "created_at": "2026-12-09T18:01:51.709606+00:00",
     "expires_at": "2026-12-09T22:01:51.709606+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 69.2 +1, Funding 0.00035 +1"
+  },
+  {
+    "symbol": "SPYX/USDT",
+    "exchange": "kucoin",
+    "score": 6,
+    "breakout_price": 726.92,
+    "current_price": 726.92,
+    "high": 726.92,
+    "entry_zone_low": 716.0818368377066,
+    "entry_zone_high": 737.7812864388493,
+    "invalidation": 701.6155371036116,
+    "support": 723.3149867047542,
+    "created_at": "2026-12-09T20:02:05.867995+00:00",
+    "expires_at": "2026-12-10T00:02:05.867995+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 58.1 +1, RSI 4H 48.9 +1"
   }
 ]
