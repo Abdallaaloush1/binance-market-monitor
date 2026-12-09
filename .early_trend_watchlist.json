@@ -90,21 +90,6 @@
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 63.9 +1, RSI 4H 55.4 +1, Funding 0.00007 +1"
   },
   {
-    "symbol": "XRP/USDT",
-    "exchange": "okx",
-    "score": 7,
-    "breakout_price": 0.8004,
-    "current_price": 0.8004,
-    "high": 0.8004,
-    "entry_zone_low": 0.7845027413720558,
-    "entry_zone_high": 0.8082755517166635,
-    "invalidation": 0.7686542011423173,
-    "support": 0.7924270114869251,
-    "created_at": "2026-12-09T11:01:13.379993+00:00",
-    "expires_at": "2026-12-09T15:01:13.379993+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 58.8 +1, RSI 4H 60.2 +1, Funding 0.00009 +1"
-  },
-  {
     "symbol": "BNB/USDT",
     "exchange": "okx",
     "score": 6,
@@ -118,5 +103,20 @@
     "created_at": "2026-12-09T11:01:16.745004+00:00",
     "expires_at": "2026-12-09T15:01:16.745004+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 55.6 +1, RSI 4H 52.3 +1"
+  },
+  {
+    "symbol": "MTX/USDT",
+    "exchange": "bitget",
+    "score": 6,
+    "breakout_price": 1.1681,
+    "current_price": 1.1681,
+    "high": 1.1681,
+    "entry_zone_low": 1.1010997942147298,
+    "entry_zone_high": 1.1344664546454792,
+    "invalidation": 1.0788553539275636,
+    "support": 1.112222014358313,
+    "created_at": "2026-12-09T12:01:12.301896+00:00",
+    "expires_at": "2026-12-09T16:01:12.301896+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 52.9 +1, RSI 4H 56.5 +1"
   }
 ]
