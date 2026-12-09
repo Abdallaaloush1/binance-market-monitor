@@ -5,7 +5,7 @@
     "score": 7,
     "breakout_price": 80.77,
     "current_price": 80.77,
-    "high": 80.77,
+    "high": 81.08,
     "entry_zone_low": 78.26133081260903,
     "entry_zone_high": 80.632886291779,
     "invalidation": 76.68029382649571,
@@ -20,7 +20,7 @@
     "score": 7,
     "breakout_price": 0.26951,
     "current_price": 0.26951,
-    "high": 0.26951,
+    "high": 0.26985,
     "entry_zone_low": 0.26551952184989847,
     "entry_zone_high": 0.27356556796656206,
     "invalidation": 0.26015549110545605,
@@ -43,5 +43,20 @@
     "created_at": "2026-12-09T09:31:30.119436+00:00",
     "expires_at": "2026-12-09T13:31:30.119436+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 64.7 +1, RSI 4H 48.3 +1"
+  },
+  {
+    "symbol": "GOLD(XAUT)/USDT",
+    "exchange": "mexc",
+    "score": 6,
+    "breakout_price": 3765.44,
+    "current_price": 3765.44,
+    "high": 3765.44,
+    "entry_zone_low": 3713.882935799198,
+    "entry_zone_high": 3826.4248429446284,
+    "invalidation": 3638.8549977022444,
+    "support": 3751.3969048476747,
+    "created_at": "2026-12-09T10:01:43.997223+00:00",
+    "expires_at": "2026-12-09T14:01:43.997223+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 56.6 +1, RSI 4H 51.7 +1"
   }
 ]
