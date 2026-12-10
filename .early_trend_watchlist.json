@@ -1,50 +1,5 @@
 [
   {
-    "symbol": "ZEC/USDT",
-    "exchange": "okx",
-    "score": 7,
-    "breakout_price": 800.88,
-    "current_price": 800.88,
-    "high": 801.63,
-    "entry_zone_low": 767.1786793817878,
-    "entry_zone_high": 790.4265181509329,
-    "invalidation": 751.6801202023577,
-    "support": 774.9279589715028,
-    "created_at": "2026-12-10T04:01:19.519614+00:00",
-    "expires_at": "2026-12-10T08:01:19.519614+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 60.7 +1, RSI 4H 46.0 +1, Funding 0.00009 +1"
-  },
-  {
-    "symbol": "BTW/USDT",
-    "exchange": "gate",
-    "score": 6,
-    "breakout_price": 2.307162,
-    "current_price": 2.307162,
-    "high": 2.307162,
-    "entry_zone_low": 2.033743936868534,
-    "entry_zone_high": 2.0953725410160655,
-    "invalidation": 1.99265820077018,
-    "support": 2.0542868049177114,
-    "created_at": "2026-12-10T04:01:47.206976+00:00",
-    "expires_at": "2026-12-10T08:01:47.206976+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 70.4 +1, Funding 0.00005 +1"
-  },
-  {
-    "symbol": "DOT/USDT",
-    "exchange": "kucoin",
-    "score": 6,
-    "breakout_price": 0.545,
-    "current_price": 0.545,
-    "high": 0.5512,
-    "entry_zone_low": 0.5272177914153948,
-    "entry_zone_high": 0.5431940881249523,
-    "invalidation": 0.5165669269423565,
-    "support": 0.532543223651914,
-    "created_at": "2026-12-10T04:55:42.355324+00:00",
-    "expires_at": "2026-12-10T08:55:42.355324+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 65.4 +1, RSI 4H 57.4 +1"
-  },
-  {
     "symbol": "LIT/USDT",
     "exchange": "okx",
     "score": 6,
@@ -73,5 +28,20 @@
     "created_at": "2026-12-10T07:01:36.832773+00:00",
     "expires_at": "2026-12-10T11:01:36.832773+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 68.0 +1, RSI 4H 69.6 +1, Funding 0.00000 +1"
+  },
+  {
+    "symbol": "WIF/USDT",
+    "exchange": "kucoin",
+    "score": 7,
+    "breakout_price": 0.1205,
+    "current_price": 0.1205,
+    "high": 0.1205,
+    "entry_zone_low": 0.1161499516605304,
+    "entry_zone_high": 0.11966964716539495,
+    "invalidation": 0.11380348799062069,
+    "support": 0.11732318349548525,
+    "created_at": "2026-12-10T09:01:39.934751+00:00",
+    "expires_at": "2026-12-10T13:01:39.934751+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 62.1 +1, RSI 4H 46.6 +1, Funding 0.00004 +1"
   }
 ]
