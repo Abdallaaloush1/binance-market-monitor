@@ -1,1 +1,17 @@
-[]
+[
+  {
+    "symbol": "PIEVERSE/USDT",
+    "exchange": "kucoin",
+    "score": 7,
+    "breakout_price": 4.45391,
+    "current_price": 4.45391,
+    "high": 4.45391,
+    "entry_zone_low": 4.283820682884146,
+    "entry_zone_high": 4.413633430850333,
+    "invalidation": 4.197278850906689,
+    "support": 4.327091598872875,
+    "created_at": "2026-12-10T18:01:41.092415+00:00",
+    "expires_at": "2026-12-10T22:01:41.092415+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 57.2 +1, RSI 4H 63.3 +1, Funding 0.00005 +1"
+  }
+]
