@@ -1,20 +1,5 @@
 [
   {
-    "symbol": "LIT/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 2.001,
-    "current_price": 2.001,
-    "high": 2.001,
-    "entry_zone_low": 1.8688801738919807,
-    "entry_zone_high": 1.9255129064341618,
-    "invalidation": 1.8311250188638597,
-    "support": 1.887757751406041,
-    "created_at": "2026-12-10T01:01:28.808281+00:00",
-    "expires_at": "2026-12-10T05:01:28.808281+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 69.8 +1, RSI 4H 48.6 +1"
-  },
-  {
     "symbol": "ZEC/USDT",
     "exchange": "okx",
     "score": 7,
@@ -60,18 +45,33 @@
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 65.4 +1, RSI 4H 57.4 +1"
   },
   {
-    "symbol": "SEI/USDT",
+    "symbol": "LIT/USDT",
+    "exchange": "okx",
+    "score": 6,
+    "breakout_price": 2.005,
+    "current_price": 2.005,
+    "high": 2.005,
+    "entry_zone_low": 1.8991147840118472,
+    "entry_zone_high": 1.956663716860691,
+    "invalidation": 1.8607488287792846,
+    "support": 1.9182977616281285,
+    "created_at": "2026-12-10T06:01:22.134005+00:00",
+    "expires_at": "2026-12-10T10:01:22.134005+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 64.2 +1, RSI 4H 50.9 +1"
+  },
+  {
+    "symbol": "SKYAI/USDT",
     "exchange": "kucoin",
     "score": 6,
-    "breakout_price": 0.03117,
-    "current_price": 0.03117,
-    "high": 0.03117,
-    "entry_zone_low": 0.03067605461453779,
-    "entry_zone_high": 0.03160563202709954,
-    "invalidation": 0.03005633633949662,
-    "support": 0.030985913752058374,
-    "created_at": "2026-12-10T04:55:47.046409+00:00",
-    "expires_at": "2026-12-10T08:55:47.046409+00:00",
-    "details": "\u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, \u0641\u0648\u0644\u064a\u0648\u0645 x2.1 +2, RSI 1H 53.1 +1, RSI 4H 50.9 +1"
+    "breakout_price": 0.04727,
+    "current_price": 0.04727,
+    "high": 0.04727,
+    "entry_zone_low": 0.043779217589604,
+    "entry_zone_high": 0.04510586054686473,
+    "invalidation": 0.04289478895143018,
+    "support": 0.04422143190869091,
+    "created_at": "2026-12-10T06:01:55.259929+00:00",
+    "expires_at": "2026-12-10T10:01:55.259929+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 65.2 +1, Funding 0.00021 +1"
   }
 ]
