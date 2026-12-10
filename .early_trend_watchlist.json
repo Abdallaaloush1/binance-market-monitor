@@ -1,50 +1,5 @@
 [
   {
-    "symbol": "GOLD(PAXG)/USDT",
-    "exchange": "mexc",
-    "score": 6,
-    "breakout_price": 3827.4,
-    "current_price": 3827.4,
-    "high": 3827.4,
-    "entry_zone_low": 3729.8085340926273,
-    "entry_zone_high": 3842.8330351257373,
-    "invalidation": 3654.4588667372204,
-    "support": 3767.4833677703305,
-    "created_at": "2026-12-09T21:01:41.452399+00:00",
-    "expires_at": "2026-12-10T01:01:41.452399+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 73.7 +1, RSI 4H 53.3 +1"
-  },
-  {
-    "symbol": "QQQX/USDT",
-    "exchange": "kucoin",
-    "score": 6,
-    "breakout_price": 655.68,
-    "current_price": 655.68,
-    "high": 658.49,
-    "entry_zone_low": 642.7792936401522,
-    "entry_zone_high": 662.2574540534902,
-    "invalidation": 629.7938533645936,
-    "support": 649.2720137779315,
-    "created_at": "2026-12-09T21:01:48.476635+00:00",
-    "expires_at": "2026-12-10T01:01:48.476635+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 60.7 +1, RSI 4H 50.1 +1"
-  },
-  {
-    "symbol": "HYPE/USDT",
-    "exchange": "okx",
-    "score": 7,
-    "breakout_price": 64.098,
-    "current_price": 64.098,
-    "high": 64.252,
-    "entry_zone_low": 61.40707120081993,
-    "entry_zone_high": 63.267891540238715,
-    "invalidation": 60.16652430787407,
-    "support": 62.02734464729286,
-    "created_at": "2026-12-09T23:01:25.068053+00:00",
-    "expires_at": "2026-12-10T03:01:25.068053+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 67.3 +1, RSI 4H 61.7 +1, Funding 0.00010 +1"
-  },
-  {
     "symbol": "PONS/USDT",
     "exchange": "okx",
     "score": 6,
@@ -88,21 +43,6 @@
     "created_at": "2026-12-09T23:02:02.975661+00:00",
     "expires_at": "2026-12-10T03:02:02.975661+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 71.7 +1, RSI 4H 53.6 +1"
-  },
-  {
-    "symbol": "ZEC/USDT",
-    "exchange": "okx",
-    "score": 6,
-    "breakout_price": 795.4,
-    "current_price": 795.4,
-    "high": 795.4,
-    "entry_zone_low": 760.6335553855051,
-    "entry_zone_high": 783.6830570638538,
-    "invalidation": 745.2672209332727,
-    "support": 768.3167226116213,
-    "created_at": "2026-12-10T00:01:25.814910+00:00",
-    "expires_at": "2026-12-10T04:01:25.814910+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 61.9 +1, Funding 0.00007 +1"
   },
   {
     "symbol": "SKYAI/USDT",
