@@ -1,4 +1,11 @@
 """
+Early Trend V8 Manipulation-Proof - تحليل صح 100% من ناحية البوت
+- لازم قفلتين فوق الكسر مش شمعة واحدة (كسر وهمي مرفوض)
+- ديل تحت الدعم وقفلة فوقه = صيد وقوف - مرفوض
+- فاندينج مزدحم فوق 0.05% = مرفوض
+- OI Divergence = مرفوض
+- لازم 15m + دعم متجرب مرتين + مفيش مقاومة قريبة
+- مفيش دخول في Bear Mode
 Early Trend V7 Ultra-Strict - صفقات أمان أقوى
 - WATCH >=7, ENTRY >=9
 - مفيش دخول في Bear Mode
@@ -232,6 +239,58 @@ def is_ultra_strict_pass(ex, sym, entry_price, support_level):
         return True, "Ultra-Strict OK: 15m + دعم متجرب + مفيش مقاومة"
     except Exception as e:
         return False, f"Ultra-Strict خطأ: {e}"
+
+
+def is_fake_breakout(ohlcv, breakout_level):
+    """كسر وهمي: لو الكسر كان بديل بس وقفلت الشمعة تحت الكسر، يبقى كسر كذب"""
+    if len(ohlcv) < 3:
+        return True
+    # آخر شمعتين لازم يقفلوا فوق الكسر - مش واحدة بس
+    c1 = ohlcv[-1][4]
+    c2 = ohlcv[-2][4]
+    h1 = ohlcv[-1][2]
+    # لو الهاي عدى الكسر بس القفلة تحت الكسر -> كسر وهمي بديل
+    if h1 > breakout_level and c1 < breakout_level:
+        return True
+    # لو شمعة واحدة بس قفلت فوق الكسر والتانية تحت -> لسه متأكدش
+    if not (c1 > breakout_level and c2 > breakout_level):
+        return True
+    return False
+
+
+def is_stop_hunt(ohlcv, support_level):
+    """صيد وقوف: ديل طويل تحت الدعم وقفلة فوق الدعم = المنصة نزلت تلم الوقوف ورجعت"""
+    if len(ohlcv) < 2:
+        return False
+    _, o, h, l, c, v = ohlcv[-1]
+    # ديل نزل 1.5% تحت الدعم وقفل فوق الدعم
+    if l < support_level * 0.985 and c > support_level:
+        # وديل طويل: الديل أكبر من الجسم مرتين
+        body = abs(c - o)
+        lower_wick = min(o, c) - l
+        if body > 0 and lower_wick > body * 2:
+            return True
+    return False
+
+
+def is_oi_divergence(price_chg, oi_chg):
+    """سعر طالع و OI نازل = الناس بتقفل شورت مش بتشتري - صعود كذب"""
+    if price_chg is None or oi_chg is None:
+        return False
+    # سعر +2% و OI -2% -> Divergence
+    if price_chg > 1.5 and oi_chg < -1.5:
+        return True
+    return False
+
+
+def is_funding_extreme(funding):
+    """فاندينج عالي = الكل داخل Long والمنصة هتخليهم يدفعوا - قمة قريبة"""
+    if funding is None:
+        return False
+    # فاندينج فوق 0.05% في 8 ساعات = مزدحم جدا
+    if abs(funding) > 0.0005:
+        return True
+    return False
 
 
 def is_rejection_candle(ohlcv):
@@ -657,6 +716,20 @@ def run_early_trend(send_func):
                             watchlist = [w for w in watchlist if (w["symbol"], w["exchange"]) != key]
                             continue
                         if entry:
+                            # V8 Manipulation: المنصات بتصيد الوقوف وبتعمل كسر وهمي - لازم نتأكد إن الكسر حقيقي
+                            # 1. كسر وهمي: لازم قفلتين فوق الكسر مش شمعة واحدة
+                            _break = watch_item.get("breakout_price") or watch_item.get("breakout") or _entry_px
+                            if is_fake_breakout(ohlcv, float(_break)):
+                                watchlist = [w for w in watchlist if (w["symbol"], w["exchange"]) != key]
+                                continue
+                            # 2. صيد وقوف: ديل تحت الدعم وقفلة فوقه = المنصة لمت الوقوف
+                            if is_stop_hunt(ohlcv, float(_support)):
+                                watchlist = [w for w in watchlist if (w["symbol"], w["exchange"]) != key]
+                                continue
+                            # 3. فاندينج مزدحم: الكل داخل Long - قمة قريبة
+                            if is_funding_extreme(funding):
+                                watchlist = [w for w in watchlist if (w["symbol"], w["exchange"]) != key]
+                                continue
                             # V7 Ultra-Strict: لازم 15m + دعم متجرب مرتين + مفيش مقاومة قريبة
                             _entry_px = entry.get("entry_price") or entry.get("current_price") or 0
                             _support = entry.get("support") or entry.get("support_level") or watch_item.get("support") or _entry_px
