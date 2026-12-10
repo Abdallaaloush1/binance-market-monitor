@@ -1,20 +1,5 @@
 [
   {
-    "symbol": "SKYAI/USDT",
-    "exchange": "kucoin",
-    "score": 6,
-    "breakout_price": 0.04741,
-    "current_price": 0.04741,
-    "high": 0.04741,
-    "entry_zone_low": 0.042126143504086166,
-    "entry_zone_high": 0.043402693307240295,
-    "invalidation": 0.041275110301983414,
-    "support": 0.04255166010513754,
-    "created_at": "2026-12-10T00:02:06.520460+00:00",
-    "expires_at": "2026-12-10T04:02:06.520460+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 66.7 +1, Funding 0.00015 +1"
-  },
-  {
     "symbol": "LIT/USDT",
     "exchange": "okx",
     "score": 6,
@@ -60,18 +45,33 @@
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 70.4 +1, Funding 0.00005 +1"
   },
   {
-    "symbol": "ASTER/USDT",
+    "symbol": "DOT/USDT",
     "exchange": "kucoin",
-    "score": 7,
-    "breakout_price": 0.39991,
-    "current_price": 0.39991,
-    "high": 0.39991,
-    "entry_zone_low": 0.39116036012799804,
-    "entry_zone_high": 0.403013704374301,
-    "invalidation": 0.3832581306304627,
-    "support": 0.3951114748767657,
-    "created_at": "2026-12-10T04:01:57.174208+00:00",
-    "expires_at": "2026-12-10T08:01:57.174208+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 59.0 +1, RSI 4H 50.7 +1, Funding 0.00005 +1"
+    "score": 6,
+    "breakout_price": 0.545,
+    "current_price": 0.545,
+    "high": 0.545,
+    "entry_zone_low": 0.5272177914153948,
+    "entry_zone_high": 0.5431940881249523,
+    "invalidation": 0.5165669269423565,
+    "support": 0.532543223651914,
+    "created_at": "2026-12-10T04:55:42.355324+00:00",
+    "expires_at": "2026-12-10T08:55:42.355324+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 65.4 +1, RSI 4H 57.4 +1"
+  },
+  {
+    "symbol": "SEI/USDT",
+    "exchange": "kucoin",
+    "score": 6,
+    "breakout_price": 0.03117,
+    "current_price": 0.03117,
+    "high": 0.03117,
+    "entry_zone_low": 0.03067605461453779,
+    "entry_zone_high": 0.03160563202709954,
+    "invalidation": 0.03005633633949662,
+    "support": 0.030985913752058374,
+    "created_at": "2026-12-10T04:55:47.046409+00:00",
+    "expires_at": "2026-12-10T08:55:47.046409+00:00",
+    "details": "\u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, \u0641\u0648\u0644\u064a\u0648\u0645 x2.1 +2, RSI 1H 53.1 +1, RSI 4H 50.9 +1"
   }
 ]
