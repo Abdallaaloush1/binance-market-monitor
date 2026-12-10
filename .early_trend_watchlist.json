@@ -35,7 +35,7 @@
     "score": 6,
     "breakout_price": 0.545,
     "current_price": 0.545,
-    "high": 0.545,
+    "high": 0.5512,
     "entry_zone_low": 0.5272177914153948,
     "entry_zone_high": 0.5431940881249523,
     "invalidation": 0.5165669269423565,
@@ -60,18 +60,18 @@
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 64.2 +1, RSI 4H 50.9 +1"
   },
   {
-    "symbol": "SKYAI/USDT",
-    "exchange": "kucoin",
-    "score": 6,
-    "breakout_price": 0.04727,
-    "current_price": 0.04727,
-    "high": 0.04727,
-    "entry_zone_low": 0.043779217589604,
-    "entry_zone_high": 0.04510586054686473,
-    "invalidation": 0.04289478895143018,
-    "support": 0.04422143190869091,
-    "created_at": "2026-12-10T06:01:55.259929+00:00",
-    "expires_at": "2026-12-10T10:01:55.259929+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 65.2 +1, Funding 0.00021 +1"
+    "symbol": "AAVE/USDT",
+    "exchange": "gate",
+    "score": 7,
+    "breakout_price": 94.56,
+    "current_price": 94.56,
+    "high": 94.56,
+    "entry_zone_low": 90.58555825532838,
+    "entry_zone_high": 93.33057517215651,
+    "invalidation": 88.75554697744296,
+    "support": 91.5005638942711,
+    "created_at": "2026-12-10T07:01:36.832773+00:00",
+    "expires_at": "2026-12-10T11:01:36.832773+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 68.0 +1, RSI 4H 69.6 +1, Funding 0.00000 +1"
   }
 ]
