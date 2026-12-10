@@ -1,5 +1,12 @@
 """
-Early Trend - نظام مستقل تماما عن Reversal
+Early Trend V7 Ultra-Strict - صفقات أمان أقوى
+- WATCH >=7, ENTRY >=9
+- مفيش دخول في Bear Mode
+- لازم 15m فوق EMA50 + RSI فوق 50
+- لازم دعم متجرب مرتين على 4 ساعات
+- مفيش مقاومة على بعد 3-5% فوق الدخول
+- مفيش ENTRY لو السعر تحت EMA99 على 4 ساعات
+نظام مستقل تماما عن Reversal
 لا يعدل ولا يخفف فلاتر Reversal
 مرحلتين: WATCH (مراقبة) -> ENTRY (دخول بعد التأكيد)
 الجودة ثابتة: WATCH >= 6 / ENTRY >= 8
@@ -15,8 +22,8 @@ import ccxt
 WATCHLIST_FILE = ".early_trend_watchlist.json"
 ENTERED_FILE = ".early_trend_entered.json"
 WATCH_EXPIRY_HOURS = 4
-WATCH_MIN_SCORE = 6
-ENTRY_MIN_SCORE = 8
+WATCH_MIN_SCORE = 7  # V7 Ultra-Strict: من 6 لـ 7
+ENTRY_MIN_SCORE = 9  # V7 Ultra-Strict: من 8 لـ 9 - مفيش 8/10 تاني
 
 # فلاتر صارمة - لا تخفيف
 MIN_QUOTE_VOLUME = 5_000_000  # خفض من 10M لـ 5M عشان AVA-type: SPACE 21M و ICNT 59M يدخلوا، و AVA 3.6M هيتغطى من Money Flow (500k)
@@ -156,6 +163,75 @@ def get_btc_regime(ex):
     if chg24 < -3:
         return True, f"BTC هبوط قوي 24h {chg24:.1f}%"
     return False, f"BTC فوق المتوسطات - هبوط 24h {chg24:.1f}%"
+
+
+def is_4h_downtrend(ex, sym):
+    """فلتر الفريم الكبير - DOGE كان تحت EMA99 على 4 ساعات والبوت مدخلش باله
+    يرجع True لو الاتجاه هابط على 4 ساعات -> نرفض الـ ENTRY"""
+    try:
+        ohlcv4 = ex.fetch_ohlcv(sym, "4h", limit=120)
+        closes4 = [c[4] for c in ohlcv4]
+        if len(closes4) < 99:
+            return False
+        ema99_4 = calc_ema(closes4, 99)
+        ema25_4 = calc_ema(closes4, 25)
+        ema7_4 = calc_ema(closes4, 7)
+        last = closes4[-1]
+        rsi4 = calc_rsi(closes4, 14)
+        # هابط لو: السعر تحت EMA99 + المتوسطات مترتبة هبوط EMA7 < EMA25 < EMA99
+        if last < ema99_4 and ema7_4 < ema25_4 < ema99_4:
+            return True
+        # أو RSI على 4 ساعات تحت 45 والسعر تحت EMA99
+        if rsi4 is not None and rsi4 < 45 and last < ema99_4:
+            return True
+        return False
+    except Exception:
+        return False
+
+
+def is_ultra_strict_pass(ex, sym, entry_price, support_level):
+    """V7 Ultra-Strict: 3 شروط لازم كلهم يتحققوا قبل أي ENTRY
+    1. توافق 15 دقيقة: السعر فوق EMA50 على 15 دقيقة + RSI فوق 50
+    2. دعم حقيقي: الدعم اتجرب مرتين على 4 ساعات
+    3. مفيش مقاومة قريبة: مفيش قمة 4 ساعات على بعد 3-5% فوق الدخول
+    لو واحد فيهم فشل -> ارفض الصفقة"""
+    try:
+        # --- 15m ---
+        ohlcv15 = ex.fetch_ohlcv(sym, "15m", limit=100)
+        closes15 = [c[4] for c in ohlcv15]
+        if len(closes15) < 50:
+            return False, "15m بيانات ناقصة"
+        ema50_15 = calc_ema(closes15, 50)
+        rsi15 = calc_rsi(closes15, 14)
+        last15 = closes15[-1]
+        if last15 < ema50_15:
+            return False, f"15m تحت EMA50 ({last15:.4f} < {ema50_15:.4f})"
+        if rsi15 is not None and rsi15 < 50:
+            return False, f"RSI 15m {rsi15:.1f} تحت 50"
+
+        # --- 4h: دعم متجرب مرتين + مفيش مقاومة قريبة ---
+        ohlcv4 = ex.fetch_ohlcv(sym, "4h", limit=100)
+        if len(ohlcv4) < 50:
+            return False, "4h بيانات ناقصة"
+        # دعم متجرب: عد القيعان اللي قريبة من الدعم (في حدود 1.5%)
+        touches = 0
+        for c in ohlcv4[-60:]:
+            low = c[3]
+            if abs(low - support_level) / support_level < 0.015:
+                touches += 1
+        if touches < 2:
+            return False, f"الدعم اتجرب {touches} مرة بس - لازم مرتين على 4 ساعات"
+
+        # مقاومة قريبة: أي قمة 4 ساعات على بعد 3-5% فوق الدخول؟
+        for c in ohlcv4[-30:]:
+            high = c[2]
+            dist = (high - entry_price) / entry_price * 100
+            if 1.5 < dist < 5.0:
+                return False, f"مقاومة قريبة عند {high:.4f} (+{dist:.1f}%) - الهدف هيصطدم فيها"
+
+        return True, "Ultra-Strict OK: 15m + دعم متجرب + مفيش مقاومة"
+    except Exception as e:
+        return False, f"Ultra-Strict خطأ: {e}"
 
 
 def is_rejection_candle(ohlcv):
@@ -565,12 +641,30 @@ def run_early_trend(send_func):
                     # لو في المراقبة -> جرب دخول
                     watch_item = next((w for w in watchlist if (w["symbol"], w["exchange"]) == key), None)
                     if watch_item:
+                        # V7 Ultra-Strict: في Bear Mode مفيش دخول خالص - أحسن صفقة هي مفيش صفقة
+                        if bear_mode:
+                            watchlist = [w for w in watchlist if (w["symbol"], w["exchange"]) != key]
+                            continue
+                        # V6 - فلتر 4 ساعات: لو DOGE تحت EMA99 على 4 ساعات، متدخلش حتى لو على الساعة شكلها حلو
+                        # ده اللي كان بيخلي البوت يبعت ENTRY 8/10 و الشارت على 4 ساعات هابط
+                        if is_4h_downtrend(ex, fetch_sym):
+                            # الغي المراقبة بدل ما نستناها تضرب وقف
+                            watchlist = [w for w in watchlist if (w["symbol"], w["exchange"]) != key]
+                            continue
                         entry = analyze_entry(watch_item, ohlcv, ticker, funding)
                         if entry and entry.get("cancel"):
                             # الغي المراقبة
                             watchlist = [w for w in watchlist if (w["symbol"], w["exchange"]) != key]
                             continue
                         if entry:
+                            # V7 Ultra-Strict: لازم 15m + دعم متجرب مرتين + مفيش مقاومة قريبة
+                            _entry_px = entry.get("entry_price") or entry.get("current_price") or 0
+                            _support = entry.get("support") or entry.get("support_level") or watch_item.get("support") or _entry_px
+                            _ok, _reason = is_ultra_strict_pass(ex, fetch_sym, float(_entry_px), float(_support))
+                            if not _ok:
+                                # ارفض الدخول والغي المراقبة - الصفقة مش آمنة كفاية
+                                watchlist = [w for w in watchlist if (w["symbol"], w["exchange"]) != key]
+                                continue
                             if len(new_entries) < MAX_ENTRY_PER_RUN:
                                 new_entries.append(entry)
                                 watchlist = [w for w in watchlist if (w["symbol"], w["exchange"]) != key]
