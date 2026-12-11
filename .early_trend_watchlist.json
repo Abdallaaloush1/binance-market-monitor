@@ -1,17 +1,17 @@
 [
   {
-    "symbol": "ELSA/USDT",
+    "symbol": "PIEVERSE/USDT",
     "exchange": "kucoin",
     "score": 7,
-    "breakout_price": 0.11345,
-    "current_price": 0.11345,
-    "high": 0.11345,
-    "entry_zone_low": 0.10656032005052544,
-    "entry_zone_high": 0.10978942065811713,
-    "invalidation": 0.10440758631213098,
-    "support": 0.10763668691972267,
-    "created_at": "2026-12-11T09:01:31.564948+00:00",
-    "expires_at": "2026-12-11T13:01:31.564948+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 69.0 +1, RSI 4H 54.4 +1, Funding 0.00005 +1"
+    "breakout_price": 4.60179,
+    "current_price": 4.60179,
+    "high": 4.60179,
+    "entry_zone_low": 4.394475444532809,
+    "entry_zone_high": 4.527641367094409,
+    "invalidation": 4.305698162825075,
+    "support": 4.438864085386675,
+    "created_at": "2026-12-11T10:01:36.227587+00:00",
+    "expires_at": "2026-12-11T14:01:36.227587+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 61.1 +1, RSI 4H 62.1 +1, Funding 0.00033 +1"
   }
 ]
