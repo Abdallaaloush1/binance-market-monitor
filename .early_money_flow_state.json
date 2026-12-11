@@ -1,1 +1,9 @@
-{}
+{
+  "SUI|gate": {
+    "stage": "early",
+    "expires_at": "2026-12-11T20:02:18.390582+00:00",
+    "score": 6,
+    "symbol": "SUI/USDT:USDT",
+    "exchange": "gate"
+  }
+}
