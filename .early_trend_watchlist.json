@@ -1,1 +1,32 @@
-[]
+[
+  {
+    "symbol": "OKB/USDT",
+    "exchange": "okx",
+    "score": 7,
+    "breakout_price": 83.19,
+    "current_price": 83.19,
+    "high": 83.19,
+    "entry_zone_low": 80.67848273330483,
+    "entry_zone_high": 83.12328524037468,
+    "invalidation": 79.04861439525827,
+    "support": 81.49341690232812,
+    "created_at": "2026-12-11T18:01:26.915822+00:00",
+    "expires_at": "2026-12-11T22:01:26.915822+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 63.5 +1, RSI 4H 62.6 +1, Funding 0.00005 +1"
+  },
+  {
+    "symbol": "DOT/USDT",
+    "exchange": "kucoin",
+    "score": 7,
+    "breakout_price": 0.5556,
+    "current_price": 0.5556,
+    "high": 0.5556,
+    "entry_zone_low": 0.5374334405506693,
+    "entry_zone_high": 0.5537193023855381,
+    "invalidation": 0.5265761993274235,
+    "support": 0.5428620611622923,
+    "created_at": "2026-12-11T18:01:57.630973+00:00",
+    "expires_at": "2026-12-11T22:01:57.630973+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 60.7 +1, RSI 4H 63.0 +1, Funding 0.00010 +1"
+  }
+]
