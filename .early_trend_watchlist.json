@@ -1,1 +1,17 @@
-[]
+[
+  {
+    "symbol": "EVAA/USDT",
+    "exchange": "gate",
+    "score": 7,
+    "breakout_price": 0.4737,
+    "current_price": 0.4737,
+    "high": 0.4737,
+    "entry_zone_low": 0.43336697337668934,
+    "entry_zone_high": 0.44649930590325565,
+    "invalidation": 0.42461208502564507,
+    "support": 0.43774441755221144,
+    "created_at": "2026-12-11T04:01:22.363388+00:00",
+    "expires_at": "2026-12-11T08:01:22.363388+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 68.1 +1, RSI 4H 53.0 +1, Funding 0.00005 +1"
+  }
+]
