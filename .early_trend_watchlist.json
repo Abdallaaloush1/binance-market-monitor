@@ -1,1 +1,77 @@
-[]
+[
+  {
+    "symbol": "ANT/USDT",
+    "exchange": "binanceus",
+    "score": 7,
+    "breakout_price": 11.412,
+    "current_price": 11.412,
+    "high": 11.412,
+    "entry_zone_low": 9.415682258195051,
+    "entry_zone_high": 9.701005962988841,
+    "invalidation": 9.225466454999191,
+    "support": 9.51079015979298,
+    "created_at": "2026-12-11T21:41:37.014182+00:00",
+    "expires_at": "2026-12-12T01:41:37.014182+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, \u0641\u0648\u0644\u064a\u0648\u0645 x5.2 +2, RSI 4H 60.9 +1"
+  },
+  {
+    "symbol": "COMP/USDT",
+    "exchange": "okx",
+    "score": 7,
+    "breakout_price": 11.81,
+    "current_price": 11.81,
+    "high": 11.81,
+    "entry_zone_low": 11.019067448285362,
+    "entry_zone_high": 11.352978583081889,
+    "invalidation": 10.796460025087677,
+    "support": 11.130371159884204,
+    "created_at": "2026-12-11T21:41:45.856886+00:00",
+    "expires_at": "2026-12-12T01:41:45.856886+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, \u0641\u0648\u0644\u064a\u0648\u0645 x2.7 +2, RSI 4H 50.1 +1"
+  },
+  {
+    "symbol": "SPK/USDT",
+    "exchange": "okx",
+    "score": 8,
+    "breakout_price": 0.0123,
+    "current_price": 0.0123,
+    "high": 0.0123,
+    "entry_zone_low": 0.011741630845533525,
+    "entry_zone_high": 0.012097437840852723,
+    "invalidation": 0.011504426181987392,
+    "support": 0.01186023317730659,
+    "created_at": "2026-12-11T21:41:46.970402+00:00",
+    "expires_at": "2026-12-12T01:41:46.970402+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, \u0641\u0648\u0644\u064a\u0648\u0645 x4.5 +2, RSI 1H 66.0 +1, RSI 4H 60.8 +1"
+  },
+  {
+    "symbol": "AXIS/USDT",
+    "exchange": "bitget",
+    "score": 7,
+    "breakout_price": 0.0735,
+    "current_price": 0.0735,
+    "high": 0.0735,
+    "entry_zone_low": 0.06930394398352806,
+    "entry_zone_high": 0.07140406349818042,
+    "invalidation": 0.06790386430709314,
+    "support": 0.07000398382174551,
+    "created_at": "2026-12-11T21:41:52.556972+00:00",
+    "expires_at": "2026-12-12T01:41:52.556972+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 63.8 +1, RSI 4H 66.1 +1, Funding 0.00005 +1"
+  },
+  {
+    "symbol": "PEARL/USDT",
+    "exchange": "gate",
+    "score": 7,
+    "breakout_price": 1.6057,
+    "current_price": 1.6057,
+    "high": 1.6057,
+    "entry_zone_low": 1.4737007545676792,
+    "entry_zone_high": 1.5183583531909424,
+    "invalidation": 1.4439290221521706,
+    "support": 1.4885866207754337,
+    "created_at": "2026-12-11T21:42:07.229118+00:00",
+    "expires_at": "2026-12-12T01:42:07.229118+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, \u0641\u0648\u0644\u064a\u0648\u0645 x2.6 +2, RSI 4H 54.1 +1"
+  }
+]
