@@ -65,7 +65,7 @@
     "score": 7,
     "breakout_price": 1.6057,
     "current_price": 1.6057,
-    "high": 1.6057,
+    "high": 1.6189,
     "entry_zone_low": 1.4737007545676792,
     "entry_zone_high": 1.5183583531909424,
     "invalidation": 1.4439290221521706,
@@ -73,5 +73,20 @@
     "created_at": "2026-12-11T21:42:07.229118+00:00",
     "expires_at": "2026-12-12T01:42:07.229118+00:00",
     "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, \u0641\u0648\u0644\u064a\u0648\u0645 x2.6 +2, RSI 4H 54.1 +1"
+  },
+  {
+    "symbol": "PREDICT/USDT",
+    "exchange": "gate",
+    "score": 7,
+    "breakout_price": 0.9149,
+    "current_price": 0.9149,
+    "high": 0.9149,
+    "entry_zone_low": 0.8191291963970694,
+    "entry_zone_high": 0.8439512932575867,
+    "invalidation": 0.8025811318233912,
+    "support": 0.8274032286839085,
+    "created_at": "2026-12-11T22:09:47.680108+00:00",
+    "expires_at": "2026-12-12T02:09:47.680108+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 60.1 +1, RSI 4H 52.5 +1, Funding 0.00020 +1"
   }
 ]
