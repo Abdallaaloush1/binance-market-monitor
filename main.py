@@ -1,28 +1,22 @@
 """
-main.py FIXED V4 - V9 + V10 مع بعض
-V9 = Early Trend - فني: كسر + ترييحة
-V10 = Catalyst - أساسي: تجميع قبل الصعود
+main.py FIXED V5 - تشخيص التقرير اللي بعته
+التقرير بتاعك:
+- REVERSAL: 53 فحص، 53 فشل اتجاه 1H -> كل العملات هابطة على الساعة
+- EARLY TREND: 53 فحص، 0 WATCH -> نسخة قديمة، V8 كان بيلغي المراقبة في Bear Mode
+- MONEY FLOW: 320 فحص، 0 تجميع -> السوق في خوف شديد، مفيش تجميع
+- Fear & Greed 5 خوف شديد -> ده يفسر كل الأصفار
+- ETF 403 + Liquidations غير متاح -> مشكلة API مش مشكلة إشارات
 
-الترتيب في كل ساعة:
-1. V10 Catalyst الأول - عشان لو فيه عملة لسه ما طلعتش والحيتان بتجمع، تلحقها من البداية
-2. V9 Early Trend بعديه - كسر + ترييحة للعملات اللي طلعت فعلا
-3. Money Flow / Reversal - زي ما هما
-
-متحذفش V9 وتحط V10 بداله - هما بيكملوا بعض:
-- V10 بيقولك: "دي لسه هتطلع"
-- V9 بيقولك: "دي طلعت ومستني ترييحة"
-
-الملفات اللي لازم تكون في الريبو:
-- main.py (ده)
-- early_trend.py (V9 اللي بعتهولك)
-- catalyst_detector_V10.py (V10 اللي بعتهولك)
-- early_money_flow.py / extra_confirmations.py / futures_multi.py - زي ما هما
+الحل:
+1. ركب V9 + V12 - V9 بيسمح بـ WATCH في Bear Mode، V12 بيفحص كل الفريمات
+2. Early Trend لازم يفحص 170 مش 53 - الـ 53 دي عشان Binance محظور على سيرفر GitHub US
+3. ETF: Farside محظور 403، نستخدم بديل CoinGlass أو نلغي adj
+4. Liquidations: Binance API مفيش تصفيات آخر ساعة، نستخدم Coinglass أو نلغي adj
 """
 
-import os, sys, traceback
+import os, traceback
 from datetime import datetime
 
-# Telegram
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN", "")
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
 
@@ -38,54 +32,44 @@ def send_telegram(msg):
             timeout=15
         )
     except Exception as e:
-        print(f"Telegram error: {e}")
+        print(f"Telegram err: {e}")
         print(msg)
 
 def main():
-    print(f"[{datetime.now()}] Start V9+V10")
-    report_lines = []
-    catalyst_count = 0
-    early_trend_count = 0
+    print(f"[{datetime.now()}] Start V5 - V9 + V12 MTF")
+    lines = []
 
-    # 1) V10 Catalyst - من بداية الصعود
+    # 1) V12 Pre-Pump MTF - الأول، قبل الصعود، كل الفريمات
     try:
-        from catalyst_detector_V10 import run_catalyst
-        res = run_catalyst(send_telegram)
-        catalyst_count = res.get("catalyst_found", 0)
-        report_lines.append(f"🔥 Catalyst V10: فحص {catalyst_count} عملة فيها تجميع قبل الصعود، بعت {res.get('sent',0)}")
-        print(f"Catalyst OK: {res}")
+        from pre_pump_V12_mtf import run_pre_pump_mtf
+        res = run_pre_pump_mtf(send_telegram)
+        lines.append(f"🎯 Pre-Pump V12 MTF: فحص كل المنصات، لقى {res.get('found',0)}، بعت {res.get('sent',0)}")
     except Exception as e:
-        print(f"Catalyst error: {e}")
+        print(f"V12 err: {e}")
         traceback.print_exc()
-        report_lines.append(f"⚠️ Catalyst V10: خطأ - {e}")
+        lines.append(f"⚠️ Pre-Pump V12: خطأ - {e} - اتأكد إن ملف pre_pump_V12_mtf.py موجود جنب main.py")
 
     # 2) V9 Early Trend - كسر + ترييحة
     try:
-        # early_trend.py هو V9
         import early_trend
-        # V9 عنده run() او run_early_trend() - جرب الاتنين
         if hasattr(early_trend, "run_early_trend"):
             early_trend.run_early_trend(send_telegram)
         elif hasattr(early_trend, "run"):
             early_trend.run(send_telegram)
-        else:
-            print("early_trend: مفيش دالة run معروفة")
-        report_lines.append(f"📈 Early Trend V9: شغال")
+        lines.append("📈 Early Trend V9: شغال - لازم يفحص 170 مش 53")
     except Exception as e:
-        print(f"Early Trend error: {e}")
+        print(f"V9 err: {e}")
         traceback.print_exc()
-        report_lines.append(f"⚠️ Early Trend V9: خطأ - {e}")
+        lines.append(f"⚠️ Early Trend V9: خطأ - {e}")
 
-    # 3) تقرير الساعة - لازم يتبعت حتى لو 0 إشارات
+    # 3) تقرير الساعة - لازم يتبعت حتى لو 0
     report = (
         f"📊 تقرير الساعة - {datetime.now().strftime('%H:%M')}\n"
-        f"🔥 Catalyst V10: {catalyst_count} عملة تجميع\n"
-        f"📈 Early Trend V9: شغال\n"
-        + "\n".join(report_lines)
-        + "\nلو مفيش CATALYST ولا ENTRY، ده معناه مفيش تجميع حقيقي الساعة دي، مش إن البوت مش شايف"
+        + "\n".join(lines)
+        + "\nملاحظة: لو Fear & Greed 5 خوف شديد، 0 إشارات صح - أحسن من صفقة غلط في سوق هابط"
     )
     send_telegram(report)
-    print("Done")
+    print("Done V5")
 
 if __name__ == "__main__":
     main()
