@@ -1,17 +1,17 @@
 [
   {
-    "symbol": "PIEVERSE/USDT",
-    "exchange": "kucoin",
+    "symbol": "LTC/USDT",
+    "exchange": "okx",
     "score": 7,
-    "breakout_price": 4.60179,
-    "current_price": 4.60179,
-    "high": 4.60179,
-    "entry_zone_low": 4.394475444532809,
-    "entry_zone_high": 4.527641367094409,
-    "invalidation": 4.305698162825075,
-    "support": 4.438864085386675,
-    "created_at": "2026-12-11T10:01:36.227587+00:00",
-    "expires_at": "2026-12-11T14:01:36.227587+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 61.1 +1, RSI 4H 62.1 +1, Funding 0.00033 +1"
+    "breakout_price": 36.81,
+    "current_price": 36.81,
+    "high": 36.81,
+    "entry_zone_low": 35.81137574996041,
+    "entry_zone_high": 36.89656895450467,
+    "invalidation": 35.08791361359758,
+    "support": 36.17310681814183,
+    "created_at": "2026-12-11T10:45:18.751332+00:00",
+    "expires_at": "2026-12-11T14:45:18.751332+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 62.6 +1, RSI 4H 56.3 +1, Funding 0.00006 +1"
   }
 ]
