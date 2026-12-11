@@ -1,15 +1,8 @@
-"""main.py - بنفس الاسم اللي عندك، بينده على الملفات بنفس أساميها اللي في صورتك
-الملفات اللي عندك (8 ملفات):
-- catalyst_detector.py
-- early_money_flow.py
-- early_trend.py
-- extra_confirmations.py
-- futures_multi.py
-- main.py (ده)
-- monitor.yml
-- pre_pump_detector.py
-
-مفيش V10 ولا V12 ولا FINAL في الاسم - الأسامي دي هي اللي عندك بالظبط
+"""main.py - بنفس الاسم اللي عندك
+الملفات بنفس أساميها اللي في صورتك:
+catalyst_detector.py / early_money_flow.py / early_trend.py / extra_confirmations.py / futures_multi.py / pre_pump_detector.py
+مفيش رسالة بداية - اتلغت زي ما طلبت
+بيبعت بس الإشارات + تقرير الساعة
 """
 import os, traceback
 from datetime import datetime
@@ -31,9 +24,9 @@ def send(msg):
         print(f"Telegram err: {e}")
 
 def main():
-    send(f"✅ البوت اشتغل - {datetime.now().strftime('%H:%M')} - main.py بنفس الاسم")
+    # مفيش رسالة بداية - اتلغت زي ما طلبت زي ما طلبت
     lines = []
-    # 1) pre_pump_detector.py - قبل الصعود، كل الفريمات - بنفس اسمه اللي عندك
+    # 1) pre_pump_detector.py - قبل الصعود، كل الفريمات
     try:
         import pre_pump_detector
         if hasattr(pre_pump_detector, "run_pre_pump_mtf"):
@@ -44,25 +37,22 @@ def main():
             res = pre_pump_detector.run(send)
         else:
             res = {}
-        lines.append(f"🎯 pre_pump_detector.py: شغال - لقى {res.get('found',0) if isinstance(res, dict) else 0}")
+        lines.append(f"🎯 pre_pump_detector.py: شغال")
     except Exception as e:
         print(f"pre_pump err: {e}")
-        traceback.print_exc()
         lines.append(f"⚠️ pre_pump_detector.py: خطأ - {e}")
-    # 2) catalyst_detector.py - بنفس اسمه اللي عندك
+    # 2) catalyst_detector.py
     try:
         import catalyst_detector
         if hasattr(catalyst_detector, "run_catalyst"):
-            res = catalyst_detector.run_catalyst(send)
+            catalyst_detector.run_catalyst(send)
         elif hasattr(catalyst_detector, "run"):
-            res = catalyst_detector.run(send)
-        else:
-            res = {}
-        lines.append(f"🔥 catalyst_detector.py: شغال")
+            catalyst_detector.run(send)
+        lines.append("🔥 catalyst_detector.py: شغال")
     except Exception as e:
         print(f"catalyst err: {e}")
         lines.append(f"⚠️ catalyst_detector.py: خطأ - {e}")
-    # 3) early_trend.py - بنفس اسمه
+    # 3) early_trend.py
     try:
         import early_trend
         if hasattr(early_trend, "run_early_trend"):
