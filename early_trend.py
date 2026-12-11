@@ -1,4 +1,9 @@
 """
+Early Trend V9 Gainers - بيشوف الرابحون
+- في Bear Mode: WATCH مسموح للرابحون، ENTRY ممنوع
+- Top 20 Gainers بيدخلوا الـ Universe حتى لو فوليومهم 1M
+- فلتر الأسهم (bStocks) لسه شغال - MUUB و CYPHB و AVGOB هيتفلتروا
+- الكسر الوهمي وصيد الوقوف والفاندينج المزدحم لسه مرفوضين
 Early Trend V8 Manipulation-Proof - تحليل صح 100% من ناحية البوت
 - لازم قفلتين فوق الكسر مش شمعة واحدة (كسر وهمي مرفوض)
 - ديل تحت الدعم وقفلة فوقه = صيد وقوف - مرفوض
@@ -658,11 +663,32 @@ def run_early_trend(send_func):
                 if is_stock_token(base, ex_name):
                     continue
                 vol = t.get("quoteVolume") or 0
-                if vol < MIN_QUOTE_VOLUME:
+                # V9 Gainers: لو العملة صاعدة أكتر من 7%، اقبل فوليوم 1M مش 5M - عشان العملات الصغيرة في الرابحون
+                _chg = t.get("percentage") or 0
+                _min_vol = 1_000_000 if (_chg and _chg > 7.0) else MIN_QUOTE_VOLUME
+                if vol < _min_vol:
                     continue
                 candidates.append((sym, vol))
             candidates.sort(key=lambda x: x[1], reverse=True)
-            candidates = candidates[:UNIVERSE_SIZE]
+            # V9 Gainers: خد أعلى 150 بالفوليوم + أعلى 30 بالصعود في 24 ساعة حتى لو فوليومها أقل
+            # عشان JOE و AI و MMT و COMP اللي في قايمة الرابحون ميتفوتوش
+            gainers = []
+            for sym2, t2 in tickers.items():
+                if "/USDT" not in sym2:
+                    continue
+                if not is_valid_symbol(sym2, ex_name):
+                    continue
+                chg = t2.get("percentage") or 0
+                if chg and chg > 7.0:  # صاعد أكتر من 7% في 24 ساعة = في الرابحون
+                    gainers.append((sym2, t2.get("quoteVolume") or 0, chg))
+            gainers.sort(key=lambda x: x[2], reverse=True)
+            # ضيف Top 20 Gainers للقايمة حتى لو مش في Top Volume
+            seen_syms = {c[0] for c in candidates}
+            for g_sym, g_vol, g_chg in gainers[:20]:
+                if g_sym not in seen_syms:
+                    candidates.append((g_sym, g_vol))
+                    seen_syms.add(g_sym)
+            candidates = candidates[:UNIVERSE_SIZE + 20]
 
             for sym, vol in candidates[:MAX_SYMBOLS]:
                 _base = sym.split('/')[0].split(':')[0].upper()
@@ -700,9 +726,13 @@ def run_early_trend(send_func):
                     # لو في المراقبة -> جرب دخول
                     watch_item = next((w for w in watchlist if (w["symbol"], w["exchange"]) == key), None)
                     if watch_item:
-                        # V7 Ultra-Strict: في Bear Mode مفيش دخول خالص - أحسن صفقة هي مفيش صفقة
+                        # V9 Gainers: في Bear Mode مفيش ENTRY، بس اسمح بـ WATCH عشان تشوف العملات الرابحة
+                        # قبل كده كنا بنلغي المراقبة خالص، فكنت بتشوف WATCH بس من تشغيلات قديمة
                         if bear_mode:
-                            watchlist = [w for w in watchlist if (w["symbol"], w["exchange"]) != key]
+                            # متدخلش، بس حدّث المراقبة وسيبها - متلغيهاش
+                            closes = [c[4] for c in ohlcv]
+                            if closes and closes[-1] > watch_item["high"]:
+                                watch_item["high"] = float(closes[-1])
                             continue
                         # V6 - فلتر 4 ساعات: لو DOGE تحت EMA99 على 4 ساعات، متدخلش حتى لو على الساعة شكلها حلو
                         # ده اللي كان بيخلي البوت يبعت ENTRY 8/10 و الشارت على 4 ساعات هابط
