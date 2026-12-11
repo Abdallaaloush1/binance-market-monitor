@@ -1,32 +1,17 @@
 [
   {
-    "symbol": "LTC/USDT",
+    "symbol": "EVAA/USDT",
     "exchange": "gate",
     "score": 7,
-    "breakout_price": 36.49,
-    "current_price": 36.49,
-    "high": 36.49,
-    "entry_zone_low": 35.50969740324047,
-    "entry_zone_high": 36.585748839702305,
-    "invalidation": 34.79232977893258,
-    "support": 35.868381215394415,
-    "created_at": "2026-12-11T01:01:40.991541+00:00",
-    "expires_at": "2026-12-11T05:01:40.991541+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 62.3 +1, RSI 4H 57.9 +1, Funding 0.00006 +1"
-  },
-  {
-    "symbol": "PIEVERSE/USDT",
-    "exchange": "kucoin",
-    "score": 7,
-    "breakout_price": 4.45638,
-    "current_price": 4.45638,
-    "high": 4.45638,
-    "entry_zone_low": 4.3161799196593345,
-    "entry_zone_high": 4.446973250558102,
-    "invalidation": 4.228984365726823,
-    "support": 4.35977769662559,
-    "created_at": "2026-12-11T01:01:49.371718+00:00",
-    "expires_at": "2026-12-11T05:01:49.371718+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 58.5 +1, RSI 4H 64.1 +1, Funding 0.00006 +1"
+    "breakout_price": 0.4519,
+    "current_price": 0.4519,
+    "high": 0.4519,
+    "entry_zone_low": 0.4274871975327144,
+    "entry_zone_high": 0.4404413550337058,
+    "invalidation": 0.4188510925320535,
+    "support": 0.4318052500330449,
+    "created_at": "2026-12-11T02:01:43.752402+00:00",
+    "expires_at": "2026-12-11T06:01:43.752402+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 60.6 +1, RSI 4H 47.1 +1, Funding 0.00005 +1"
   }
 ]
