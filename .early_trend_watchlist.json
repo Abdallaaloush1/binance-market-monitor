@@ -1,17 +1,17 @@
 [
   {
-    "symbol": "PIEVERSE/USDT",
+    "symbol": "DOT/USDT",
     "exchange": "kucoin",
     "score": 7,
-    "breakout_price": 4.64685,
-    "current_price": 4.64685,
-    "high": 4.64685,
-    "entry_zone_low": 4.412597216554548,
-    "entry_zone_high": 4.546312283722869,
-    "invalidation": 4.323453838442336,
-    "support": 4.457168905610655,
-    "created_at": "2026-12-11T11:01:33.403881+00:00",
-    "expires_at": "2026-12-11T15:01:33.403881+00:00",
-    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 63.2 +1, RSI 4H 63.0 +1, Funding 0.00029 +1"
+    "breakout_price": 0.5484,
+    "current_price": 0.5484,
+    "high": 0.5484,
+    "entry_zone_low": 0.5321614769869197,
+    "entry_zone_high": 0.5482875823501597,
+    "invalidation": 0.5214107400780931,
+    "support": 0.5375368454413331,
+    "created_at": "2026-12-11T12:01:53.739455+00:00",
+    "expires_at": "2026-12-11T16:01:53.739455+00:00",
+    "details": "\u0643\u0633\u0631 \u0642\u0645\u0629 24H +2, \u0641\u0648\u0642 EMA50 +1, \u0641\u0648\u0642 EMA200 +1, RSI 1H 62.6 +1, RSI 4H 53.8 +1, Funding 0.00000 +1"
   }
 ]
