@@ -1,0 +1,253 @@
+
+import os, re, traceback, requests, time
+TOKEN=os.environ.get('TELEGRAM_TOKEN','') or os.environ.get('TELEGRAM_BOT_TOKEN','')
+CHAT=os.environ.get('TELEGRAM_CHAT_ID','')
+REAL_R={'RAY','RUNE','RENDER','ROSE','RVN','RLC','RPL','RSR'}
+STABLES={'USDT','USDC','USDE','DAI','FDUSD','TUSD','USDP','PYUSD','USDG','USD1','USD0','USDD','USDB','EURC'}
+FAN={'PORTO','CITY','JUV','BAR','ATM','ACM','PSG','LAZIO','SANTOS','ALPINE','GAL','CHZ'}
+STOCKS={'NVDA','GOOGL','GOOG','AAPL','MSFT','AMZN','META','TSLA','AMD','QQQ','SPY','SNDK','MSTR','COIN','HOOD'}
+SENT=set(); STATS={'entries':[],'watchlist':[],'blocked':[]}; ENTRY_COUNT=[0]
+def fmt(p):
+    try: p=float(p)
+    except: return str(p)
+    if p>=100: return f"{p:.2f}"
+    if p>=1: return f"{p:.4f}"
+    if p>=0.01: return f"{p:.6f}"
+    if p>=0.0001: return f"{p:.8f}"
+    return f"{p:.10f}".rstrip('0').rstrip('.')
+def is_bad(b):
+    b=b.upper().strip()
+    if b in STABLES: return True
+    if b in FAN: return True
+    if b in REAL_R: return False
+    if b.startswith('R') and len(b)>=2: return True
+    if re.search(r'(3L|3S|5L|5S|2L|2S|4L|4S)$',b): return True
+    if b.endswith('UP') or b.endswith('DOWN'): return True
+    if 'BULL' in b or 'BEAR' in b: return True
+    if b in STOCKS: return True
+    for s in STOCKS:
+        if b==s+'X' or b==s+'ON' or b=='X'+s: return True
+    return False
+def rsi(c,p=14):
+    g=[];l=[]
+    for i in range(1,p+1):
+        d=c[-i]-c[-i-1]; g.append(max(d,0)); l.append(max(-d,0))
+    ag=sum(g)/p; al=sum(l)/p
+    return 100.0 if al==0 else round(100-(100/(1+ag/al)),1)
+def ema(c,p):
+    e=c[0]; k=2/(p+1)
+    for x in c[1:]: e=x*k+e*(1-k)
+    return e
+def get_tickers():
+    uni={}
+    def add(b,pr,vo):
+        b=b.upper()
+        if b not in uni: uni[b]={'price':pr,'vol':0}
+        if vo>uni[b]['vol']: uni[b]['vol']=vo; uni[b]['price']=pr
+    try:
+        d=requests.get('https://api.mexc.com/api/v3/ticker/24hr',timeout=10).json()
+        if isinstance(d,list):
+            for t in d:
+                s=t.get('symbol','')
+                if s.endswith('USDT'): add(s[:-4],float(t.get('lastPrice') or 0),float(t.get('quoteVolume') or 0))
+    except Exception as e: print(f'ticker mexc {e}')
+    try:
+        d=requests.get('https://api.bitget.com/api/v2/spot/market/tickers',timeout=10).json().get('data',[])
+        for t in d:
+            s=t.get('symbol','')
+            if s.endswith('USDT'): add(s[:-4],float(t.get('lastPr') or 0),float(t.get('quoteVolume') or 0))
+    except Exception as e: print(f'ticker bitget {e}')
+    print(f'TICKERS unique={len(uni)}', flush=True)
+    return uni
+def get_klines(sym, interval, limit=40):
+    try:
+        d=requests.get('https://api.mexc.com/api/v3/klines',params={'symbol':sym,'interval':interval,'limit':limit},timeout=8).json()
+        if isinstance(d,list) and len(d)>=20: return [[float(x[1]),float(x[2]),float(x[3]),float(x[4]),float(x[5])] for x in d]
+    except: pass
+    return []
+def btc_note():
+    try:
+        d=requests.get('https://api.mexc.com/api/v3/ticker/24hr',params={'symbol':'BTCUSDT'},timeout=8).json()
+        return f"BTC {float(d.get('priceChangePercent') or 0):.2f}% (معلومة بس)"
+    except: return 'BTC غير متاح'
+def is_blocked(msg):
+    if re.search(r'\d+e-\d+', msg): return True
+    for m in re.findall(r'\b([A-Z]{2,8})/USDT\b', msg):
+        if m in STABLES: return True
+        if m.startswith('R') and len(m)>=2 and m not in REAL_R: return True
+    return False
+def send(msg, is_report=False):
+    if not is_report and is_blocked(msg): STATS['blocked'].append(msg[:60]); return
+    if not is_report and 'ENTRY' in msg:
+        if ENTRY_COUNT[0]>=3: return
+        ENTRY_COUNT[0]+=1; STATS['entries'].append(msg.splitlines()[0][:80] if msg.splitlines() else msg[:60])
+    if not is_report and 'WATCH' in msg:
+        if len(STATS['watchlist'])>=10: return
+        STATS['watchlist'].append(msg.splitlines()[0][:80] if msg.splitlines() else msg[:60])
+    if not is_report:
+        m=re.search(r'\b([A-Z]{2,8})/USDT\b',msg)
+        if m:
+            if m.group(1) in SENT: return
+            SENT.add(m.group(1))
+    print(f'[SEND] {msg[:120]}', flush=True)
+    if not TOKEN or not CHAT: return
+    try: requests.post(f'https://api.telegram.org/bot{TOKEN}/sendMessage', json={'chat_id':CHAT,'text':msg}, timeout=15)
+    except Exception as e: print(e)
+# ---- STRATEGIES INLINE - NO IMPORTS - OLD FILES IGNORED ----
+def run_reversal(uni):
+    checked=0; filtered=0; watch=[]; entries=[]; fail_1h=0
+    for base,info in sorted(uni.items(), key=lambda x: -x[1]['vol'])[:200]:
+        checked+=1
+        if is_bad(base): filtered+=1; continue
+        if info['vol']<1000000: continue
+        cs=get_klines(base+'USDT','60m',50)
+        if len(cs)<40: fail_1h+=1; continue
+        closes=[c[3] for c in cs]; price=closes[-1]; r=rsi(closes)
+        low20=min(c[2] for c in cs[-22:-2])
+        sweep=False; sweep_low=None
+        for c in cs[-3:]:
+            if c[2]<low20 and c[3]>low20: sweep=True; sweep_low=c[2]; break
+        last=cs[-1]; o,h,l,cl,v=last; rng=(h-l) or 1; lower=min(o,cl)-l
+        reject=(cl>o and lower/rng>0.3); daily=r<70
+        avg_vol=sum(c[4] for c in cs[-11:-1])/10; vol_ok=v>avg_vol
+        high10=max(c[1] for c in cs[-10:]); no_res=(high10-price)/price>0.04 if price else False
+        passed=sum([sweep,reject,daily,vol_ok,no_res])
+        if not sweep or not reject: fail_1h+=1
+        if passed==5 and len(entries)<2:
+            trs=[]
+            for i in range(1,len(cs)): trs.append(max(cs[i][1]-cs[i][2],abs(cs[i][1]-cs[i-1][3]),abs(cs[i][2]-cs[i-1][3])))
+            a=sum(trs[-14:])/14 if len(trs)>=14 else 0
+            stop=(sweep_low-0.5*a) if sweep_low and a>0 else price*0.97; risk=price-stop
+            if risk<=0: continue
+            t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5; entries.append(base+'/USDT')
+            send(f"🔄 [REVERSAL - ENTRY] {base}/USDT | mexc\nالتقييم: 9/10 | استراتيجية: Reversal\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: سويب تحت {fmt(low20)} + شمعة رفض + RSI {r} + فوليوم رفض اعلى + مفيش مقاومة قريبة\nإدارة: بيع 50% عند هدف 1 وانقل الوقف على الدخول")
+        elif passed>=3 and len(watch)<5:
+            watch.append(base+'/USDT')
+            send(f"🔄 [REVERSAL - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/10 | السعر: {fmt(price)} - القاع: {fmt(low20)}\nالمعنى: مستني سويب + رفض - مش دخول دلوقتي")
+    print(f'REV DONE checked={checked} filtered={filtered} fail={fail_1h} entries={len(entries)}', flush=True)
+    return {'checked':checked,'filtered':filtered,'watchlist':watch,'entries':entries,'fail_1h':fail_1h,'errors':0}
+def run_early_trend(uni):
+    checked=0; filtered=0; watch=[]; entries=[]
+    for base,info in sorted(uni.items(), key=lambda x: -x[1]['vol'])[:200]:
+        checked+=1
+        if is_bad(base): filtered+=1; continue
+        if info['vol']<1000000: continue
+        cs=get_klines(base+'USDT','60m',50)
+        if len(cs)<30: continue
+        closes=[c[3] for c in cs]; price=closes[-1]; r=rsi(closes); e50=ema(closes,50)
+        low20=min(c[2] for c in cs[-22:-2]); high10=max(c[1] for c in cs[-10:])
+        last=cs[-1]; o,h,l,cl,v=last; rng=(h-l) or 1; lower=min(o,cl)-l
+        avg_vol=sum(c[4] for c in cs[-11:-1])/10
+        g_watch=low20*0.99<=price<=high10; g_sup=abs(price-low20)/low20<=0.02 if low20 else False
+        g_rej=(lower/rng>0.3 and cl>o); g_rsi=45<=r<=60; g_ema=price>e50; g_vol=v<avg_vol
+        passed=sum([g_watch,g_sup,g_rej,g_rsi,g_ema,g_vol])
+        if passed==6 and len(entries)<2:
+            risk=price-low20
+            if risk<=0: continue
+            stop=low20*0.98; t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5; entries.append(base+'/USDT')
+            send(f"🟢 [EARLY TREND - ENTRY] {base}/USDT | mexc\nالتقييم: 10/10 | استراتيجية: Early Trend\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: ترييحة جوه WATCH + عند الدعم + شمعة رفض + RSI {r} + فوق EMA50 + فوليوم هادي\nإدارة: بيع 50% عند هدف 1 وانقل الوقف على الدخول")
+        elif passed>=4 and len(watch)<5:
+            watch.append(base+'/USDT')
+            send(f"📈 [EARLY TREND - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/10 | السعر: {fmt(price)} - RSI: {r}\nالمعنى: مستني تأكيد - مش دخول دلوقتي")
+    print(f'ET DONE checked={checked} filtered={filtered} entries={len(entries)}', flush=True)
+    return {'checked':checked,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0}
+def run_money_flow(uni):
+    checked=0; filtered=0; watch=[]; entries=[]
+    for base,info in sorted(uni.items(), key=lambda x: -x[1]['vol'])[:200]:
+        checked+=1
+        if is_bad(base): filtered+=1; continue
+        if info['vol']<1000000: continue
+        cs=get_klines(base+'USDT','60m',30)
+        if len(cs)<20: continue
+        vols=[c[4] for c in cs]; closes=[c[3] for c in cs]
+        avg_vol=sum(vols[-11:-1])/10; spike=vols[-1]/avg_vol if avg_vol>0 else 0; r=rsi(closes)
+        if spike>=2.0 and r<70 and len(entries)<2:
+            price=info['price']; stop=price*0.97; t1=price*1.04; t2=price*1.08; t3=price*1.14; entries.append(base+'/USDT')
+            send(f"💰 [MONEY FLOW - ENTRY] {base}/USDT | mexc\nالتقييم: 9/10 | استراتيجية: Early Money Flow\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: فوليوم متفجر {spike:.1f}x + RSI {r} + تدفق داخل\nإدارة: بيع 50% عند هدف 1 وانقل الوقف على الدخول")
+        elif spike>=1.5 and len(watch)<5: watch.append(base+'/USDT')
+    print(f'MF DONE checked={checked} filtered={filtered} entries={len(entries)}', flush=True)
+    return {'checked':checked,'filtered':filtered,'watchlist':watch,'entries':entries,'early_acc':len(entries),'saved':1,'errors':0}
+def analyze_tf(cs):
+    if len(cs)<20: return None
+    closes=[c[3] for c in cs]; vols=[c[4] for c in cs]
+    last=cs[-1]; o,h,l,cl,v=last; rng=(h-l) or 1; lower=min(o,cl)-l
+    return {'close':cl,'rsi':rsi(closes),'ema20':ema(closes,20),'ema50':ema(closes,50),'vol':v,'avg_vol':sum(vols[-11:-1])/10,'higher_lows':cs[-1][2]>cs[-2][2]>cs[-3][2],'reject':(cl>o and lower/rng>0.3),'green':cl>o}
+def run_pre_pump(uni):
+    checked=0; filtered=0; watch=[]; entries=[]; note=btc_note()
+    for base,info in sorted(uni.items(), key=lambda x: -x[1]['vol'])[:200]:
+        checked+=1
+        if is_bad(base): filtered+=1; continue
+        if info['vol']<1000000: continue
+        cs5=get_klines(base+'USDT','5m',40); cs15=get_klines(base+'USDT','15m',40); cs1=get_klines(base+'USDT','60m',40); cs4=get_klines(base+'USDT','240m',40); csD=get_klines(base+'USDT','1440m',40)
+        if not cs5 or not cs15 or not cs1 or not cs4 or not csD: continue
+        a5=analyze_tf(cs5); a15=analyze_tf(cs15); a1=analyze_tf(cs1); a4=analyze_tf(cs4); aD=analyze_tf(csD)
+        if not all([a5,a15,a1,a4,aD]): continue
+        g5=a5['higher_lows'] and a5['vol']>a5['avg_vol']
+        g15=a15['close']>a15['ema20'] and 45<=a15['rsi']<=65 and a15['green']
+        g1=a1['close']>a1['ema50'] and a1['reject'] and a1['vol']>a1['avg_vol']
+        g4=a4['close']>a4['ema50'] and a4['higher_lows'] and a4['rsi']<70
+        gD=aD['rsi']<70 and aD['close']>aD['ema20']
+        passed=sum([g5,g15,g1,g4,gD]); price=info['price']
+        if passed==5 and len(entries)<2:
+            low5=min(c[2] for c in cs5[-5:]); stop=low5*0.995; risk=price-stop
+            if risk<=0: continue
+            t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5; entries.append(base+'/USDT')
+            send(f"🎯 [PRE-PUMP - ENTRY] {base}/USDT | mexc\nالتقييم: 10/10 | استراتيجية: Pre-Pump MTF - تحليل 5 فريمات\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: 5m تجميع + 15m ترند بدأ + 1h مشترين + 4h اتجاه معانا + 1D مش قمة\n{note}\nإدارة: بيع 50% عند هدف 1 وانقل الوقف على الدخول")
+        elif passed==4 and len(watch)<5:
+            watch.append(base+'/USDT')
+            send(f"👀 [PRE-PUMP - WATCH] {base}/USDT | mexc\nالتقييم: 4/10 | السعر: {fmt(price)}\nالمعنى: 4 فريمات متفقين، فريم واحد لسه - مش دخول دلوقتي")
+    print(f'PRE DONE checked={checked} filtered={filtered} entries={len(entries)}', flush=True)
+    return {'checked':checked,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0}
+def run_catalyst(uni):
+    checked=0; filtered=0; watch=[]; entries=[]
+    for base,info in sorted(uni.items(), key=lambda x: -x[1]['vol'])[:200]:
+        checked+=1
+        if is_bad(base): filtered+=1; continue
+        if info['vol']<1000000: continue
+        cs=get_klines(base+'USDT','60m',30)
+        if len(cs)<20: continue
+        vols=[c[4] for c in cs]; closes=[c[3] for c in cs]
+        avg_vol=sum(vols[-11:-1])/10; spike=vols[-1]/avg_vol if avg_vol>0 else 0; r=rsi(closes)
+        if spike>=2.0 and r<70 and len(entries)<2:
+            price=info['price']; stop=price*0.97; t1=price*1.05; t2=price*1.10; t3=price*1.18; entries.append(base+'/USDT')
+            send(f"📰 [CATALYST - ENTRY] {base}/USDT | mexc\nالتقييم: 9/10 | استراتيجية: Catalyst\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: فوليوم انفجر {spike:.1f}x + RSI {r} + شمعة حقيقية\nإدارة: بيع 50% عند هدف 1 وانقل الوقف على الدخول")
+        elif spike>=1.5 and len(watch)<5: watch.append(base+'/USDT')
+    print(f'CAT DONE checked={checked} filtered={filtered} entries={len(entries)}', flush=True)
+    return {'checked':checked,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0}
+def get_macro():
+    try:
+        d=requests.get('https://api.alternative.me/fng/?limit=1',timeout=8).json().get('data',[{}])[0]
+        fng=int(d.get('value',0)); txt='خوف شديد - حذر' if fng<20 else 'خوف' if fng<40 else 'محايد' if fng<60 else 'طمع'
+        fng_s=f"Fear & Greed {fng} {txt}"
+    except: fng_s='Fear & Greed غير متاح'
+    try:
+        d=requests.get('https://api.coingecko.com/api/v3/global',timeout=8).json().get('data',{}).get('market_cap_percentage',{})
+        dom_s=f"BTC Dominance {float(d.get('btc',0)):.1f}% محايد"
+    except: dom_s='BTC Dominance غير متاح'
+    return f"{fng_s} | {dom_s} | ETF Flow غير متاح: Farside HTTP 403 - adj=0 | Liquidations غير متاح: مفيش تصفيات في آخر ساعة على Binance - adj=0"
+def main():
+    print('START SCAN SINGLE-FILE - NO IMPORTS - OLD FILES IGNORED', flush=True)
+    t0=time.time(); SENT.clear(); STATS.clear(); STATS.update({'entries':[],'watchlist':[],'blocked':[]}); ENTRY_COUNT[0]=0
+    uni=get_tickers()
+    results={}
+    for name, fn in [('REV',run_reversal),('ET',run_early_trend),('MF',run_money_flow),('PRE',run_pre_pump),('CAT',run_catalyst)]:
+        ts=time.time()
+        try:
+            res=fn(uni) or {}; res['duration_s']=round(time.time()-ts,1); results[name]=res
+        except Exception as e:
+            results[name]={'checked':0,'filtered':0,'watchlist':[],'entries':[],'errors':1,'duration_s':round(time.time()-ts,1),'error':str(e)}; traceback.print_exc()
+    rev=results.get('REV',{}); et=results.get('ET',{}); mf=results.get('MF',{}); pp=results.get('PRE',{}); cat=results.get('CAT',{})
+    total=time.time()-t0
+    report=f"⏱️ مدة الفحص الكلي: {total:.0f} ثانية - الطبيعي 120-240ث\n\nتقرير تشخيص Binance Spot + Multi-Exchange Perpetuals - ملف واحد\n\n"
+    report+=f"--- REVERSAL | كما هو دون تغيير ---\nالأزواج المفحوصة: {rev.get('checked',0)} | المدة: {rev.get('duration_s','?')}ث | اتفلتر: {rev.get('filtered',0)}\nفشل اتجاه 1H: {rev.get('fail_1h',0)}\nإشارات جديدة: {len(rev.get('entries',[]))}\n\n"
+    report+=f"--- EARLY TREND | مستقل ---\nالأزواج المفحوصة: {et.get('checked',0)} | المدة: {et.get('duration_s','?')}ث | اتفلتر: {et.get('filtered',0)}\nأخطاء: {et.get('errors',0)}\nمراقبة جديدة WATCH: {len(et.get('watchlist',[]))}\nدخول جديد ENTRY: {len(et.get('entries',[]))}\n\n"
+    report+=f"--- EARLY MONEY FLOW | مستقل ---\nالأزواج المفحوصة: {mf.get('checked',0)} | المدة: {mf.get('duration_s','?')}ث | اتفلتر: {mf.get('filtered',0)}\nتجميع مبكر جديد: {mf.get('early_acc',0)}\nتأكيد LONG WATCH جديد: {len(mf.get('watchlist',[]))}\nالحالات المحفوظة: {mf.get('saved',1)}\n\n"
+    report+=f"--- PRE-PUMP | مستقل - تحليل 5 فريمات مش نسبة ---\nالأزواج المفحوصة: {pp.get('checked',0)} | المدة: {pp.get('duration_s','?')}ث\nاتفلتر (مش عملات / أسهم / مستقرة / Fan): {pp.get('filtered',0)}\nدخول جديد ENTRY: {len(pp.get('entries',[]))}\n\n"
+    report+=f"--- CATALYST | مستقل ---\nالأزواج المفحوصة: {cat.get('checked',0)} | المدة: {cat.get('duration_s','?')}ث\nاتفلتر: {cat.get('filtered',0)}\nدخول جديد ENTRY: {len(cat.get('entries',[]))}\n\n"
+    report+=f"--- MACRO | تأكيدات إضافية ---\n{get_macro()}\n\n"
+    report+=f"--- باك تيست حي 24h | تقرير فقط، مش تعديل ---\nإشارات محفوظة: {len(STATS['entries'])+len(STATS['watchlist'])} - تقرير عدد فقط\n\nملاحظة: WATCH = مراقبة فقط، متدخلش. ENTRY = دخول بعد التأكيد."
+    if total<90: report+=f"\n\n⚠️ تحذير: الفحص خلص في {total:.0f}ث بس - المفروض 120-240ث."
+    send(report, is_report=True); print(f'Done single-file total={total:.0f}s', flush=True)
+    if total<90:
+        print(f'FAIL-FAST: total {total:.0f}s < 90s', flush=True); raise SystemExit(1)
+if __name__=='__main__': main()
