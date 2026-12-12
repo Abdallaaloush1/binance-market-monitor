@@ -25,6 +25,30 @@ def is_bad(b):
     if b.endswith('X') and len(b)>=4 and b[:-1] in STOCKS: return True
     if b.endswith('ON') and len(b)>=4 and b[:-2] in STOCKS: return True
     return False
+def fetch_tickers_fast():
+    # مصدر واحد سريع: MEXC + Bitget بس - 10 ثواني بالكتير
+    # مش 6 منصات - Gate/Bybit/OKX هما اللي كانوا بيعلقوا 491 ثانية
+    uni={}
+    def add(b,ex,pr,ch,vo):
+        b=b.upper()
+        if b not in uni: uni[b]={'exchanges':[],'price':pr,'chg24':ch,'vol':0}
+        if ex not in uni[b]['exchanges']: uni[b]['exchanges'].append(ex)
+        if vo>uni[b]['vol']: uni[b]['vol']=vo; uni[b]['price']=pr; uni[b]['chg24']=ch
+    try:
+        d=requests.get('https://api.mexc.com/api/v3/ticker/24hr',timeout=10).json()
+        if isinstance(d,list):
+            for t in d:
+                s=t.get('symbol','')
+                if s.endswith('USDT'): add(s[:-4],'mexc',float(t.get('lastPrice') or 0),float(t.get('priceChangePercent') or 0),float(t.get('quoteVolume') or 0))
+    except Exception as e: print(f'ticker mexc fail {e}')
+    try:
+        d=requests.get('https://api.bitget.com/api/v2/spot/market/tickers',timeout=10).json().get('data',[])
+        for t in d:
+            s=t.get('symbol','')
+            if s.endswith('USDT'): add(s[:-4],'bitget',float(t.get('lastPr') or 0),float(t.get('change24h') or 0)*100,float(t.get('quoteVolume') or 0))
+    except Exception as e: print(f'ticker bitget fail {e}')
+    # ترتيب حسب الفوليوم - خد اعلى 200 بس للشموع، الباقي يتعد بس مش يتفحص شموع
+    return uni
 def btc_ok():
     try:
         d=requests.get('https://api.mexc.com/api/v3/ticker/24hr',params={'symbol':'BTCUSDT'},timeout=8).json()
@@ -51,32 +75,7 @@ def atr(cs,p=14):
 # الفكرة: السعر يعمل سويب تحت القاع + شمعة رفض تقفل فوق القاع = انعكاس
 # مش دخول مع الترند، ومش دخول مع الفلوس - دخول عكس الهبوط بعد ما يخلص
 def fetch_tickers():
-    uni={}
-    def add(b,ex,pr,ch,vo):
-        b=b.upper()
-        if b not in uni: uni[b]={'exchanges':[],'price':pr,'chg24':ch,'vol':0}
-        if ex not in uni[b]['exchanges']: uni[b]['exchanges'].append(ex)
-        if vo>uni[b]['vol']: uni[b]['vol']=vo; uni[b]['price']=pr; uni[b]['chg24']=ch
-    try:
-        d=requests.get('https://api.mexc.com/api/v3/ticker/24hr',timeout=15).json()
-        if isinstance(d,list):
-            for t in d:
-                s=t.get('symbol','')
-                if s.endswith('USDT'): add(s[:-4],'mexc',float(t.get('lastPrice') or 0),float(t.get('priceChangePercent') or 0),float(t.get('quoteVolume') or 0))
-    except: pass
-    try:
-        d=requests.get('https://api.bitget.com/api/v2/spot/market/tickers',timeout=15).json().get('data',[])
-        for t in d:
-            s=t.get('symbol','')
-            if s.endswith('USDT'): add(s[:-4],'bitget',float(t.get('lastPr') or 0),float(t.get('change24h') or 0)*100,float(t.get('quoteVolume') or 0))
-    except: pass
-    try:
-        d=requests.get('https://api.kucoin.com/api/v1/market/allTickers',timeout=15).json().get('data',{}).get('ticker',[])
-        for t in d:
-            s=t.get('symbol','')
-            if s.endswith('-USDT'): add(s[:-5],'kucoin',float(t.get('last') or 0),float(t.get('changeRate') or 0)*100,float(t.get('volValue') or 0))
-    except: pass
-    return uni
+    return fetch_tickers_fast()
 def fetch_candles(base, exs, interval='60m', limit=60):
     for ex in exs:
         try:
@@ -92,7 +91,7 @@ def fetch_candles(base, exs, interval='60m', limit=60):
         except: continue
     return []
 def run_reversal(send):
-    btc_good=btc_ok(); uni=fetch_tickers(); checked=0; filtered=0; candle_fail=0; watch=[]; entries=[]; fail_1h=0
+    btc_good=btc_ok(); uni=fetch_tickers(); uni=dict(sorted(uni.items(), key=lambda x: -x[1]["vol"])[:200])  # اعلى 200 فوليوم بس للشموع checked=0; filtered=0; candle_fail=0; watch=[]; entries=[]; fail_1h=0
     for base,info in sorted(uni.items(), key=lambda x: -x[1]['vol']):
         checked+=1
         if is_bad(base): filtered+=1; continue
