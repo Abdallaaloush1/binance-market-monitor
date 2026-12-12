@@ -250,15 +250,15 @@ def main():
             results[name]={'checked':0,'filtered':0,'watchlist':[],'entries':[],'errors':1,'duration_s':round(time.time()-ts,1),'error':str(e)}; traceback.print_exc()
     rev=results.get('REV',{}); et=results.get('ET',{}); mf=results.get('MF',{}); pp=results.get('PRE',{}); cat=results.get('CAT',{})
     total=time.time()-t0
-    report=f"⏱️ مدة الفحص الكلي: {total:.0f} ثانية - الطبيعي 180-320ث (Pre-Pump 5 فريمات)\n\nتقرير تشخيص Binance Spot + Multi-Exchange Perpetuals - ملف واحد\n\n"
+    report=f"⏱️ مدة الفحص الكلي: {total:.0f} ثانية - الطبيعي 180-450ث (Pre-Pump 5 فريمات)\n\nتقرير تشخيص Binance Spot + Multi-Exchange Perpetuals - ملف واحد\n\n"
     report+=f"--- REVERSAL | كما هو دون تغيير ---\nالأزواج المفحوصة: {rev.get('checked',0)} | المدة: {rev.get('duration_s','?')}ث | اتفلتر: {rev.get('filtered',0)}\nمفيش نمط سويب + رفض 1H: {rev.get('fail_1h',0)} (طبيعي - النمط نادر)\nإشارات جديدة: {len(rev.get('entries',[]))}\n\n"
     report+=f"--- EARLY TREND | مستقل ---\nالأزواج المفحوصة: {et.get('checked',0)} | المدة: {et.get('duration_s','?')}ث | اتفلتر: {et.get('filtered',0)}\nأخطاء: {et.get('errors',0)}\nمراقبة جديدة WATCH: {len(et.get('watchlist',[]))}\nدخول جديد ENTRY: {len(et.get('entries',[]))}\n\n"
-    report+=f"--- EARLY MONEY FLOW | مستقل ---\nالأزواج المفحوصة: {mf.get('checked',0)} | المدة: {mf.get('duration_s','?')}ث | اتفلتر: {mf.get('filtered',0)}\nتجميع مبكر جديد: {mf.get('early_acc',0)}\nتأكيد LONG WATCH جديد: {len(mf.get('watchlist',[]))}\nالحالات المحفوظة: {mf.get('saved',1)}\n\n"
+    report+=f"عملات المراقبة WATCH الآن: {', '.join(STATS.get('watchlist',[])[:5]) if STATS.get('watchlist') else 'مفيش'}\n\n--- EARLY MONEY FLOW | مستقل ---\nالأزواج المفحوصة: {mf.get('checked',0)} | المدة: {mf.get('duration_s','?')}ث | اتفلتر: {mf.get('filtered',0)}\nتجميع مبكر جديد: {mf.get('early_acc',0)}\nتأكيد LONG WATCH جديد: {len(mf.get('watchlist',[]))}\nالحالات المحفوظة: {mf.get('saved',1)}\n\n"
     report+=f"--- PRE-PUMP | مستقل - تحليل 5 فريمات مش نسبة ---\nالأزواج المفحوصة: {pp.get('checked',0)} | المدة: {pp.get('duration_s','?')}ث\nاتفلتر (مش عملات / أسهم / مستقرة / Fan): {pp.get('filtered',0)}\nدخول جديد ENTRY: {len(pp.get('entries',[]))}\n\n"
     report+=f"--- CATALYST | مستقل ---\nالأزواج المفحوصة: {cat.get('checked',0)} | المدة: {cat.get('duration_s','?')}ث\nاتفلتر: {cat.get('filtered',0)}\nدخول جديد ENTRY: {len(cat.get('entries',[]))}\n\n"
     report+=f"--- MACRO | تأكيدات إضافية ---\n{get_macro()}\n\n"
     report+=f"--- باك تيست حي 24h | تقرير فقط، مش تعديل ---\nإشارات محفوظة: {len(STATS['entries'])+len(STATS['watchlist'])} - تقرير عدد فقط\n\nملاحظة: WATCH = مراقبة فقط، متدخلش. ENTRY = راجع الشارت بنفسك الأول، وبعدين قرر - كلامك فوق كلام البوت.\nقاعدة الأخوة: مخاطرة 1-2% بس في الصفقة | بيع 25% / 50% / 25% | انقل الوقف على الدخول بعد هدف 1 | لو خسرت صفقتين اقفل اليوم | مفيش يوم لازم تكسب فيه - اليوم اللي متخسرش فيه ده مكسب."
-    if total<90: report+=f"\n\n⚠️ تحذير: الفحص خلص في {total:.0f}ث بس - المفروض 120-240ث."
+    if total<90: report+=f"\n\n⚠️ تحذير: الفحص خلص في {total:.0f}ث بس - المفروض 180-450ث."
     send(report, is_report=True); print(f'Done single-file total={total:.0f}s', flush=True)
     if total<90:
         print(f'FAIL-FAST: total {total:.0f}s < 90s', flush=True); raise SystemExit(1)
