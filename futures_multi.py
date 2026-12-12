@@ -92,14 +92,14 @@ def fetch_candles(base, exs, interval='60m', limit=60):
         except: continue
     return []
 def run_reversal(send):
-    btc_good=btc_ok(); uni=fetch_tickers(); checked=0; filtered=0; watch=[]; entries=[]; fail_1h=0
+    btc_good=btc_ok(); uni=fetch_tickers(); checked=0; filtered=0; candle_fail=0; watch=[]; entries=[]; fail_1h=0
     for base,info in sorted(uni.items(), key=lambda x: -x[1]['vol']):
         checked+=1
         if is_bad(base): filtered+=1; continue
         if info['vol']<2000000: continue
         if info['chg24']>2 or info['chg24']<-8: continue
         cs=fetch_candles(base, info['exchanges'])
-        if len(cs)<40: fail_1h+=1; continue
+        if len(cs)<40: fail_1h+=1; candle_fail+=1; continue
         closes=[c[3] for c in cs]; price=closes[-1]
         # --- الاستراتيجية الاصلية ---
         # 1) القاع = اقل قاع في اخر 20 شمعة (من غير اخر شمعتين)
@@ -141,5 +141,5 @@ def run_reversal(send):
             watch.append(base+'/USDT')
             send(f"🔄 [REVERSAL - WATCH] {base}/USDT | "+'+'.join(info['exchanges'][:3])+f"\nالتقييم: {passed}/10 | السعر: {fmt(price)} - القاع: {fmt(low20)} - RSI: {r}\nالمعنى: سويب جزئي، مستني شمعة رفض تقفل فوق القاع - مش دخول دلوقتي")
     print(f'REVERSAL DONE checked={checked} filtered={filtered} fail_1h={fail_1h} watch={len(watch)} entries={len(entries)} btc={btc_good}')
-    return {'checked':checked,'filtered':filtered,'watchlist':watch,'entries':entries,'btc_ok':btc_good,'fail_1h':fail_1h,'errors':0}
+    return {'checked':checked,'filtered':filtered,'watchlist':watch,'entries':entries,'btc_ok':btc_good,'fail_1h':fail_1h,'errors':candle_fail}
 def run(send): return run_reversal(send)
