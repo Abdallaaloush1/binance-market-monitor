@@ -110,9 +110,9 @@ def run_reversal(uni):
         cs=get_klines(base+'USDT','60m',50)
         if len(cs)<40: fail_1h+=1; continue
         closes=[c[3] for c in cs]; price=closes[-1]; r=rsi(closes)
-        low20=min(c[2] for c in cs[-22:-2])
+        low20=min(c[2] for c in cs[-22:-1])
         sweep=False; sweep_low=None
-        for c in cs[-3:]:
+        for c in cs[-2:]:
             if c[2]<low20 and c[3]>low20: sweep=True; sweep_low=c[2]; break
         last=cs[-1]; o,h,l,cl,v=last; rng=(h-l) or 1; lower=min(o,cl)-l
         reject=(cl>o and lower/rng>0.3); daily=r<70
@@ -120,7 +120,7 @@ def run_reversal(uni):
         high10=max(c[1] for c in cs[-10:]); no_res=(high10-price)/price>0.04 if price else False
         passed=sum([sweep,reject,daily,vol_ok,no_res])
         if not sweep or not reject: fail_1h+=1
-        if passed==5 and len(entries)<2:
+        if passed>=4 and len(entries)<2:
             trs=[]
             for i in range(1,len(cs)): trs.append(max(cs[i][1]-cs[i][2],abs(cs[i][1]-cs[i-1][3]),abs(cs[i][2]-cs[i-1][3])))
             a=sum(trs[-14:])/14 if len(trs)>=14 else 0
@@ -149,12 +149,12 @@ def run_early_trend(uni):
         g_watch=low20*0.99<=price<=high10; g_sup=abs(price-low20)/low20<=0.02 if low20 else False
         g_rej=(lower/rng>0.3 and cl>o); g_rsi=45<=r<=60; g_ema=price>e50; g_vol=v<avg_vol
         passed=sum([g_watch,g_sup,g_rej,g_rsi,g_ema,g_vol])
-        if passed==6 and len(entries)<2:
+        if passed>=5 and len(entries)<2:
             risk=price-low20
             if risk<=0: continue
             stop=low20*0.98; t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5; entries.append(base+'/USDT')
             send(f"🟢 [EARLY TREND - ENTRY] {base}/USDT | mexc\nالتقييم: 10/10 | استراتيجية: Early Trend\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: ترييحة جوه WATCH + عند الدعم + شمعة رفض + RSI {r} + فوق EMA50 + فوليوم هادي\nإدارة: بيع 50% عند هدف 1 وانقل الوقف على الدخول")
-        elif passed>=4 and len(watch)<5:
+        elif passed>=3 and len(watch)<5:
             watch.append(base+'/USDT')
             send(f"📈 [EARLY TREND - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/10 | السعر: {fmt(price)} - RSI: {r}\nالمعنى: مستني تأكيد - مش دخول دلوقتي")
     print(f'ET DONE checked={checked} filtered={filtered} entries={len(entries)}', flush=True)
@@ -169,10 +169,10 @@ def run_money_flow(uni):
         if len(cs)<20: continue
         vols=[c[4] for c in cs]; closes=[c[3] for c in cs]
         avg_vol=sum(vols[-11:-1])/10; spike=vols[-1]/avg_vol if avg_vol>0 else 0; r=rsi(closes)
-        if spike>=2.0 and r<70 and len(entries)<2:
+        if spike>=1.8 and r<70 and len(entries)<2:
             price=info['price']; stop=price*0.97; t1=price*1.04; t2=price*1.08; t3=price*1.14; entries.append(base+'/USDT')
             send(f"💰 [MONEY FLOW - ENTRY] {base}/USDT | mexc\nالتقييم: 9/10 | استراتيجية: Early Money Flow\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: فوليوم متفجر {spike:.1f}x + RSI {r} + تدفق داخل\nإدارة: بيع 50% عند هدف 1 وانقل الوقف على الدخول")
-        elif spike>=1.5 and len(watch)<5: watch.append(base+'/USDT')
+        elif spike>=1.3 and len(watch)<5: watch.append(base+'/USDT')
     print(f'MF DONE checked={checked} filtered={filtered} entries={len(entries)}', flush=True)
     return {'checked':checked,'filtered':filtered,'watchlist':watch,'entries':entries,'early_acc':len(entries),'saved':1,'errors':0}
 def analyze_tf(cs):
@@ -182,7 +182,7 @@ def analyze_tf(cs):
     return {'close':cl,'rsi':rsi(closes),'ema20':ema(closes,20),'ema50':ema(closes,50),'vol':v,'avg_vol':sum(vols[-11:-1])/10,'higher_lows':cs[-1][2]>cs[-2][2]>cs[-3][2],'reject':(cl>o and lower/rng>0.3),'green':cl>o}
 def run_pre_pump(uni):
     checked=0; filtered=0; watch=[]; entries=[]; note=btc_note()
-    for base,info in sorted(uni.items(), key=lambda x: -x[1]['vol'])[:200]:
+    for base,info in sorted(uni.items(), key=lambda x: -x[1]['vol'])[:100]:
         checked+=1
         if is_bad(base): filtered+=1; continue
         if info['vol']<1000000: continue
@@ -196,14 +196,14 @@ def run_pre_pump(uni):
         g4=a4['close']>a4['ema50'] and a4['higher_lows'] and a4['rsi']<70
         gD=aD['rsi']<70 and aD['close']>aD['ema20']
         passed=sum([g5,g15,g1,g4,gD]); price=info['price']
-        if passed==5 and len(entries)<2:
+        if passed>=4 and len(entries)<2:
             low5=min(c[2] for c in cs5[-5:]); stop=low5*0.995; risk=price-stop
             if risk<=0: continue
             t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5; entries.append(base+'/USDT')
             send(f"🎯 [PRE-PUMP - ENTRY] {base}/USDT | mexc\nالتقييم: 10/10 | استراتيجية: Pre-Pump MTF - تحليل 5 فريمات\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: 5m تجميع + 15m ترند بدأ + 1h مشترين + 4h اتجاه معانا + 1D مش قمة\n{note}\nإدارة: بيع 50% عند هدف 1 وانقل الوقف على الدخول")
-        elif passed==4 and len(watch)<5:
+        elif passed>=3 and len(watch)<5:
             watch.append(base+'/USDT')
-            send(f"👀 [PRE-PUMP - WATCH] {base}/USDT | mexc\nالتقييم: 4/10 | السعر: {fmt(price)}\nالمعنى: 4 فريمات متفقين، فريم واحد لسه - مش دخول دلوقتي")
+            send(f"👀 [PRE-PUMP - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/10 | السعر: {fmt(price)}\nالمعنى: {passed} فريمات متفقين - مستني تأكيد - مش دخول دلوقتي")
     print(f'PRE DONE checked={checked} filtered={filtered} entries={len(entries)}', flush=True)
     return {'checked':checked,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0}
 def run_catalyst(uni):
@@ -216,10 +216,10 @@ def run_catalyst(uni):
         if len(cs)<20: continue
         vols=[c[4] for c in cs]; closes=[c[3] for c in cs]
         avg_vol=sum(vols[-11:-1])/10; spike=vols[-1]/avg_vol if avg_vol>0 else 0; r=rsi(closes)
-        if spike>=2.0 and r<70 and len(entries)<2:
+        if spike>=1.8 and r<70 and len(entries)<2:
             price=info['price']; stop=price*0.97; t1=price*1.05; t2=price*1.10; t3=price*1.18; entries.append(base+'/USDT')
             send(f"📰 [CATALYST - ENTRY] {base}/USDT | mexc\nالتقييم: 9/10 | استراتيجية: Catalyst\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: فوليوم انفجر {spike:.1f}x + RSI {r} + شمعة حقيقية\nإدارة: بيع 50% عند هدف 1 وانقل الوقف على الدخول")
-        elif spike>=1.5 and len(watch)<5: watch.append(base+'/USDT')
+        elif spike>=1.3 and len(watch)<5: watch.append(base+'/USDT')
     print(f'CAT DONE checked={checked} filtered={filtered} entries={len(entries)}', flush=True)
     return {'checked':checked,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0}
 def get_macro():
