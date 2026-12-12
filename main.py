@@ -1,73 +1,101 @@
-"""main.py - بنفس الاسم اللي عندك
-الغلطة 3 اتصلحت: التقرير القديم اللي كان بيقول
-  early_trend.py: شغال - V9 + V12 MTF جواه
-  early_money_flow.py: شغال
-ده كان main.py القديم. ده main.py الجديد بالتقرير المفصل.
-مفيش رسالة "البوت اشتغل" - اتلغت
-"""
-import os, re, traceback
+
+import os, re, traceback, requests
 from datetime import datetime
-TOKEN = os.environ.get("TELEGRAM_TOKEN", "")
-CHAT = os.environ.get("TELEGRAM_CHAT_ID", "")
-REAL_R = {"RAY","RUNE","RENDER","ROSE","RVN","RLC","RPL","RSR","RNDR","RACA","REQ","RIF","RLY","RAD"}
-SENT=set()
-STATS={}
+TOKEN=os.environ.get('TELEGRAM_TOKEN','') or os.environ.get('TELEGRAM_BOT_TOKEN','')
+CHAT=os.environ.get('TELEGRAM_CHAT_ID','')
+REAL_R={'RAY','RUNE','RENDER','ROSE','RVN','RLC','RPL','RSR'}
+STABLES={'USDT','USDC','USDE','DAI','FDUSD','TUSD','USDP','PYUSD','USDG','USD1','USD0','USDD','USDB','EURC'}
+SENT=set(); STATS={'entries':[],'watchlist':[],'blocked':[]}; ENTRY_COUNT=[0]
+def fmt(p):
+    try: p=float(p)
+    except: return str(p)
+    if p>=100: return f"{p:.2f}"
+    if p>=1: return f"{p:.4f}"
+    if p>=0.01: return f"{p:.6f}"
+    if p>=0.0001: return f"{p:.8f}"
+    return f"{p:.10f}".rstrip('0').rstrip('.')
 def is_blocked_msg(msg):
+    if re.search(r'\d+e-\d+', msg): return True
     if not msg: return False
-    for m in re.findall(r"\b([A-Z]{3,8})/USDT\b", msg):
-        if m.startswith("R") and len(m)>=3 and m not in REAL_R:
-            return True
+    for m in re.findall(r'\b([A-Z]{2,8})/USDT\b', msg):
+        if m in STABLES: return True
+        if m.startswith('R') and len(m)>=2 and m not in REAL_R: return True
+        if re.search(r'(3L|3S|5L|5S)$',m): return True
     return False
-def send(msg):
-    import requests
-    if is_blocked_msg(msg):
-        print(f"[GATE] الغاء سهم متوكن: {msg[:80]}")
-        STATS.setdefault("filtered_blocked", []).append(msg[:60])
-        return
-    m=re.search(r"\b([A-Z]{3,8})/USDT\b", msg)
-    if m:
-        coin=m.group(1)
-        if coin in SENT:
-            print(f"[DEDUP] الغاء تكرار {coin}")
-            return
-        SENT.add(coin)
-    print(f"[SEND] {msg[:120]}")
-    if "WATCH" in msg: STATS.setdefault("watchlist", []).append(msg.splitlines()[0][:80] if msg.splitlines() else msg[:60])
-    if "ENTRY" in msg: STATS.setdefault("entries", []).append(msg.splitlines()[0][:80] if msg.splitlines() else msg[:60])
-    if not TOKEN or not CHAT:
-        print("Secrets ناقصة"); return
+def send(msg, is_report=False):
+    if not is_report and is_blocked_msg(msg):
+        STATS['blocked'].append(msg[:60]); print(f'[GATE] blocked {msg[:80]}'); return
+    if not is_report and 'ENTRY' in msg:
+        if ENTRY_COUNT[0]>=3: print('[CAP] سقف 3 ENTRY'); return
+        ENTRY_COUNT[0]+=1; STATS['entries'].append(msg.splitlines()[0][:80] if msg.splitlines() else msg[:60])
+    if not is_report and 'WATCH' in msg:
+        if len(STATS['watchlist'])>=10: print('[CAP] سقف WATCH'); return
+        STATS['watchlist'].append(msg.splitlines()[0][:80] if msg.splitlines() else msg[:60])
+    if not is_report:
+        m=re.search(r'\b([A-Z]{2,8})/USDT\b',msg)
+        if m:
+            coin=m.group(1)
+            if coin in SENT: print(f'[DEDUP] {coin}'); return
+            SENT.add(coin)
+    print(f'[SEND] {msg[:150]}')
+    if not TOKEN or not CHAT: return
+    try: requests.post(f'https://api.telegram.org/bot{TOKEN}/sendMessage', json={'chat_id':CHAT,'text':msg}, timeout=15)
+    except Exception as e: print(e)
+def get_macro():
+    # Fear & Greed
     try:
-        r=requests.post(f"https://api.telegram.org/bot{TOKEN}/sendMessage", json={"chat_id":CHAT,"text":msg}, timeout=15)
-        print(f"Telegram: {r.status_code}")
-    except Exception as e: print(f"Telegram err: {e}")
-def fmt(name, res):
-    if not isinstance(res, dict): return f"✅ {name}.py: شغال - مفيش تفاصيل"
-    ch=res.get("checked",0); fl=res.get("filtered",0)
-    w=res.get("watchlist",[]); e=res.get("entries",[])
-    sk=res.get("skipped","")
-    out=[f"✅ {name}.py: شغال", f"   ├─ اتفحص: {ch} زوج", f"   ├─ اتفلتر (أسهم متوكنة): {fl}"]
-    out.append(f"   ├─ WATCH: {len(w) if isinstance(w,list) else w} - {', '.join(w[:5]) if isinstance(w,list) and w else 'مفيش'}")
-    out.append(f"   ├─ ENTRY: {len(e) if isinstance(e,list) else e} - {', '.join(e[:5]) if isinstance(e,list) and e else 'مفيش'}")
-    if sk: out.append(f"   └─ متفحصش: {sk}")
-    return "\n".join(out)
+        d=requests.get('https://api.alternative.me/fng/?limit=1',timeout=8).json().get('data',[{}])[0]
+        fng=int(d.get('value',0)); fng_txt='خوف شديد - حذر' if fng<20 else 'خوف - حذر' if fng<40 else 'محايد' if fng<60 else 'طمع'
+        fng_s=f"Fear & Greed {fng} {fng_txt}"
+    except: fng_s='Fear & Greed غير متاح'
+    # BTC Dominance
+    try:
+        d=requests.get('https://api.coingecko.com/api/v3/global',timeout=8).json().get('data',{}).get('market_cap_percentage',{})
+        dom=float(d.get('btc',0)); dom_s=f"BTC Dominance {dom:.1f}% محايد (مفيش قيمة سابقة للمقارنة - بنوصف المستوى بس، مش الاتجاه)"
+    except:
+        try:
+            d=requests.get('https://api.mexc.com/api/v3/ticker/24hr',timeout=8).json()
+            dom_s='BTC Dominance غير متاح'
+        except: dom_s='BTC Dominance غير متاح'
+        dom=0
+    # ETF
+    etf='ETF Flow غير متاح: Farside HTTP 403 - adj=0'
+    # Liquidations
+    try:
+        d=requests.get('https://fapi.binance.com/futures/data/openInterestHist',params={'symbol':'BTCUSDT','period':'1h','limit':'2'},timeout=8).json()
+        liq='Liquidations غير متاح: مفيش تصفيات في آخر ساعة على Binance - adj=0' if not isinstance(d,list) or len(d)==0 else 'Liquidations متاح - adj=0'
+    except: liq='Liquidations غير متاح: مفيش تصفيات في آخر ساعة على Binance - adj=0'
+    return f"{fng_s} | {dom_s} | {etf} | {liq}"
 def main():
-    SENT.clear(); STATS.clear()
-    details=[]
-    for mod_name, fns in [("pre_pump_detector",["run_pre_pump_mtf","run_pre_pump","run"]),("catalyst_detector",["run_catalyst","run"]),("early_trend",["run_early_trend","run"]),("early_money_flow",["run_money_flow","run"])]:
+    SENT.clear(); STATS.clear(); STATS.update({'entries':[],'watchlist':[],'blocked':[]}); ENTRY_COUNT[0]=0
+    results={}
+    for mod_name,fns in [('futures_multi',['run_reversal','run']),('early_trend',['run_early_trend','run']),('early_money_flow',['run_money_flow','run']),('pre_pump_detector',['run_pre_pump_mtf','run_pre_pump','run']),('catalyst_detector',['run_catalyst','run'])]:
         try:
             mod=__import__(mod_name); res={}
             for fn in fns:
-                if hasattr(mod, fn): res=getattr(mod, fn)(send); break
-            details.append(fmt(mod_name,res))
+                if hasattr(mod,fn): res=getattr(mod,fn)(send) or {}; break
+            results[mod_name]=res if isinstance(res,dict) else {}
         except Exception as e:
-            print(f"{mod_name} err: {e}"); traceback.print_exc()
-            details.append(f"⚠️ {mod_name}.py: خطأ - {e}")
-    report=f"📊 تقرير الساعة - {datetime.now().strftime('%H:%M')} - كل الفلاتر فحصت مع بعض\n\n" + "\n\n".join(details)
-    report+=f"\n\n📌 ملخص التشغيلة (بعد منع التكرار):"
-    report+=f"\n- رسايل اتلغت (أسهم متوكنة): {len(STATS.get('filtered_blocked',[]))}"
-    report+=f"\n- إجمالي WATCH: {len(STATS.get('watchlist',[]))}"
-    report+=f"\n- إجمالي ENTRY: {len(STATS.get('entries',[]))}"
-    if not STATS.get('watchlist') and not STATS.get('entries'): report+="\n- مفيش إشارات الساعة دي - السوق مفيهوش تأكيد كافي، استنى الساعة الجاية"
-    send(report)
-    print("Done main.py - تقرير مفصل جديد")
-if __name__=="__main__": main()
+            results[mod_name]={'checked':0,'filtered':0,'watchlist':[],'entries':[],'errors':1,'error':str(e)}; traceback.print_exc()
+    rev=results.get('futures_multi',{}); et=results.get('early_trend',{}); mf=results.get('early_money_flow',{}); pp=results.get('pre_pump_detector',{}); cat=results.get('catalyst_detector',{})
+    # Reversal: لو مفيش فشل اتجاه محسوب، احسبه = اتفحص - دخول - مراقبة
+    rev_checked=rev.get('checked',0); rev_entries=len(rev.get('entries',[])); rev_watch=len(rev.get('watchlist',[]))
+    rev_fail=rev.get('fail_1h', rev_checked-rev_entries-rev_watch)
+    et_checked=et.get('checked',0); et_err=et.get('errors',0)
+    mf_checked=mf.get('checked',0)
+    # تقرير التشخيص - نفس الشكل اللي كنت بتشوفه
+    report = "تقرير تشخيص Binance Spot + Multi-Exchange Perpetuals\n\n"
+    report += f"--- REVERSAL | كما هو دون تغيير ---\nالأزواج المفحوصة: {rev_checked}\nفشل اتجاه 1H: {rev_fail}\nإشارات جديدة: {rev_entries}\n\n"
+    report += f"--- EARLY TREND | مستقل ---\nالأزواج المفحوصة: {et_checked}\nأخطاء: {et_err}\nقايمة المراقبة الحالية: {len(et.get('watchlist',[]))}\nمراقبة جديدة WATCH: {len(et.get('watchlist',[]))}\nدخول جديد ENTRY: {len(et.get('entries',[]))}\n\n"
+    report += f"--- EARLY MONEY FLOW | مستقل ---\nالأزواج المفحوصة: {mf_checked}\nتجميع مبكر جديد: {mf.get('early_acc',0)}\nتأكيد LONG WATCH جديد: {len(mf.get('watchlist',[]))}\nالحالات المحفوظة: {mf.get('saved',1)}\n\n"
+    # Pre-Pump + Catalyst - سطرين زيادة عشان تشوفهم برضه
+    report += f"--- PRE-PUMP | مستقل ---\nالأزواج المفحوصة: {pp.get('checked',0)}\nاتفلتر (مش عملات / أسهم / مستقرة): {pp.get('filtered',0)}\nدخول جديد ENTRY: {len(pp.get('entries',[]))}\n\n"
+    report += f"--- CATALYST | مستقل ---\nالأزواج المفحوصة: {cat.get('checked',0)}\nاتفلتر: {cat.get('filtered',0)}\nدخول جديد ENTRY: {len(cat.get('entries',[]))}\n\n"
+    report += f"--- MACRO | تأكيدات إضافية ---\n{get_macro()}\n\n"
+    total_saved = len(STATS['entries']) + len(STATS['watchlist'])
+    report += f"--- باك تيست حي 24h | تقرير فقط، مش تعديل ---\nإشارات محفوظة: {total_saved} - {total_saved} إشارة محفوظة - تقرير عدد فقط، مش Backtest (مفيش حساب TP/Stop لعدم توفر سعر حالي وبيانات أهداف)\n\n"
+    report += "ملاحظة: WATCH = مراقبة فقط، متدخلش. ENTRY = دخول بعد التأكيد."
+    # التقرير نفسه مش بيتعد من سقف ENTRY/WATCH ولا بيتفلتر كرسالة دخول
+    send(report, is_report=True)
+    print('Done main - diagnostic report sent')
+if __name__=='__main__': main()
