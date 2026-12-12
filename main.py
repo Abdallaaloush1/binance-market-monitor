@@ -128,7 +128,7 @@ def run_reversal(uni):
             if risk<=0: continue
             t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5; entries.append(base+'/USDT')
             send(f"🔄 [REVERSAL - ENTRY] {base}/USDT | mexc\nالتقييم: 9/10 | استراتيجية: Reversal\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: سويب تحت {fmt(low20)} + شمعة رفض + RSI {r} + فوليوم رفض اعلى + مفيش مقاومة قريبة\nإدارة: بيع 50% عند هدف 1 وانقل الوقف على الدخول")
-        elif passed>=3 and len(watch)<5:
+        elif (passed>=3 or (abs(price-low20)/low20<=0.02 if low20 else False)) and len(watch)<5:
             watch.append(base+'/USDT')
             send(f"🔄 [REVERSAL - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/10 | السعر: {fmt(price)} - القاع: {fmt(low20)}\nالمعنى: مستني سويب + رفض - مش دخول دلوقتي")
     print(f'REV DONE checked={checked} filtered={filtered} fail={fail_1h} entries={len(entries)}', flush=True)
@@ -246,8 +246,8 @@ def main():
             results[name]={'checked':0,'filtered':0,'watchlist':[],'entries':[],'errors':1,'duration_s':round(time.time()-ts,1),'error':str(e)}; traceback.print_exc()
     rev=results.get('REV',{}); et=results.get('ET',{}); mf=results.get('MF',{}); pp=results.get('PRE',{}); cat=results.get('CAT',{})
     total=time.time()-t0
-    report=f"⏱️ مدة الفحص الكلي: {total:.0f} ثانية - الطبيعي 120-240ث\n\nتقرير تشخيص Binance Spot + Multi-Exchange Perpetuals - ملف واحد\n\n"
-    report+=f"--- REVERSAL | كما هو دون تغيير ---\nالأزواج المفحوصة: {rev.get('checked',0)} | المدة: {rev.get('duration_s','?')}ث | اتفلتر: {rev.get('filtered',0)}\nفشل اتجاه 1H: {rev.get('fail_1h',0)}\nإشارات جديدة: {len(rev.get('entries',[]))}\n\n"
+    report=f"⏱️ مدة الفحص الكلي: {total:.0f} ثانية - الطبيعي 180-320ث (Pre-Pump 5 فريمات)\n\nتقرير تشخيص Binance Spot + Multi-Exchange Perpetuals - ملف واحد\n\n"
+    report+=f"--- REVERSAL | كما هو دون تغيير ---\nالأزواج المفحوصة: {rev.get('checked',0)} | المدة: {rev.get('duration_s','?')}ث | اتفلتر: {rev.get('filtered',0)}\nمفيش نمط سويب + رفض 1H: {rev.get('fail_1h',0)} (طبيعي - النمط نادر)\nإشارات جديدة: {len(rev.get('entries',[]))}\n\n"
     report+=f"--- EARLY TREND | مستقل ---\nالأزواج المفحوصة: {et.get('checked',0)} | المدة: {et.get('duration_s','?')}ث | اتفلتر: {et.get('filtered',0)}\nأخطاء: {et.get('errors',0)}\nمراقبة جديدة WATCH: {len(et.get('watchlist',[]))}\nدخول جديد ENTRY: {len(et.get('entries',[]))}\n\n"
     report+=f"--- EARLY MONEY FLOW | مستقل ---\nالأزواج المفحوصة: {mf.get('checked',0)} | المدة: {mf.get('duration_s','?')}ث | اتفلتر: {mf.get('filtered',0)}\nتجميع مبكر جديد: {mf.get('early_acc',0)}\nتأكيد LONG WATCH جديد: {len(mf.get('watchlist',[]))}\nالحالات المحفوظة: {mf.get('saved',1)}\n\n"
     report+=f"--- PRE-PUMP | مستقل - تحليل 5 فريمات مش نسبة ---\nالأزواج المفحوصة: {pp.get('checked',0)} | المدة: {pp.get('duration_s','?')}ث\nاتفلتر (مش عملات / أسهم / مستقرة / Fan): {pp.get('filtered',0)}\nدخول جديد ENTRY: {len(pp.get('entries',[]))}\n\n"
