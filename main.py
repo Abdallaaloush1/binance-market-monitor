@@ -49,6 +49,7 @@ def get_macro():
     except: dom_s='BTC Dominance غير متاح'
     return f"{fng_s} | {dom_s} | ETF Flow غير متاح: Farside HTTP 403 - adj=0 | Liquidations غير متاح: مفيش تصفيات في آخر ساعة على Binance - adj=0"
 def main():
+    print('START SCAN - if this finishes in <90s it FAILED', flush=True)
     t0=time.time(); SENT.clear(); STATS.clear(); STATS.update({'entries':[],'watchlist':[],'blocked':[]}); ENTRY_COUNT[0]=0
     results={}
     for mod_name,fns in [('futures_multi',['run_reversal','run']),('early_trend',['run_early_trend','run']),('early_money_flow',['run_money_flow','run']),('pre_pump_detector',['run_pre_pump_mtf','run_pre_pump','run']),('catalyst_detector',['run_catalyst','run'])]:
@@ -71,5 +72,9 @@ def main():
     report+=f"--- MACRO | تأكيدات إضافية ---\n{get_macro()}\n\n"
     report+=f"--- باك تيست حي 24h | تقرير فقط، مش تعديل ---\nإشارات محفوظة: {len(STATS['entries'])+len(STATS['watchlist'])} - تقرير عدد فقط\n\nملاحظة: WATCH = مراقبة فقط، متدخلش. ENTRY = دخول بعد التأكيد."
     if total<90: report+=f"\n\n⚠️ تحذير: الفحص خلص في {total:.0f}ث بس - المفروض 120-240ث."
-    send(report, is_report=True); print('Done main unified')
+    send(report, is_report=True); print(f'Done main unified total={total:.0f}s', flush=True)
+    # FAIL-FAST: 18s = مفحصش - خليه Failure مش Success كداب
+    if total < 90:
+        print(f'FAIL-FAST: total {total:.0f}s < 90s - scan did not run', flush=True)
+        raise SystemExit(1)
 if __name__=='__main__': main()
