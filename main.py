@@ -15,12 +15,17 @@ def fmt(p):
     if p>=0.01: return f"{p:.6f}"
     if p>=0.0001: return f"{p:.8f}"
     return f"{p:.10f}".rstrip('0').rstrip('.')
+# Tokenized stocks are R + stock ticker: RNVDA, RAAPL, RSPY, RQQQ, RSIMO, RGOOGL etc.
+# Real R coins like REI, RON, RNDR, REQ, REEF, RAD must NOT be filtered.
+TOKENIZED_R={'RSPY','RQQQ','RNVDA','RAAPL','RMSFT','RSIMO','RGOOGL','RGOOG','RAMZN','RMETA','RTSLA','RAMD','RCOIN','RHOOD','RMSTR','RNB','RPLTR','RNFLX','RABNB'}
 def is_bad(b):
     b=b.upper().strip()
     if b in STABLES: return True
     if b in FAN: return True
     if b in REAL_R: return False
-    if b.startswith('R') and len(b)>=2: return True
+    if b in TOKENIZED_R: return True
+    if b.startswith('R') and len(b)>=3 and b[1:] in STOCKS: return True
+    if b.startswith('R') and b.endswith('X') and b[1:-1] in STOCKS: return True
     if re.search(r'(3L|3S|5L|5S|2L|2S|4L|4S)$',b): return True
     if b.endswith('UP') or b.endswith('DOWN'): return True
     if 'BULL' in b or 'BEAR' in b: return True
@@ -58,6 +63,8 @@ def get_tickers():
             if s.endswith('USDT'): add(s[:-4],float(t.get('lastPr') or 0),float(t.get('quoteVolume') or 0))
     except Exception as e: print(f'ticker bitget {e}')
     print(f'TICKERS unique={len(uni)}', flush=True)
+    print('TOP15: ' + ','.join([f'{k}:{v["vol"]:.0f}' for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol'])[:15]]), flush=True)
+    print('SAMPLE is_bad: ' + ','.join([f'{k}={is_bad(k)}' for k,_ in sorted(uni.items(), key=lambda x: -x[1]['vol'])[:15]]), flush=True)
     return uni
 def get_klines(sym, interval, limit=40):
     try:
@@ -125,6 +132,7 @@ def run_reversal(uni):
             watch.append(base+'/USDT')
             send(f"🔄 [REVERSAL - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/10 | السعر: {fmt(price)} - القاع: {fmt(low20)}\nالمعنى: مستني سويب + رفض - مش دخول دلوقتي")
     print(f'REV DONE checked={checked} filtered={filtered} fail={fail_1h} entries={len(entries)}', flush=True)
+    if checked>0 and filtered==checked: print('REV WARNING: all filtered - filter bug, check TOP15', flush=True)
     return {'checked':checked,'filtered':filtered,'watchlist':watch,'entries':entries,'fail_1h':fail_1h,'errors':0}
 def run_early_trend(uni):
     checked=0; filtered=0; watch=[]; entries=[]
