@@ -62,8 +62,8 @@ def get_tickers():
             if s.endswith('USDT'): add(s[:-4],float(t.get('lastPr') or 0),float(t.get('quoteVolume') or 0))
     except Exception as e: print(f'ticker bitget {e}')
     print(f'TICKERS unique={len(uni)}', flush=True)
-    print('TOP15: ' + ','.join([f'{k}:{v["vol"]:.0f}' for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol'])[:15]]), flush=True)
-    print('SAMPLE is_bad: ' + ','.join([f'{k}={is_bad(k)}' for k,_ in sorted(uni.items(), key=lambda x: -x[1]['vol'])[:15]]), flush=True)
+    print('TOP15-FILTERED: ' + ','.join([f'{k}:{v["vol"]:.0f}' for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:15]), flush=True)
+    print('SAMPLE filtered top15 all good: ' + ','.join([k for k,_ in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:15]), flush=True)
     return uni
 def get_klines(sym, interval, limit=40):
     try:
@@ -102,7 +102,7 @@ def send(msg, is_report=False):
 # ---- STRATEGIES INLINE - NO IMPORTS - OLD FILES IGNORED ----
 def run_reversal(uni):
     checked=0; filtered=0; watch=[]; entries=[]; fail_1h=0
-    for base,info in sorted(uni.items(), key=lambda x: -x[1]['vol'])[:200]:
+    for base,info in [(k,v) for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:200]:
         checked+=1
         if is_bad(base): filtered+=1; continue
         if info['vol']<1000000: continue
@@ -135,7 +135,7 @@ def run_reversal(uni):
     return {'checked':checked,'filtered':filtered,'watchlist':watch,'entries':entries,'fail_1h':fail_1h,'errors':0}
 def run_early_trend(uni):
     checked=0; filtered=0; watch=[]; entries=[]
-    for base,info in sorted(uni.items(), key=lambda x: -x[1]['vol'])[:200]:
+    for base,info in [(k,v) for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:200]:
         checked+=1
         if is_bad(base): filtered+=1; continue
         if info['vol']<1000000: continue
@@ -163,7 +163,7 @@ def run_early_trend(uni):
     return {'checked':checked,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0}
 def run_money_flow(uni):
     checked=0; filtered=0; watch=[]; entries=[]
-    for base,info in sorted(uni.items(), key=lambda x: -x[1]['vol'])[:200]:
+    for base,info in [(k,v) for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:200]:
         checked+=1
         if is_bad(base): filtered+=1; continue
         if info['vol']<1000000: continue
@@ -186,7 +186,7 @@ def run_pre_pump(uni):
     checked=0; filtered=0; watch=[]; entries=[]; note=btc_note(); near=[]
     # PRE-PUMP: الترتيب 100-300 مش 0-100 - التجميع في العملات الصغيرة مش الكبيرة
     # وفوليوم من 100k مش 1M - اللي بيتجمع فوليومه لسه قليل
-    ranked=sorted(uni.items(), key=lambda x: -x[1]['vol'])
+    ranked=[(k,v) for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)]
     for base,info in ranked[100:300]:
         checked+=1
         if is_bad(base): filtered+=1; continue
@@ -217,7 +217,7 @@ def run_pre_pump(uni):
     return {'checked':checked,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0}
 def run_catalyst(uni):
     checked=0; filtered=0; watch=[]; entries=[]
-    for base,info in sorted(uni.items(), key=lambda x: -x[1]['vol'])[:200]:
+    for base,info in [(k,v) for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:200]:
         checked+=1
         if is_bad(base): filtered+=1; continue
         if info['vol']<1000000: continue
