@@ -101,8 +101,8 @@ def send(msg, is_report=False):
     except Exception as e: print(e)
 # ---- STRATEGIES INLINE - NO IMPORTS - OLD FILES IGNORED ----
 def run_reversal(uni):
-    checked=0; filtered=0; watch=[]; entries=[]; fail_1h=0
-    for base,info in [(k,v) for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:200]:
+    checked=0; filtered=sum(1 for _k in uni if is_bad(_k)); watch=[]; entries=[]; fail_1h=0
+    for base,info in [(k,v) for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:100]:
         checked+=1
         if is_bad(base): filtered+=1; continue
         if info['vol']<1000000: continue
@@ -134,7 +134,7 @@ def run_reversal(uni):
     if checked>0 and filtered==checked: print('REV WARNING: all filtered - filter bug, check TOP15', flush=True)
     return {'checked':checked,'filtered':filtered,'watchlist':watch,'entries':entries,'fail_1h':fail_1h,'errors':0}
 def run_early_trend(uni):
-    checked=0; filtered=0; watch=[]; entries=[]
+    checked=0; filtered=sum(1 for _k in uni if is_bad(_k)); watch=[]; entries=[]
     for base,info in [(k,v) for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:200]:
         checked+=1
         if is_bad(base): filtered+=1; continue
@@ -162,7 +162,7 @@ def run_early_trend(uni):
     print(f'ET DONE checked={checked} filtered={filtered} entries={len(entries)}', flush=True)
     return {'checked':checked,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0}
 def run_money_flow(uni):
-    checked=0; filtered=0; watch=[]; entries=[]
+    checked=0; filtered=sum(1 for _k in uni if is_bad(_k)); watch=[]; entries=[]
     for base,info in [(k,v) for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:200]:
         checked+=1
         if is_bad(base): filtered+=1; continue
@@ -183,7 +183,7 @@ def analyze_tf(cs):
     last=cs[-1]; o,h,l,cl,v=last; rng=(h-l) or 1; lower=min(o,cl)-l
     return {'close':cl,'rsi':rsi(closes),'ema20':ema(closes,20),'ema50':ema(closes,50),'vol':v,'avg_vol':sum(vols[-11:-1])/10,'higher_lows':cs[-1][2]>cs[-2][2]>cs[-3][2],'reject':(cl>o and lower/rng>0.3),'green':cl>o}
 def run_pre_pump(uni):
-    checked=0; filtered=0; watch=[]; entries=[]; note=btc_note(); near=[]
+    checked=0; filtered=sum(1 for _k in uni if is_bad(_k)); watch=[]; entries=[]; note=btc_note(); near=[]
     # PRE-PUMP: الترتيب 100-300 مش 0-100 - التجميع في العملات الصغيرة مش الكبيرة
     # وفوليوم من 100k مش 1M - اللي بيتجمع فوليومه لسه قليل
     ranked=[(k,v) for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)]
@@ -216,7 +216,7 @@ def run_pre_pump(uni):
     print(f'PRE DONE checked={checked} filtered={filtered} entries={len(entries)} near3={near[:5]}', flush=True)
     return {'checked':checked,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0}
 def run_catalyst(uni):
-    checked=0; filtered=0; watch=[]; entries=[]
+    checked=0; filtered=sum(1 for _k in uni if is_bad(_k)); watch=[]; entries=[]
     for base,info in [(k,v) for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:200]:
         checked+=1
         if is_bad(base): filtered+=1; continue
