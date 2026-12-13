@@ -54,7 +54,7 @@ def get_tickers():
         if isinstance(d,list):
             for t in d:
                 s=t.get('symbol','')
-                if s.endswith('USDT'): add(s[:-4],float(t.get('lastPrice') or 0),float(t.get('quoteVolume') or 0))
+                if s.endswith('USDT'): add(s[:-4],float(t.get('lastPrice') or 0),float(t.get('quoteVolume') or 0)); uni[s[:-4]]['chg']=float(t.get('priceChangePercent') or 0)
     except Exception as e: print(f'ticker mexc {e}')
     try:
         d=requests.get('https://api.bitget.com/api/v2/spot/market/tickers',timeout=10).json().get('data',[])
@@ -142,7 +142,7 @@ def run_early_trend(uni):
         if info['vol']<1000000: continue
         cs=get_klines(base+'USDT','60m',50)
         if len(cs)<30: continue
-        closes=[c[3] for c in cs]; price=closes[-1]; r=rsi(closes); e50=ema(closes,50)
+        closes=[c[3] for c in cs]; price=closes[-1]; r=rsi(closes); e50=ema(closes,50); e20=ema(closes,20); chg=info.get('chg',0)
         low20=min(c[2] for c in cs[-22:-2]); high10=max(c[1] for c in cs[-10:])
         last=cs[-1]; o,h,l,cl,v=last; rng=(h-l) or 1; lower=min(o,cl)-l
         avg_vol=sum(c[4] for c in cs[-11:-1])/10
@@ -157,6 +157,9 @@ def run_early_trend(uni):
         elif passed>=3 and len(watch)<5:
             watch.append(base+'/USDT')
             send(f"📈 [EARLY TREND - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/10 | السعر: {fmt(price)} - RSI: {r}\nالمعنى: مستني تأكيد - مش دخول دلوقتي")
+        elif chg>=6 and abs(price-e20)/price<=0.02 and len(watch)<5:
+            watch.append(base+'/USDT')
+            send(f"📈 [GAINERS PULLBACK - WATCH] {base}/USDT | mexc\nالتقييم: رابح +{chg:.1f}% في 24h ورجع لـ EMA20 | السعر: {fmt(price)}\nالمعنى: طار خلاص - متدخلش مطاردة، استنى ترييحة عند الدعم")
     print(f'ET DONE checked={checked} filtered={filtered} entries={len(entries)}', flush=True)
     return {'checked':checked,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0}
 def run_money_flow(uni):
@@ -208,6 +211,9 @@ def run_pre_pump(uni):
         elif passed>=3 and len(watch)<5:
             watch.append(base+'/USDT')
             send(f"👀 [PRE-PUMP - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/10 | السعر: {fmt(price)}\nالمعنى: {passed} فريمات متفقين - مستني تأكيد - مش دخول دلوقتي")
+        elif passed==2 and g5 and len(watch)<8:
+            watch.append(base+'/USDT')
+            send(f"👀 [PRE-PUMP - EARLY WATCH] {base}/USDT | mexc\nالتقييم: 2/5 - تجميع بيبدأ | السعر: {fmt(price)}\nالمعنى: تجميع على 5m بدأ - راقبها قبل ما تطير - مش دخول دلوقتي")
     print(f'PRE DONE checked={checked} filtered={filtered} entries={len(entries)} near3={near[:5]}', flush=True)
     return {'checked':checked,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0}
 def run_catalyst(uni):
