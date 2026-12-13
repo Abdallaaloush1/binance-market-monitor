@@ -149,9 +149,9 @@ def run_early_trend(uni):
         g_rej=(lower/rng>0.3 and cl>o); g_rsi=45<=r<=60; g_ema=price>e50; g_vol=v<avg_vol
         passed=sum([g_watch,g_sup,g_rej,g_rsi,g_ema,g_vol])
         if passed>=5 and len(entries)<2:
-            risk=price-low20
+            stop=low20*0.995; risk=price-stop
             if risk<=0: continue
-            stop=low20*0.98; t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5; entries.append(base+'/USDT')
+            t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5; entries.append(base+'/USDT')
             send(f"🟢 [EARLY TREND - ENTRY] {base}/USDT | mexc\nالتقييم: 10/10 | استراتيجية: Early Trend\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: ترييحة جوه منطقة WATCH {fmt(price)} في [{fmt(low20*0.99)}-{fmt(high10)}] +2, عند الدعم {fmt(low20)} +2, شمعة رفض +2, RSI برد {r} +1, فوليوم هادي في الترييحة +1, فوق EMA50 +1, فاندينج مقبول +1\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم")
         elif passed>=3 and len(watch)<5:
             watch.append(base+'/USDT')
