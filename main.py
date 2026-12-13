@@ -155,7 +155,7 @@ def run_early_trend(uni):
             send(f"🟢 [EARLY TREND - ENTRY] {base}/USDT | mexc\nالتقييم: 10/10 | استراتيجية: Early Trend\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: ترييحة جوه WATCH + عند الدعم + شمعة رفض + RSI {r} + فوق EMA50 + فوليوم هادي\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم")
         elif passed>=3 and len(watch)<5:
             watch.append(base+'/USDT')
-            send(f"📈 [EARLY TREND - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/10 | السعر: {fmt(price)} - RSI: {r}\nالمعنى: مستني تأكيد - مش دخول دلوقتي")
+            send(f"📈 [EARLY TREND - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/6 - مراقبة، مش دخول | السعر: {fmt(price)} - RSI: {r}\nالمعنى: مستني تأكيد - ENTRY هيجي لما توصل 5/6 - متدخلش دلوقتي")
         elif chg>=6 and abs(price-e20)/price<=0.02 and len(watch)<5:
             watch.append(base+'/USDT')
             send(f"📈 [GAINERS PULLBACK - WATCH] {base}/USDT | mexc\nالتقييم: رابح +{chg:.1f}% في 24h ورجع لـ EMA20 | السعر: {fmt(price)}\nالمعنى: طار خلاص - متدخلش مطاردة، استنى ترييحة عند الدعم")
@@ -209,10 +209,10 @@ def run_pre_pump(uni):
             send(f"🎯 [PRE-PUMP - ENTRY] {base}/USDT | mexc\nالتقييم: 10/10 | استراتيجية: Pre-Pump MTF - تحليل 5 فريمات\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: 5m تجميع + 15m ترند بدأ + 1h مشترين + 4h اتجاه معانا + 1D مش قمة\n{note}\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم")
         elif passed>=3 and len(watch)<5:
             watch.append(base+'/USDT')
-            send(f"👀 [PRE-PUMP - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/10 | السعر: {fmt(price)}\nالمعنى: {passed} فريمات متفقين - مستني تأكيد - مش دخول دلوقتي")
+            send(f"👀 [PRE-PUMP - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/5 - مراقبة، قربت | السعر: {fmt(price)}\nالمعنى: {passed} فريمات متفقين - مستني تأكيد - ENTRY هيجي لما توصل 4/5 - متدخلش دلوقتي")
         elif passed==2 and g5 and len(watch)<8:
             watch.append(base+'/USDT')
-            send(f"👀 [PRE-PUMP - EARLY WATCH] {base}/USDT | mexc\nالتقييم: 2/5 - تجميع بيبدأ | السعر: {fmt(price)}\nالمعنى: تجميع على 5m بدأ - راقبها قبل ما تطير - مش دخول دلوقتي")
+            send(f"👀 [PRE-PUMP - EARLY WATCH] {base}/USDT | mexc\nالتقييم: 2/5 بدري جدا - مش قوة، ده بداية تجميع | السعر: {fmt(price)}\nالمعنى: لسه في اول التجميع على 5m - راقبها بس، متدخلش دلوقتي - ENTRY هيجي لما توصل 4/5")
     print(f'PRE DONE checked={checked} filtered={filtered} entries={len(entries)} near3={near[:5]}', flush=True)
     return {'checked':checked,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0}
 def run_catalyst(uni):
