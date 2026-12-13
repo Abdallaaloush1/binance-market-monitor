@@ -2,7 +2,7 @@
 import os, re, traceback, requests, time
 TOKEN=os.environ.get('TELEGRAM_TOKEN','') or os.environ.get('TELEGRAM_BOT_TOKEN','')
 CHAT=os.environ.get('TELEGRAM_CHAT_ID','')
-REAL_R={'RAY','RUNE','RENDER','ROSE','RVN','RLC','RPL','RSR'}
+REAL_R={'RAY','RUNE','RENDER','ROSE','RVN','RLC','RPL','RSR','REI','RON','RNDR','REQ','REEF','RAD','RARE','RBN','RBTC','RIO','RIF','RLM','RPK','RST','RMRK','RACA','RAIN','RATS','REGEN','REVO','RUSH'}
 STABLES={'USDT','USDC','USDE','DAI','FDUSD','TUSD','USDP','PYUSD','USDG','USD1','USD0','USDD','USDB','EURC'}
 FAN={'PORTO','CITY','JUV','BAR','ATM','ACM','PSG','LAZIO','SANTOS','ALPINE','GAL','CHZ'}
 STOCKS={'NVDA','GOOGL','GOOG','AAPL','MSFT','AMZN','META','TSLA','AMD','QQQ','SPY','SNDK','MSTR','COIN','HOOD'}
@@ -24,8 +24,7 @@ def is_bad(b):
     if b in FAN: return True
     if b in REAL_R: return False
     if b in TOKENIZED_R: return True
-    if b.startswith('R') and len(b)>=3 and b[1:] in STOCKS: return True
-    if b.startswith('R') and b.endswith('X') and b[1:-1] in STOCKS: return True
+    if b.startswith('R') and len(b)>=2: return True
     if re.search(r'(3L|3S|5L|5S|2L|2S|4L|4S)$',b): return True
     if b.endswith('UP') or b.endswith('DOWN'): return True
     if 'BULL' in b or 'BEAR' in b: return True
@@ -259,12 +258,12 @@ def main():
     report=f"⏱️ مدة الفحص الكلي: {total:.0f} ثانية - الطبيعي 180-450ث (Pre-Pump 5 فريمات)\n\nتقرير تشخيص Binance Spot + Multi-Exchange Perpetuals - ملف واحد\n\n"
     report+=f"--- REVERSAL | كما هو دون تغيير ---\nالأزواج المفحوصة: {rev.get('checked',0)} | المدة: {rev.get('duration_s','?')}ث | اتفلتر: {rev.get('filtered',0)}\nمفيش نمط سويب + رفض 1H: {rev.get('fail_1h',0)} (طبيعي - النمط نادر)\nإشارات جديدة: {len(rev.get('entries',[]))}\n\n"
     report+=f"--- EARLY TREND | مستقل ---\nالأزواج المفحوصة: {et.get('checked',0)} | المدة: {et.get('duration_s','?')}ث | اتفلتر: {et.get('filtered',0)}\nأخطاء: {et.get('errors',0)}\nمراقبة جديدة WATCH: {len(et.get('watchlist',[]))}\nدخول جديد ENTRY: {len(et.get('entries',[]))}\n\n"
-    report+=f"عملات المراقبة WATCH الآن (ET): {', '.join(et.get('watchlist',[])[:5]) if et.get('watchlist') else 'مفيش'} | عملات الدخول ENTRY الآن (ET): {', '.join(et.get('entries',[])[:3]) if et.get('entries') else 'مفيش'} | PRE-PUMP ENTRY: {', '.join(pp.get('entries',[])[:3]) if pp.get('entries') else 'مفيش'} | CATALYST ENTRY: {', '.join(cat.get('entries',[])[:3]) if cat.get('entries') else 'مفيش'}\n\n--- EARLY MONEY FLOW | مستقل ---\nالأزواج المفحوصة: {mf.get('checked',0)} | المدة: {mf.get('duration_s','?')}ث | اتفلتر: {mf.get('filtered',0)}\nتجميع مبكر جديد: {mf.get('early_acc',0)}\nتأكيد LONG WATCH جديد: {len(mf.get('watchlist',[]))}\nالحالات المحفوظة: {mf.get('saved',1)}\n\n"
+    report+=f"الإشارات (ENTRY / WATCH) بتوصل في رسايل منفصلة لوحدها - راجع رسايل القناة\n\n--- EARLY MONEY FLOW | مستقل ---\nالأزواج المفحوصة: {mf.get('checked',0)} | المدة: {mf.get('duration_s','?')}ث | اتفلتر: {mf.get('filtered',0)}\nتجميع مبكر جديد: {mf.get('early_acc',0)}\nتأكيد LONG WATCH جديد: {len(mf.get('watchlist',[]))}\nالحالات المحفوظة: {mf.get('saved',1)}\n\n"
     report+=f"--- PRE-PUMP | مستقل - تحليل 5 فريمات مش نسبة ---\nالأزواج المفحوصة: {pp.get('checked',0)} | المدة: {pp.get('duration_s','?')}ث\nاتفلتر (مش عملات / أسهم / مستقرة / Fan): {pp.get('filtered',0)}\nدخول جديد ENTRY: {len(pp.get('entries',[]))}\n\n"
     report+=f"--- CATALYST | مستقل ---\nالأزواج المفحوصة: {cat.get('checked',0)} | المدة: {cat.get('duration_s','?')}ث\nاتفلتر: {cat.get('filtered',0)}\nدخول جديد ENTRY: {len(cat.get('entries',[]))}\n\n"
     _btc = uni.get('BTC',{}).get('price','?')
     _eth = uni.get('ETH',{}).get('price','?')
-    _top5 = ', '.join([k + ':' + str(v['price']) for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol'])[:5]])
+    _top5 = ', '.join([k + ':' + str(v['price']) for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:5])
     _now = time.strftime('%Y-%m-%d %H:%M:%S')
     report+=f"--- اثبات الفحص | دليل انه فحص فعلا مش رسالة متكررة ---\nسعر BTC الان: {_btc} | سعر ETH الان: {_eth} | اعلى 5 فوليوم: {_top5} | وقت الفحص: {_now}\n\n--- MACRO | تاكيدات اضافية ---\n{get_macro()}\n\n"
     report+=f"--- باك تيست حي 24h | تقرير فقط، مش تعديل ---\nإشارات محفوظة: {len(STATS['entries'])+len(STATS['watchlist'])} - تقرير عدد فقط\n\nملاحظة: WATCH = مراقبة فقط، متدخلش. ENTRY = راجع الشارت بنفسك الأول، وبعدين قرر - كلامك فوق كلام البوت.\nقاعدة الأخوة: مخاطرة 1-2% بس في الصفقة | بيع 25% / 50% / 25% | انقل الوقف على الدخول بعد هدف 1 | لو خسرت صفقتين اقفل اليوم | مفيش يوم لازم تكسب فيه - اليوم اللي متخسرش فيه ده مكسب."
