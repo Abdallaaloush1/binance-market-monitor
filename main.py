@@ -101,7 +101,7 @@ def send(msg, is_report=False):
     except Exception as e: print(e)
 # ---- STRATEGIES INLINE - NO IMPORTS - OLD FILES IGNORED ----
 def run_reversal(uni):
-    checked=0; filtered=sum(1 for _k,_v in sorted(uni.items(), key=lambda x: -x[1]['vol'])[:300] if is_bad(_k)); watch=[]; entries=[]; fail_1h=0
+    checked=0; filtered=0; watch=[]; entries=[]; fail_1h=0
     for base,info in [(k,v) for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:100]:
         checked+=1
         if is_bad(base): filtered+=1; continue
@@ -134,7 +134,7 @@ def run_reversal(uni):
     if checked>0 and filtered==checked: print('REV WARNING: all filtered - filter bug, check TOP15', flush=True)
     return {'checked':checked,'filtered':filtered,'watchlist':watch,'entries':entries,'fail_1h':fail_1h,'errors':0}
 def run_early_trend(uni):
-    checked=0; filtered=sum(1 for _k,_v in sorted(uni.items(), key=lambda x: -x[1]['vol'])[:300] if is_bad(_k)); watch=[]; entries=[]
+    checked=0; filtered=0; watch=[]; entries=[]
     for base,info in [(k,v) for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:200]:
         checked+=1
         if is_bad(base): filtered+=1; continue
@@ -155,16 +155,16 @@ def run_early_trend(uni):
             if risk<=0: continue
             t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5; entries.append(base+'/USDT')
             send(f"🟢 [EARLY TREND - ENTRY] {base}/USDT | mexc\nالتقييم: 10/10 | استراتيجية: Early Trend\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: ترييحة جوه منطقة WATCH {fmt(price)} في [{fmt(low20*0.99)}-{fmt(high10)}] +2, عند الدعم {fmt(low20)} +2, شمعة رفض +2, RSI برد {r} +1, فوليوم هادي في الترييحة +1, فوق EMA50 +1, فاندينج مقبول +1\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم")
-        elif passed>=3 and len(watch)<5:
+        elif passed>=4 and not _same_setup and len(watch)<5:
             watch.append(base+'/USDT')
             send(f"📈 [EARLY TREND - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/6 - مراقبة، مش دخول | السعر: {fmt(price)} - RSI: {r}\nالمعنى: مستني تأكيد - ENTRY هيجي لما توصل 5/6 - متدخلش دلوقتي")
-        elif chg>=6 and abs(price-e20)/price<=0.02 and len(watch)<5:
+        elif chg>=6 and abs(price-e20)/price<=0.02 and not _same_setup and len(watch)<5:
             watch.append(base+'/USDT')
             send(f"📈 [GAINERS PULLBACK - WATCH] {base}/USDT | mexc\nالتقييم: رابح +{chg:.1f}% في 24h ورجع لـ EMA20 | السعر: {fmt(price)}\nالمعنى: طار خلاص - متدخلش مطاردة، استنى ترييحة عند الدعم")
     print(f'ET DONE checked={checked} filtered={filtered} entries={len(entries)}', flush=True)
     return {'checked':checked,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0}
 def run_money_flow(uni):
-    checked=0; filtered=sum(1 for _k,_v in sorted(uni.items(), key=lambda x: -x[1]['vol'])[:300] if is_bad(_k)); watch=[]; entries=[]
+    checked=0; filtered=0; watch=[]; entries=[]
     for base,info in [(k,v) for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:200]:
         checked+=1
         if is_bad(base): filtered+=1; continue
@@ -188,7 +188,7 @@ def analyze_tf(cs):
     last=cs[-1]; o,h,l,cl,v=last; rng=(h-l) or 1; lower=min(o,cl)-l
     return {'close':cl,'rsi':rsi(closes),'ema20':ema(closes,20),'ema50':ema(closes,50),'vol':v,'avg_vol':sum(vols[-11:-1])/10,'higher_lows':cs[-1][2]>cs[-2][2]>cs[-3][2],'reject':(cl>o and lower/rng>0.3),'green':cl>o}
 def run_pre_pump(uni):
-    checked=0; filtered=sum(1 for _k,_v in sorted(uni.items(), key=lambda x: -x[1]['vol'])[:300] if is_bad(_k)); watch=[]; entries=[]; note=btc_note(); near=[]
+    checked=0; filtered=0; watch=[]; entries=[]; note=btc_note(); near=[]
     # PRE-PUMP: الترتيب 100-300 مش 0-100 - التجميع في العملات الصغيرة مش الكبيرة
     # وفوليوم من 100k مش 1M - اللي بيتجمع فوليومه لسه قليل
     ranked=[(k,v) for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)]
@@ -221,7 +221,7 @@ def run_pre_pump(uni):
     print(f'PRE DONE checked={checked} filtered={filtered} entries={len(entries)} near3={near[:5]}', flush=True)
     return {'checked':checked,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0}
 def run_gainers(uni):
-    checked=0; filtered=sum(1 for _k,_v in sorted(uni.items(), key=lambda x: -x[1]['vol'])[:300] if is_bad(_k)); watch=[]; entries=[]
+    checked=0; filtered=0; watch=[]; entries=[]
     # GAINERS: اكتر عملات طلعت 24h، مستني ترييحة لـ EMA20 - مش مطاردة
     ranked=[(k,v) for k,v in sorted(uni.items(), key=lambda x: -x[1].get('chg',0)) if not is_bad(k)][:50]
     for base,info in ranked:
@@ -243,7 +243,7 @@ def run_gainers(uni):
     return {'checked':checked,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0}
 
 def run_catalyst(uni):
-    checked=0; filtered=sum(1 for _k,_v in sorted(uni.items(), key=lambda x: -x[1]['vol'])[:300] if is_bad(_k)); watch=[]; entries=[]
+    checked=0; filtered=0; watch=[]; entries=[]
     for base,info in [(k,v) for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:200]:
         checked+=1
         if is_bad(base): filtered+=1; continue
