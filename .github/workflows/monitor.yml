@@ -1,4 +1,4 @@
-name: Multi-Exchange Crypto Market Monitor
+name: Binance Market Monitor
 on:
   schedule:
     - cron: '0 * * * *'
