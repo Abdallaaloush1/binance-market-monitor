@@ -5,7 +5,8 @@ CHAT=os.environ.get('TELEGRAM_CHAT_ID','')
 REAL_R={'RAY','RUNE','RENDER','ROSE','RVN','RLC','RPL','RSR','REI','RON','RNDR','REQ','REEF','RAD','RARE','RBN','RBTC','RIO','RIF','RLM','RPK','RST','RMRK','RACA','RAIN','RATS','REGEN','REVO','RUSH'}
 STABLES={'USDT','USDC','USDE','DAI','FDUSD','TUSD','USDP','PYUSD','USDG','USD1','USD0','USDD','USDB','EURC'}
 FAN={'PORTO','CITY','JUV','BAR','ATM','ACM','PSG','LAZIO','SANTOS','ALPINE','GAL','CHZ'}
-STOCKS={'NVDA','GOOGL','GOOG','AAPL','MSFT','AMZN','META','TSLA','AMD','QQQ','SPY','SNDK','MSTR','COIN','HOOD'}
+FIAT={'BRL','TRY','EUR','GBP','JPY','AUD','CAD','CHF','INR','IDR','NGN','ARS','MXN','ZAR','PLN','UAH','RUB','KRW','VND','PHP','THB','MYR','SGD','HKD','TWD','PKR','BDT','KES','GHS','COP','PEN','CLP','EGP','AED','SAR','QAR','KWD'}
+STOCKS={'SPCX','OPENAI','ANTHROPIC','NVDA','GOOGL','GOOG','AAPL','MSFT','AMZN','META','TSLA','AMD','QQQ','SPY','SNDK','MSTR','COIN','HOOD'}
 SENT=set(); STATS={'entries':[],'watchlist':[],'blocked':[]}; ENTRY_COUNT=[0]
 def fmt(p):
     try: p=float(p)
@@ -21,6 +22,7 @@ TOKENIZED_R={'RSPY','RQQQ','RNVDA','RAAPL','RMSFT','RSIMO','RGOOGL','RGOOG','RAM
 def is_bad(b):
     b=b.upper().strip()
     if b in STABLES: return True
+    if b in FIAT: return True
     if b in FAN: return True
     if b in REAL_R: return False
     if b in TOKENIZED_R: return True
@@ -92,7 +94,8 @@ def btc_note():
 def is_blocked(msg):
     if re.search(r'\d+e-\d+', msg): return True
     for m in re.findall(r'\b([A-Z]{2,8})/USDT\b', msg):
-        if m in STABLES: return True
+        if m in STABLES or m in FIAT: return True
+        if m.endswith('ON') and len(m)>=6: return True
         if m.startswith('R') and len(m)>=2 and m not in REAL_R: return True
     return False
 BTC_OK=[True]
@@ -245,7 +248,7 @@ def run_money_flow(uni):
                  and e7>e25 and 42<=r<=75 and vx>=1.15
                  and (price/closes[-2]-1)*100<=12 if closes[-2] else False)
         if not base_ok:
-            if _rng<=0.04 and _grad>1.2 and _higher_lows and _trend and len(watch)<5:
+            if _rng<=0.04 and _grad>1.2 and _higher_lows and _trend and r<=68 and len(watch)<5:
                 send(f"👀 [MONEY FLOW - WATCH] {base}/USDT | mexc\nالتقييم: {6+(1 if _grad>=1.8 else 0)}/10 | السعر: {fmt(price)} - RSI {r}\nالمعنى: تجميع بيتبني فوق EMA20/50، لسه مفيش تأكيد دخول - مش دخول دلوقتي") and watch.append(base+'/USDT')
             continue
         prior_hi=max(c[1] for c in cs[-27:-3])
@@ -371,9 +374,9 @@ def main():
     report+=f"--- REVERSAL | كما هو دون تغيير ---\nمرشحة للفحص: {rev.get('checked',0)} | اتحلل فعلا بشموع كاملة: {rev.get('analyzed',0)} | المدة: {rev.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {rev.get('filtered',0)}\nمفيش نمط سويب + رفض 1H: {rev.get('fail_1h',0)} (طبيعي - النمط نادر)\nدخول ENTRY: {len(rev.get('entries',[]))} | مراقبة WATCH: {len(rev.get('watchlist',[]))}\n\n"
     report+=f"--- EARLY TREND | مستقل ---\nمرشحة للفحص: {et.get('checked',0)} | اتحلل فعلا: {et.get('analyzed',0)} | المدة: {et.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {et.get('filtered',0)}\nأخطاء: {et.get('errors',0)}\nمراقبة جديدة WATCH: {len(et.get('watchlist',[]))}\nدخول جديد ENTRY: {len(et.get('entries',[]))}\n\n"
     report+=f"الإشارات (ENTRY / WATCH) بتوصل في رسايل منفصلة لوحدها - راجع رسايل القناة\n\n--- EARLY MONEY FLOW | مستقل ---\nمرشحة للفحص: {mf.get('checked',0)} | اتحلل فعلا: {mf.get('analyzed',0)} | المدة: {mf.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {mf.get('filtered',0)}\nدخول جديد ENTRY: {len(mf.get('entries',[]))}\nمراقبة WATCH جديدة: {len(mf.get('watchlist',[]))}\n\n"
-    report+=f"--- PRE-PUMP | مستقل - تحليل 5 فريمات مش نسبة ---\nمرشحة للفحص: {pp.get('checked',0)} | اتحلل فعلا: {pp.get('analyzed',0)} | المدة: {pp.get('duration_s','?')}ث\nاتخطى قبل الفحص (مش عملات/فوليوم قليل): {pp.get('filtered',0)}\nدخول جديد ENTRY: {len(pp.get('entries',[]))}\n\n"
+    report+=f"--- PRE-PUMP | مستقل - تحليل 5 فريمات مش نسبة ---\nمرشحة للفحص: {pp.get('checked',0)} | اتحلل فعلا: {pp.get('analyzed',0)} | المدة: {pp.get('duration_s','?')}ث\nاتخطى قبل الفحص (مش عملات/فوليوم قليل): {pp.get('filtered',0)}\nدخول جديد ENTRY: {len(pp.get('entries',[]))} | مراقبة WATCH: {len(pp.get('watchlist',[]))}\n\n"
     report+=f"--- CATALYST | مستقل ---\nمرشحة للفحص: {cat.get('checked',0)} | اتحلل فعلا: {cat.get('analyzed',0)} | المدة: {cat.get('duration_s','?')}ث\nاتخطى قبل الفحص (مش عملات/فوليوم قليل): {cat.get('filtered',0)}\nدخول جديد ENTRY: {len(cat.get('entries',[]))}\n\n"
-    gain=results.get('GAIN',{}); report+=f"--- GAINERS | مستقل - طلعت وبتعمل ترييحة ---\nمرشحة للفحص: {gain.get('checked',0)} | اتحلل فعلا: {gain.get('analyzed',0)} | دخول جديد ENTRY: {len(gain.get('entries',[]))} | مراقبة WATCH: {len(gain.get('watchlist',[]))}\n\n"
+    gain=results.get('GAIN',{}); _maxchg=max([v.get('chg',0) for k,v in uni.items() if not is_bad(k) and v['vol']>=250000],default=0); report+=f"--- GAINERS | مستقل - طلعت وبتعمل ترييحة ---\nمرشحة للفحص: {gain.get('checked',0)} | اتحلل فعلا: {gain.get('analyzed',0)} | دخول جديد ENTRY: {len(gain.get('entries',[]))} | مراقبة WATCH: {len(gain.get('watchlist',[]))} | اعلى صعود 24h بفوليوم كفاية: {_maxchg:.1f}%\n\n"
     _btc = uni.get('BTC',{}).get('price','?')
     _eth = uni.get('ETH',{}).get('price','?')
     _top5 = ', '.join([k + ':' + f"{v['vol']/1e6:.1f}M" for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:5])
