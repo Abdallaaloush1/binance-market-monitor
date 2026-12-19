@@ -84,26 +84,29 @@ def is_blocked(msg):
     return False
 BTC_OK=[True]
 def send(msg, is_report=False):
-    if not is_report and is_blocked(msg): STATS['blocked'].append(msg[:60]); return
+    if not is_report and is_blocked(msg): STATS['blocked'].append(msg[:60]); print(f'[BLOCKED] {msg[:80]}',flush=True); return False
     if not is_report:
         m=re.search(r'\b([A-Z0-9]{2,10})/USDT\b',msg)
         kind='ENTRY' if 'ENTRY' in msg else 'WATCH' if 'WATCH' in msg else 'MSG'
         if kind=='ENTRY' and not BTC_OK[0]:
-            print(f'[BTC FILTER] منع ENTRY {msg[:60]}', flush=True); return
+            print(f'[BTC FILTER] منع ENTRY {msg[:60]}', flush=True); return False
         if m:
             key=m.group(1)+':'+kind
-            if key in SENT: return
+            if key in SENT: print(f'[DEDUP] {key} اتبعت قبل كده في نفس التشغيلة',flush=True); return False
             SENT.add(key)
         if kind=='ENTRY':
-            if ENTRY_COUNT[0]>=3: return
+            if ENTRY_COUNT[0]>=3: print('[CAP] وصلنا 3 ENTRY',flush=True); return False
             ENTRY_COUNT[0]+=1; STATS['entries'].append(msg.splitlines()[0][:80] if msg.splitlines() else msg[:60])
         if kind=='WATCH':
-            if len(STATS['watchlist'])>=10: return
+            if len(STATS['watchlist'])>=10: print(f'[CAP] WATCH وصل 10، الرسالة دي متبعتتش: {msg[:80]}',flush=True); return False
             STATS['watchlist'].append(msg.splitlines()[0][:80] if msg.splitlines() else msg[:60])
     print(f'[SEND] {msg[:120]}', flush=True)
-    if not TOKEN or not CHAT: return
-    try: requests.post(f'https://api.telegram.org/bot{TOKEN}/sendMessage', json={'chat_id':CHAT,'text':msg}, timeout=15)
-    except Exception as e: print(e)
+    if not TOKEN or not CHAT: print('[TELEGRAM] مفيش TOKEN/CHAT - الرسالة متبعتتش',flush=True); return False
+    try:
+        _r=requests.post(f'https://api.telegram.org/bot{TOKEN}/sendMessage', json={'chat_id':CHAT,'text':msg}, timeout=15)
+        if _r.status_code!=200: print(f'[TELEGRAM FAIL] {_r.status_code} {_r.text[:200]}',flush=True); return False
+    except Exception as e: print(f'[TELEGRAM FAIL] {e}',flush=True); return False
+    return True
 def analyze_tf(cs):
     if not cs or len(cs)<25: return None
     closes=[c[3] for c in cs]; last=cs[-1]; o,h,l,cl,v=last; rng=(h-l) or 1
@@ -233,8 +236,7 @@ def run_money_flow(uni):
                  and (price/closes[-2]-1)*100<=12 if closes[-2] else False)
         if not base_ok:
             if _rng<=0.04 and _grad>1.2 and _higher_lows and _trend and len(watch)<5:
-                watch.append(base+'/USDT')
-                send(f"👀 [MONEY FLOW - WATCH] {base}/USDT | mexc\nالتقييم: {5+(1 if _grad>=1.5 else 0)}/10 | السعر: {fmt(price)} - RSI {r}\nالمعنى: تجميع بيتبني فوق EMA20/50، لسه مفيش تأكيد دخول - مش دخول دلوقتي")
+                send(f"👀 [MONEY FLOW - WATCH] {base}/USDT | mexc\nالتقييم: {5+(1 if _grad>=1.5 else 0)}/10 | السعر: {fmt(price)} - RSI {r}\nالمعنى: تجميع بيتبني فوق EMA20/50، لسه مفيش تأكيد دخول - مش دخول دلوقتي") and watch.append(base+'/USDT')
             continue
         prior_hi=max(c[1] for c in cs[-27:-3])
         score=7+(1 if crash>=50 else 0)+(1 if vx>=1.6 else 0)
@@ -245,9 +247,9 @@ def run_money_flow(uni):
             send(f"💰 [MONEY FLOW - ENTRY] {base}/USDT | mexc\nالتقييم: {score}/10 | استراتيجية: Early Money Flow - تجميع بعد انهيار\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: انهيار {crash:.0f}% وبعده تجميع هادي + قيعان أعلى + كسر سقف القاعدة {fmt(prior_hi)} بإغلاق + فوليوم {vx:.1f}x على الهادي + RSI {r}\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم")
         elif len(watch)<5:
             watch.append(base+'/USDT')
-            send(f"👀 [MONEY FLOW - WATCH] {base}/USDT | mexc\nالتقييم: {score}/10 | السعر: {fmt(price)} - منطقة التجميع [{fmt(b_lo)}-{fmt(b_hi)}] - RSI {r}\nالمعنى: تجميع هادي بعد انهيار {crash:.0f}%، قيعان أعلى وEMA7 فوق EMA25، مستني كسر {fmt(b_hi)} - مش دخول دلوقتي")
+            send(f"👀 [MONEY FLOW - WATCH] {base}/USDT | mexc\nالتقييم: {score}/10 | السعر: {fmt(price)} - منطقة التجميع [{fmt(b_lo)}-{fmt(b_hi)}] - RSI {r}\nالمعنى: تجميع هادي بعد انهيار {crash:.0f}%، قيعان أعلى وEMA7 فوق EMA25، مستني كسر {fmt(b_hi)} - مش دخول دلوقتي") and watch.append(base+'/USDT')
     print(f'MF DONE checked={checked} filtered={filtered} entries={len(entries)} watch={len(watch)}', flush=True)
-    return {'checked':checked,'filtered':filtered,'watchlist':watch,'entries':entries,'early_acc':len(watch),'saved':1,'analyzed':analyzed,'errors':0}
+    return {'checked':checked,'filtered':filtered,'watchlist':watch,'entries':entries,'early_acc':len(watch),'saved':len(watch),'analyzed':analyzed,'errors':0}
 
 
 def run_pre_pump(uni):
