@@ -65,12 +65,25 @@ def get_tickers():
     print('TOP15-FILTERED: ' + ','.join([f'{k}:{v["vol"]:.0f}' for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:15]), flush=True)
     print('SAMPLE filtered top15 all good: ' + ','.join([k for k,_ in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:15]), flush=True)
     return uni
+_KLINE_CACHE={}
 def get_klines(sym, interval, limit=40):
+    key=(sym,interval)
+    if key in _KLINE_CACHE:
+        cs=_KLINE_CACHE[key]; return cs[-limit:] if cs else []
+    fetch=max(limit,120) if interval=='60m' else limit
     try:
-        d=requests.get('https://api.mexc.com/api/v3/klines',params={'symbol':sym,'interval':interval,'limit':limit+1},timeout=8).json()
-        if isinstance(d,list) and len(d)>=20: return [[float(x[1]),float(x[2]),float(x[3]),float(x[4]),float(x[5])] for x in d[:-1]]  # آخر شمعة لسه شغالة، متتحسبش
+        d=requests.get('https://api.mexc.com/api/v3/klines',params={'symbol':sym,'interval':interval,'limit':fetch+1},timeout=8).json()
+        if isinstance(d,list) and len(d)>=20:
+            cs=[[float(x[1]),float(x[2]),float(x[3]),float(x[4]),float(x[5])] for x in d[:-1]]
+            _KLINE_CACHE[key]=cs; return cs[-limit:]
     except: pass
-    return []
+    _KLINE_CACHE[key]=[]; return []
+def ranked(uni,min_vol,limit,start=0):
+    # مرشحين حقيقيين بس: عملات حقيقية وفوليوم كفاية، والباقي بيتحسب اتخطى
+    good=[(k,v) for k,v in sorted(uni.items(),key=lambda x:-x[1]['vol']) if not is_bad(k)]
+    elig=[(k,v) for k,v in good if v['vol']>=min_vol]
+    skipped=(len(uni)-len(good))+(len(good)-len(elig))
+    return elig[start:start+limit],skipped
 def btc_note():
     try:
         d=requests.get('https://api.mexc.com/api/v3/ticker/24hr',params={'symbol':'BTCUSDT'},timeout=8).json()
@@ -126,10 +139,9 @@ def danger(cs):
 # ---- STRATEGIES INLINE - NO IMPORTS - OLD FILES IGNORED ----
 def run_reversal(uni):
     checked=0; analyzed=0; filtered=0; watch=[]; entries=[]; fail_1h=0
-    for base,info in [(k,v) for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:100]:
+    cands,filtered=ranked(uni,250000,100)
+    for base,info in cands:
         checked+=1
-        if is_bad(base): filtered+=1; continue
-        if info['vol']<1000000: continue
         cs=get_klines(base+'USDT','60m',50)
         if len(cs)<40: fail_1h+=1; continue
         analyzed+=1
@@ -162,10 +174,9 @@ def run_reversal(uni):
     return {'checked':checked,'analyzed':analyzed,'filtered':filtered,'watchlist':watch,'entries':entries,'fail_1h':fail_1h,'errors':0}
 def run_early_trend(uni):
     checked=0; analyzed=0; filtered=0; watch=[]; entries=[]
-    for base,info in [(k,v) for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:200]:
+    cands,filtered=ranked(uni,250000,200)
+    for base,info in cands:
         checked+=1
-        if is_bad(base): filtered+=1; continue
-        if info['vol']<1000000: continue
         cs=get_klines(base+'USDT','60m',50)
         if len(cs)<30: continue
         analyzed+=1
@@ -193,9 +204,9 @@ def run_early_trend(uni):
     return {'checked':checked,'analyzed':analyzed,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0}
 def run_money_flow(uni):
     checked=0; analyzed=0; filtered=0; watch=[]; entries=[]
-    for base,info in [(k,v) for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:200]:
+    cands,filtered=ranked(uni,250000,200)
+    for base,info in cands:
         checked+=1
-        if info['vol']<1000000: continue
         cs=get_klines(base+'USDT','60m',120)
         if len(cs)<96: continue
         analyzed+=1
@@ -256,11 +267,9 @@ def run_pre_pump(uni):
     checked=0; analyzed=0; filtered=0; watch=[]; entries=[]; note=btc_note(); near=[]
     # PRE-PUMP: الترتيب 100-300 مش 0-100 - التجميع في العملات الصغيرة مش الكبيرة
     # وفوليوم من 100k مش 1M - اللي بيتجمع فوليومه لسه قليل
-    ranked=[(k,v) for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)]
-    for base,info in ranked[100:300]:
+    cands,filtered=ranked(uni,100000,200,start=100)
+    for base,info in cands:
         checked+=1
-        if is_bad(base): filtered+=1; continue
-        if info['vol']<100000: continue
         cs5=get_klines(base+'USDT','5m',40); cs15=get_klines(base+'USDT','15m',40); cs1=get_klines(base+'USDT','60m',40); cs4=get_klines(base+'USDT','4h',40); csD=get_klines(base+'USDT','1d',40)
         if not cs5 or not cs15 or not cs1 or not cs4 or not csD: continue
         a5=analyze_tf(cs5); a15=analyze_tf(cs15); a1=analyze_tf(cs1); a4=analyze_tf(cs4); aD=analyze_tf(csD)
@@ -287,11 +296,9 @@ def run_pre_pump(uni):
 def run_gainers(uni):
     checked=0; analyzed=0; filtered=0; watch=[]; entries=[]
     # GAINERS: اكتر عملات طلعت 24h، مستني ترييحة لـ EMA20 - مش مطاردة
-    ranked=[(k,v) for k,v in sorted(uni.items(), key=lambda x: -x[1].get('chg',0)) if not is_bad(k)][:50]
+    ranked=[(k,v) for k,v in sorted(uni.items(), key=lambda x: -x[1].get('chg',0)) if not is_bad(k) and x[1].get('chg',0)>=5 and x[1]['vol']>=250000][:50]
     for base,info in ranked:
         checked+=1
-        if info.get('chg',0)<5: continue
-        if info['vol']<1000000: continue
         cs=get_klines(base+'USDT','60m',30)
         if len(cs)<20: continue
         analyzed+=1
@@ -309,10 +316,9 @@ def run_gainers(uni):
 
 def run_catalyst(uni):
     checked=0; analyzed=0; filtered=0; watch=[]; entries=[]
-    for base,info in [(k,v) for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:200]:
+    cands,filtered=ranked(uni,250000,200)
+    for base,info in cands:
         checked+=1
-        if is_bad(base): filtered+=1; continue
-        if info['vol']<1000000: continue
         cs=get_klines(base+'USDT','60m',60)
         if len(cs)<40: continue
         analyzed+=1
@@ -369,12 +375,12 @@ def main():
     rev=results.get('REV',{}); et=results.get('ET',{}); mf=results.get('MF',{}); pp=results.get('PRE',{}); cat=results.get('CAT',{})
     total=time.time()-t0
     report=f"⏱️ مدة الفحص الكلي: {total:.0f} ثانية - الطبيعي 180-450ث (Pre-Pump 5 فريمات)\n\nتقرير تشخيص MEXC شموع + Bitget/MEXC تيكرز - ملف واحد\n\n"
-    report+=f"--- REVERSAL | كما هو دون تغيير ---\nالأزواج المفحوصة: {rev.get('checked',0)} | اتحلل فعلا بشموع كاملة: {rev.get('analyzed',0)} | المدة: {rev.get('duration_s','?')}ث | اتفلتر: {rev.get('filtered',0)}\nمفيش نمط سويب + رفض 1H: {rev.get('fail_1h',0)} (طبيعي - النمط نادر)\nإشارات جديدة: {len(rev.get('entries',[]))}\n\n"
-    report+=f"--- EARLY TREND | مستقل ---\nالأزواج المفحوصة: {et.get('checked',0)} | اتحلل فعلا: {et.get('analyzed',0)} | المدة: {et.get('duration_s','?')}ث | اتفلتر: {et.get('filtered',0)}\nأخطاء: {et.get('errors',0)}\nمراقبة جديدة WATCH: {len(et.get('watchlist',[]))}\nدخول جديد ENTRY: {len(et.get('entries',[]))}\n\n"
-    report+=f"الإشارات (ENTRY / WATCH) بتوصل في رسايل منفصلة لوحدها - راجع رسايل القناة\n\n--- EARLY MONEY FLOW | مستقل ---\nالأزواج المفحوصة: {mf.get('checked',0)} | اتحلل فعلا: {mf.get('analyzed',0)} | المدة: {mf.get('duration_s','?')}ث | اتفلتر: {mf.get('filtered',0)}\nدخول جديد ENTRY: {len(mf.get('entries',[]))}\nمراقبة WATCH جديدة: {len(mf.get('watchlist',[]))}\n\n"
-    report+=f"--- PRE-PUMP | مستقل - تحليل 5 فريمات مش نسبة ---\nالأزواج المفحوصة: {pp.get('checked',0)} | اتحلل فعلا: {pp.get('analyzed',0)} | المدة: {pp.get('duration_s','?')}ث\nاتفلتر (مش عملات / أسهم / مستقرة / Fan): {pp.get('filtered',0)}\nدخول جديد ENTRY: {len(pp.get('entries',[]))}\n\n"
-    report+=f"--- CATALYST | مستقل ---\nالأزواج المفحوصة: {cat.get('checked',0)} | اتحلل فعلا: {cat.get('analyzed',0)} | المدة: {cat.get('duration_s','?')}ث\nاتفلتر: {cat.get('filtered',0)}\nدخول جديد ENTRY: {len(cat.get('entries',[]))}\n\n"
-    gain=results.get('GAIN',{}); report+=f"--- GAINERS | مستقل - طلعت وبتعمل ترييحة ---\nالأزواج المفحوصة: {gain.get('checked',0)} | دخول جديد ENTRY: {len(gain.get('entries',[]))} | مراقبة WATCH: {len(gain.get('watchlist',[]))}\n\n"
+    report+=f"--- REVERSAL | كما هو دون تغيير ---\nمرشحة للفحص: {rev.get('checked',0)} | اتحلل فعلا بشموع كاملة: {rev.get('analyzed',0)} | المدة: {rev.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {rev.get('filtered',0)}\nمفيش نمط سويب + رفض 1H: {rev.get('fail_1h',0)} (طبيعي - النمط نادر)\nإشارات جديدة: {len(rev.get('entries',[]))}\n\n"
+    report+=f"--- EARLY TREND | مستقل ---\nمرشحة للفحص: {et.get('checked',0)} | اتحلل فعلا: {et.get('analyzed',0)} | المدة: {et.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {et.get('filtered',0)}\nأخطاء: {et.get('errors',0)}\nمراقبة جديدة WATCH: {len(et.get('watchlist',[]))}\nدخول جديد ENTRY: {len(et.get('entries',[]))}\n\n"
+    report+=f"الإشارات (ENTRY / WATCH) بتوصل في رسايل منفصلة لوحدها - راجع رسايل القناة\n\n--- EARLY MONEY FLOW | مستقل ---\nمرشحة للفحص: {mf.get('checked',0)} | اتحلل فعلا: {mf.get('analyzed',0)} | المدة: {mf.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {mf.get('filtered',0)}\nدخول جديد ENTRY: {len(mf.get('entries',[]))}\nمراقبة WATCH جديدة: {len(mf.get('watchlist',[]))}\n\n"
+    report+=f"--- PRE-PUMP | مستقل - تحليل 5 فريمات مش نسبة ---\nمرشحة للفحص: {pp.get('checked',0)} | اتحلل فعلا: {pp.get('analyzed',0)} | المدة: {pp.get('duration_s','?')}ث\nاتخطى قبل الفحص (مش عملات/فوليوم قليل): {pp.get('filtered',0)}\nدخول جديد ENTRY: {len(pp.get('entries',[]))}\n\n"
+    report+=f"--- CATALYST | مستقل ---\nمرشحة للفحص: {cat.get('checked',0)} | اتحلل فعلا: {cat.get('analyzed',0)} | المدة: {cat.get('duration_s','?')}ث\nاتخطى قبل الفحص (مش عملات/فوليوم قليل): {cat.get('filtered',0)}\nدخول جديد ENTRY: {len(cat.get('entries',[]))}\n\n"
+    gain=results.get('GAIN',{}); report+=f"--- GAINERS | مستقل - طلعت وبتعمل ترييحة ---\nمرشحة للفحص: {gain.get('checked',0)} | دخول جديد ENTRY: {len(gain.get('entries',[]))} | مراقبة WATCH: {len(gain.get('watchlist',[]))}\n\n"
     _btc = uni.get('BTC',{}).get('price','?')
     _eth = uni.get('ETH',{}).get('price','?')
     _top5 = ', '.join([k + ':' + f"{v['vol']/1e6:.1f}M" for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:5])
