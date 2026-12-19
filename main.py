@@ -169,9 +169,8 @@ def run_reversal(uni):
             if risk<=0 or risk/price>0.04: continue
             t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5
             send(f"🔄 [REVERSAL - ENTRY] {base}/USDT | mexc\nالتقييم: {4+passed}/10 | استراتيجية: Reversal\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: سويب تحت {fmt(low20)} + شمعة رفض + RSI {r} + فوليوم رفض اعلى + مفيش مقاومة قريبة\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم") and entries.append(base+'/USDT')
-        elif passed>=3 and low20*0.995<=price<=low20*1.03 and len(watch)<5:
-            watch.append(base+'/USDT')
-            send(f"🔄 [REVERSAL - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/5 - مراقبة، قرب يعمل سويب + رفض | السعر: {fmt(price)} - القاع: {fmt(low20)}\nالمعنى: مستني سويب + رفض - ENTRY هيجي لما توصل 4/5 - مش دخول دلوقتي")
+        elif passed>=3 and low20<=price<=low20*1.03 and len(watch)<5:
+            send(f"🔄 [REVERSAL - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/5 - مراقبة، قرب يعمل سويب + رفض | السعر: {fmt(price)} - القاع: {fmt(low20)}\nالمعنى: مستني سويب + رفض - ENTRY هيجي لما توصل 4/5 - مش دخول دلوقتي") and watch.append(base+'/USDT')
     print(f'REV DONE checked={checked} filtered={filtered} fail={fail_1h} entries={len(entries)}', flush=True)
     if checked>0 and filtered==checked: print('REV WARNING: all filtered - filter bug, check TOP15', flush=True)
     return {'checked':checked,'analyzed':analyzed,'filtered':filtered,'watchlist':watch,'entries':entries,'fail_1h':fail_1h,'errors':0}
@@ -198,11 +197,9 @@ def run_early_trend(uni):
             t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5
             send(f"🟢 [EARLY TREND - ENTRY] {base}/USDT | mexc\nالتقييم: {3+passed}/10 | استراتيجية: Early Trend\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: ترييحة جوه منطقة WATCH {fmt(price)} في [{fmt(low20*0.99)}-{fmt(high10)}] +2, عند الدعم {fmt(low20)} +2, شمعة رفض +2, RSI برد {r} +1, فوليوم هادي في الترييحة +1, فوق EMA50 +1, فاندينج مقبول +1\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم") and entries.append(base+'/USDT')
         elif passed>=4 and not _same_setup and len(watch)<5:
-            watch.append(base+'/USDT')
-            send(f"📈 [EARLY TREND - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/6 - مراقبة، مش دخول | السعر: {fmt(price)} - RSI: {r}\nالمعنى: مستني تأكيد - ENTRY هيجي لما توصل 5/6 - متدخلش دلوقتي")
+            send(f"📈 [EARLY TREND - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/6 - مراقبة، مش دخول | السعر: {fmt(price)} - RSI: {r}\nالمعنى: مستني تأكيد - ENTRY هيجي لما توصل 5/6 - متدخلش دلوقتي") and watch.append(base+'/USDT')
         elif chg>=6 and abs(price-e20)/price<=0.02 and not _same_setup and len(watch)<5:
-            watch.append(base+'/USDT')
-            send(f"📈 [GAINERS PULLBACK - WATCH] {base}/USDT | mexc\nالتقييم: رابح +{chg:.1f}% في 24h ورجع لـ EMA20 | السعر: {fmt(price)}\nالمعنى: طار خلاص - متدخلش مطاردة، استنى ترييحة عند الدعم")
+            send(f"📈 [GAINERS PULLBACK - WATCH] {base}/USDT | mexc\nالتقييم: رابح +{chg:.1f}% في 24h ورجع لـ EMA20 | السعر: {fmt(price)}\nالمعنى: طار خلاص - متدخلش مطاردة، استنى ترييحة عند الدعم") and watch.append(base+'/USDT')
     print(f'ET DONE checked={checked} filtered={filtered} entries={len(entries)}', flush=True)
     return {'checked':checked,'analyzed':analyzed,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0}
 def run_money_flow(uni):
@@ -290,8 +287,7 @@ def run_pre_pump(uni):
             t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5
             send(f"🎯 [PRE-PUMP - ENTRY] {base}/USDT | mexc\nالتقييم: {4+passed}/10 | استراتيجية: Pre-Pump MTF - تحليل 5 فريمات\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: {' + '.join(_gates)} ({passed}/5 فريمات)\n{note}\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم") and entries.append(base+'/USDT')
         elif passed>=3 and len(watch)<5:
-            watch.append(base+'/USDT')
-            send(f"👀 [PRE-PUMP - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/5 - مراقبة، قربت | السعر: {fmt(price)}\nالمعنى: {passed} فريمات متفقين - مستني تأكيد - ENTRY هيجي لما توصل 4/5 - متدخلش دلوقتي")
+            send(f"👀 [PRE-PUMP - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/5 - مراقبة، قربت | السعر: {fmt(price)}\nالمعنى: {passed} فريمات متفقين - مستني تأكيد - ENTRY هيجي لما توصل 4/5 - متدخلش دلوقتي") and watch.append(base+'/USDT')
     print(f'PRE DONE checked={checked} filtered={filtered} entries={len(entries)} near3={near[:5]}', flush=True)
     return {'checked':checked,'analyzed':analyzed,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0}
 def run_gainers(uni):
