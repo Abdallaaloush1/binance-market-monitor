@@ -273,17 +273,15 @@ def run_pre_pump(uni):
         gD=aD['rsi']<70 and aD['close']>aD['ema20']
         passed=sum([g5,g15,g1,g4,gD]); price=info['price']
         if passed==3: near.append(f'{base}:{passed}')
-        if passed>=4 and len(entries)<2:
-            low5=min(c[2] for c in cs5[-5:]); stop=low5*0.995; risk=price-stop
-            if risk<=0: continue
+        if passed>=4 and BTC_OK[0] and not danger(cs1) and len(entries)<2:
+            low1=min(c[2] for c in cs1[-6:]); stop=low1*0.995; risk=price-stop
+            if risk<=0 or risk/price<0.003 or risk/price>0.04: continue
+            _gates=[n for n,ok in [('5m تجميع',g5),('15m ترند بدأ',g15),('1h مشترين',g1),('4h اتجاه معانا',g4),('1D مش قمة',gD)] if ok]
             t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5; entries.append(base+'/USDT')
-            send(f"🎯 [PRE-PUMP - ENTRY] {base}/USDT | mexc\nالتقييم: {4+passed}/10 | استراتيجية: Pre-Pump MTF - تحليل 5 فريمات\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: 5m تجميع + 15m ترند بدأ + 1h مشترين + 4h اتجاه معانا + 1D مش قمة\n{note}\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم")
+            send(f"🎯 [PRE-PUMP - ENTRY] {base}/USDT | mexc\nالتقييم: {4+passed}/10 | استراتيجية: Pre-Pump MTF - تحليل 5 فريمات\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: {' + '.join(_gates)} ({passed}/5 فريمات)\n{note}\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم")
         elif passed>=3 and len(watch)<5:
             watch.append(base+'/USDT')
             send(f"👀 [PRE-PUMP - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/5 - مراقبة، قربت | السعر: {fmt(price)}\nالمعنى: {passed} فريمات متفقين - مستني تأكيد - ENTRY هيجي لما توصل 4/5 - متدخلش دلوقتي")
-        elif passed==2 and g5 and len(watch)<8:
-            watch.append(base+'/USDT')
-            send(f"👀 [PRE-PUMP - EARLY WATCH] {base}/USDT | mexc\nالتقييم: 2/5 بدري جدا - مش قوة، ده بداية تجميع | السعر: {fmt(price)}\nالمعنى: لسه في اول التجميع على 5m - راقبها بس، متدخلش دلوقتي - ENTRY هيجي لما توصل 4/5")
     print(f'PRE DONE checked={checked} filtered={filtered} entries={len(entries)} near3={near[:5]}', flush=True)
     return {'checked':checked,'analyzed':analyzed,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0}
 def run_gainers(uni):
