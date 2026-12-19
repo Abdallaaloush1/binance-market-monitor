@@ -261,7 +261,7 @@ def run_pre_pump(uni):
         checked+=1
         if is_bad(base): filtered+=1; continue
         if info['vol']<100000: continue
-        cs5=get_klines(base+'USDT','5m',40); cs15=get_klines(base+'USDT','15m',40); cs1=get_klines(base+'USDT','60m',40); cs4=get_klines(base+'USDT','240m',40); csD=get_klines(base+'USDT','1440m',40)
+        cs5=get_klines(base+'USDT','5m',40); cs15=get_klines(base+'USDT','15m',40); cs1=get_klines(base+'USDT','60m',40); cs4=get_klines(base+'USDT','4h',40); csD=get_klines(base+'USDT','1d',40)
         if not cs5 or not cs15 or not cs1 or not cs4 or not csD: continue
         a5=analyze_tf(cs5); a15=analyze_tf(cs15); a1=analyze_tf(cs1); a4=analyze_tf(cs4); aD=analyze_tf(csD)
         if not all([a5,a15,a1,a4,aD]): continue
