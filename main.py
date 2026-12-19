@@ -305,13 +305,13 @@ def run_gainers(uni):
         analyzed+=1
         closes=[c[3] for c in cs]; price=closes[-1]; e20=ema(closes,20); r=rsi(closes)
         # ترييحة: السعر قرب EMA20 بعد صعود، و RSI برد
-        _near=abs(price-e20)/e20<=0.02 if e20 else False
+        _near=(e20*0.98<=price<=e20*1.005) if e20 else False  # ترييحة حقيقية: عند EMA20 او تحتها بحاجة بسيطة، مش فوقها
         if _near and 45<=r<=65 and not danger(cs) and len(entries)<2:
             stop=e20*0.985; risk=price-stop
             if risk<=0: continue
             t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5; _score=7+(1 if e20>ema(closes[:-1],20) else 0)+(1 if cs[-1][3]>cs[-1][0] and 50<=r<=60 else 0)
             send(f"📈 [GAINERS - ENTRY] {base}/USDT | mexc\nالتقييم: {_score}/10 | استراتيجية: Gainers Pullback\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: طلعت {info.get('chg',0):.1f}% في 24h + ترييحة لـ EMA20 {fmt(e20)} + RSI {r}\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم") and entries.append(base+'/USDT')
-        elif _near and len(watch)<5:
+        elif _near and r<=68 and len(watch)<5:
             send(f"👀 [GAINERS - WATCH] {base}/USDT | mexc\nالتقييم: 6/10 | السعر: {fmt(price)} - طلعت {info.get('chg',0):.1f}% في 24h ورجعت قرب EMA20 {fmt(e20)} - RSI {r}\nالمعنى: ترييحة بعد صعود، مستني تأكيد - مش دخول دلوقتي") and watch.append(base+'/USDT')
     print(f'GAINERS DONE checked={checked} entries={len(entries)}', flush=True)
     return {'checked':checked,'analyzed':analyzed,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0}
