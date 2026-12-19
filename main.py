@@ -102,7 +102,7 @@ def btc_note():
     except: return 'BTC غير متاح'
 def is_blocked(msg):
     if re.search(r'\d+e-\d+', msg): return True
-    for m in re.findall(r'\b([A-Z]{2,8})/USDT\b', msg):
+    for m in re.findall(r'\b([A-Z]{1,10})/USDT\b', msg):
         if m in STABLES or m in FIAT: return True
         if m.endswith('ON') and len(m)>=5 and m not in {'ICON','AEON','TRON','NEON'}: return True
         if m.startswith('R') and len(m)>=2 and m not in REAL_R: return True
@@ -111,7 +111,7 @@ BTC_OK=[True]
 def send(msg, is_report=False):
     if not is_report and is_blocked(msg): STATS['blocked'].append(msg[:60]); print(f'[BLOCKED] {msg[:80]}',flush=True); return False
     if not is_report:
-        m=re.search(r'\b([A-Z0-9]{2,10})/USDT\b',msg)
+        m=re.search(r'\b([A-Z0-9]{1,10})/USDT\b',msg)
         kind='ENTRY' if 'ENTRY' in msg else 'WATCH' if 'WATCH' in msg else 'MSG'
         _rm=re.search(r'التقييم:\s*(\d+)/10',msg)
         if kind=='WATCH' and _rm and int(_rm.group(1))<7:
