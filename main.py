@@ -8,6 +8,14 @@ FAN={'PORTO','CITY','JUV','BAR','ATM','ACM','PSG','LAZIO','SANTOS','ALPINE','GAL
 FIAT={'BRL','TRY','EUR','GBP','JPY','AUD','CAD','CHF','INR','IDR','NGN','ARS','MXN','ZAR','PLN','UAH','RUB','KRW','VND','PHP','THB','MYR','SGD','HKD','TWD','PKR','BDT','KES','GHS','COP','PEN','CLP','EGP','AED','SAR','QAR','KWD'}
 STOCKS={'IBM','SPCX','OPENAI','ANTHROPIC','NVDA','GOOGL','GOOG','AAPL','MSFT','AMZN','META','TSLA','AMD','QQQ','SPY','SNDK','MSTR','COIN','HOOD'}
 SENT=set(); STATS={'entries':[],'watchlist':[],'blocked':[]}; ENTRY_COUNT=[0]
+import json as _json, os as _os
+STATE={}
+try:
+    if _os.path.exists('sent_state.json'): STATE=_json.load(open('sent_state.json'))
+except Exception: STATE={}
+def save_state():
+    try: _json.dump(STATE,open('sent_state.json','w'))
+    except Exception as e: print('[STATE]',e,flush=True)
 def fmt(p):
     try: p=float(p)
     except: return str(p)
@@ -113,6 +121,9 @@ def send(msg, is_report=False):
         if m:
             key=m.group(1)+':'+kind
             if key in SENT: print(f'[DEDUP] {key} اتبعت قبل كده في نفس التشغيلة',flush=True); return False
+            _age=time.time()-STATE.get(key,0)
+            if _age<4*3600:
+                print(f'[DEDUP-4H] {key} اتبعت من {_age/60:.0f} دقيقة - نفس الصفقة مش جديدة',flush=True); return False
             SENT.add(key)
         if kind=='ENTRY':
             if ENTRY_COUNT[0]>=3: print('[CAP] وصلنا 3 ENTRY',flush=True); return False
@@ -126,6 +137,8 @@ def send(msg, is_report=False):
         _r=requests.post(f'https://api.telegram.org/bot{TOKEN}/sendMessage', json={'chat_id':CHAT,'text':msg}, timeout=15)
         if _r.status_code!=200: print(f'[TELEGRAM FAIL] {_r.status_code} {_r.text[:200]}',flush=True); return False
     except Exception as e: print(f'[TELEGRAM FAIL] {e}',flush=True); return False
+    if not is_report and m:
+        STATE[m.group(1)+':'+kind]=time.time(); save_state()
     return True
 def analyze_tf(cs):
     if not cs or len(cs)<25: return None
