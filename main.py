@@ -53,7 +53,7 @@ def get_tickers():
         if isinstance(d,list):
             for t in d:
                 s=t.get('symbol','')
-                if s.endswith('USDT'): add(s[:-4],float(t.get('lastPrice') or 0),float(t.get('quoteVolume') or 0)); uni[s[:-4]]['chg']=float(t.get('priceChangePercent') or 0)
+                if s.endswith('USDT'): add(s[:-4],float(t.get('lastPrice') or 0),float(t.get('quoteVolume') or 0)); uni[s[:-4]]['chg']=float(t.get('priceChangePercent') or 0)*100
     except Exception as e: print(f'ticker mexc {e}')
     try:
         d=requests.get('https://api.bitget.com/api/v2/spot/market/tickers',timeout=10).json().get('data',[])
@@ -87,7 +87,7 @@ def ranked(uni,min_vol,limit,start=0):
 def btc_note():
     try:
         d=requests.get('https://api.mexc.com/api/v3/ticker/24hr',params={'symbol':'BTCUSDT'},timeout=8).json()
-        return f"BTC {float(d.get('priceChangePercent') or 0):.2f}% (معلومة بس)"
+        return f"BTC {float(d.get('priceChangePercent') or 0)*100:.2f}% (معلومة بس)"
     except: return 'BTC غير متاح'
 def is_blocked(msg):
     if re.search(r'\d+e-\d+', msg): return True
@@ -166,7 +166,7 @@ def run_reversal(uni):
             if risk<=0 or risk/price>0.04: continue
             t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5; entries.append(base+'/USDT')
             send(f"🔄 [REVERSAL - ENTRY] {base}/USDT | mexc\nالتقييم: {4+passed}/10 | استراتيجية: Reversal\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: سويب تحت {fmt(low20)} + شمعة رفض + RSI {r} + فوليوم رفض اعلى + مفيش مقاومة قريبة\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم")
-        elif passed>=3 and price<=low20*1.03 and len(watch)<5:
+        elif passed>=3 and low20*0.995<=price<=low20*1.03 and len(watch)<5:
             watch.append(base+'/USDT')
             send(f"🔄 [REVERSAL - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/5 - مراقبة، قرب يعمل سويب + رفض | السعر: {fmt(price)} - القاع: {fmt(low20)}\nالمعنى: مستني سويب + رفض - ENTRY هيجي لما توصل 4/5 - مش دخول دلوقتي")
     print(f'REV DONE checked={checked} filtered={filtered} fail={fail_1h} entries={len(entries)}', flush=True)
@@ -336,10 +336,6 @@ def run_catalyst(uni):
             if risk<=0 or risk/price>0.06: continue
             t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5; entries.append(base+'/USDT')
             send(f"📰 [CATALYST - ENTRY] {base}/USDT | mexc\nالتقييم: {score}/10 | استراتيجية: Catalyst - كسر نضيف\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: كسر قمة 24 ساعة {fmt(prior_hi)} بإغلاق + فوليوم {spike:.1f}x + سعر اتحرك {_chg1h:.1f}% في ساعة + RSI {r} + مش ممتد\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم")
-        elif len(watch)<5:
-            watch.append(base+'/USDT')
-            why=('ممنوع دخول: '+' + '.join(bad)) if bad else 'فوليوم وحركة بس، مفيش كسر قمة نضيف'
-            send(f"👀 [CATALYST - WATCH] {base}/USDT | mexc\nالتقييم: {max(3,6-len(bad))}/10 | السعر: {fmt(price)} - فوليوم {spike:.1f}x - حركة ساعة {_chg1h:.1f}% - RSI {r}\nالمعنى: {why} - مش دخول دلوقتي")
     print(f'CAT DONE checked={checked} filtered={filtered} entries={len(entries)} watch={len(watch)}', flush=True)
     return {'checked':checked,'analyzed':analyzed,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0}
 
@@ -380,7 +376,7 @@ def main():
     report+=f"الإشارات (ENTRY / WATCH) بتوصل في رسايل منفصلة لوحدها - راجع رسايل القناة\n\n--- EARLY MONEY FLOW | مستقل ---\nمرشحة للفحص: {mf.get('checked',0)} | اتحلل فعلا: {mf.get('analyzed',0)} | المدة: {mf.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {mf.get('filtered',0)}\nدخول جديد ENTRY: {len(mf.get('entries',[]))}\nمراقبة WATCH جديدة: {len(mf.get('watchlist',[]))}\n\n"
     report+=f"--- PRE-PUMP | مستقل - تحليل 5 فريمات مش نسبة ---\nمرشحة للفحص: {pp.get('checked',0)} | اتحلل فعلا: {pp.get('analyzed',0)} | المدة: {pp.get('duration_s','?')}ث\nاتخطى قبل الفحص (مش عملات/فوليوم قليل): {pp.get('filtered',0)}\nدخول جديد ENTRY: {len(pp.get('entries',[]))}\n\n"
     report+=f"--- CATALYST | مستقل ---\nمرشحة للفحص: {cat.get('checked',0)} | اتحلل فعلا: {cat.get('analyzed',0)} | المدة: {cat.get('duration_s','?')}ث\nاتخطى قبل الفحص (مش عملات/فوليوم قليل): {cat.get('filtered',0)}\nدخول جديد ENTRY: {len(cat.get('entries',[]))}\n\n"
-    gain=results.get('GAIN',{}); report+=f"--- GAINERS | مستقل - طلعت وبتعمل ترييحة ---\nمرشحة للفحص: {gain.get('checked',0)} | دخول جديد ENTRY: {len(gain.get('entries',[]))} | مراقبة WATCH: {len(gain.get('watchlist',[]))}\n\n"
+    gain=results.get('GAIN',{}); report+=f"--- GAINERS | مستقل - طلعت وبتعمل ترييحة ---\nمرشحة للفحص: {gain.get('checked',0)} | اتحلل فعلا: {gain.get('analyzed',0)} | دخول جديد ENTRY: {len(gain.get('entries',[]))} | مراقبة WATCH: {len(gain.get('watchlist',[]))}\n\n"
     _btc = uni.get('BTC',{}).get('price','?')
     _eth = uni.get('ETH',{}).get('price','?')
     _top5 = ', '.join([k + ':' + f"{v['vol']/1e6:.1f}M" for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:5])
