@@ -31,7 +31,7 @@ def is_bad(b):
     b=b.upper().strip()
     if b in STABLES: return True
     if b in FIAT: return True
-    if b.endswith('ON') and len(b)>=5 and b not in {'ICON','AEON','TRON','NEON'}: return True
+    if b.endswith('ON') and len(b)>=4 and b not in {'ICON','AEON','TRON','NEON','MOON','SOON'}: return True
     if b in FAN: return True
     if b in REAL_R: return False
     if b in TOKENIZED_R: return True
@@ -104,7 +104,7 @@ def is_blocked(msg):
     if re.search(r'\d+e-\d+', msg): return True
     for m in re.findall(r'\b([A-Z]{1,10})/USDT\b', msg):
         if m in STABLES or m in FIAT: return True
-        if m.endswith('ON') and len(m)>=5 and m not in {'ICON','AEON','TRON','NEON'}: return True
+        if m.endswith('ON') and len(m)>=4 and m not in {'ICON','AEON','TRON','NEON','MOON','SOON'}: return True
         if m.startswith('R') and len(m)>=2 and m not in REAL_R: return True
     return False
 BTC_OK=[True]
