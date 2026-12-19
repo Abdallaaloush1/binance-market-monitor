@@ -138,20 +138,22 @@ def run_reversal(uni):
         for c in cs[-2:]:
             if c[2]<low20 and c[3]>low20: sweep=True; sweep_low=c[2]; break
         last=cs[-1]; o,h,l,cl,v=last; rng=(h-l) or 1; lower=min(o,cl)-l
-        reject=(cl>o and lower/rng>0.3); daily=r<70
+        reject=(cl>o and lower/rng>0.3); daily=r<=62
         avg_vol=sum(c[4] for c in cs[-11:-1])/10; vol_ok=v>avg_vol
         high10=max(c[1] for c in cs[-10:]); no_res=(high10-price)/price>0.04 if price else False
         passed=sum([sweep,reject,daily,vol_ok,no_res])
         if not sweep or not reject: fail_1h+=1
-        if passed>=4 and len(entries)<2:
+        _near_sweep=price<=low20*1.06
+        _not_chasing=info.get('chg',0)<12 and price<=ema(closes,25)*1.05
+        if passed>=4 and sweep and reject and vol_ok and _near_sweep and _not_chasing and len(entries)<2:
             trs=[]
             for i in range(1,len(cs)): trs.append(max(cs[i][1]-cs[i][2],abs(cs[i][1]-cs[i-1][3]),abs(cs[i][2]-cs[i-1][3])))
             a=sum(trs[-14:])/14 if len(trs)>=14 else 0
             stop=(sweep_low-0.5*a) if sweep_low and a>0 else price*0.97; risk=price-stop
-            if risk<=0: continue
+            if risk<=0 or risk/price>0.04: continue
             t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5; entries.append(base+'/USDT')
-            send(f"🔄 [REVERSAL - ENTRY] {base}/USDT | mexc\nالتقييم: {7+passed}/10 | استراتيجية: Reversal\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: سويب تحت {fmt(low20)} + شمعة رفض + RSI {r} + فوليوم رفض اعلى + مفيش مقاومة قريبة\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم")
-        elif passed>=3 and len(watch)<5:
+            send(f"🔄 [REVERSAL - ENTRY] {base}/USDT | mexc\nالتقييم: {4+passed}/10 | استراتيجية: Reversal\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: سويب تحت {fmt(low20)} + شمعة رفض + RSI {r} + فوليوم رفض اعلى + مفيش مقاومة قريبة\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم")
+        elif passed>=3 and price<=low20*1.03 and len(watch)<5:
             watch.append(base+'/USDT')
             send(f"🔄 [REVERSAL - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/5 - مراقبة، قرب يعمل سويب + رفض | السعر: {fmt(price)} - القاع: {fmt(low20)}\nالمعنى: مستني سويب + رفض - ENTRY هيجي لما توصل 4/5 - مش دخول دلوقتي")
     print(f'REV DONE checked={checked} filtered={filtered} fail={fail_1h} entries={len(entries)}', flush=True)
