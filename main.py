@@ -6,7 +6,7 @@ REAL_R={'RAY','RUNE','RENDER','ROSE','RVN','RLC','RPL','RSR','REI','RON','RNDR',
 STABLES={'USDT','USDC','USDE','DAI','FDUSD','TUSD','USDP','PYUSD','USDG','USD1','USD0','USDD','USDB','EURC'}
 FAN={'PORTO','CITY','JUV','BAR','ATM','ACM','PSG','LAZIO','SANTOS','ALPINE','GAL','CHZ'}
 FIAT={'BRL','TRY','EUR','GBP','JPY','AUD','CAD','CHF','INR','IDR','NGN','ARS','MXN','ZAR','PLN','UAH','RUB','KRW','VND','PHP','THB','MYR','SGD','HKD','TWD','PKR','BDT','KES','GHS','COP','PEN','CLP','EGP','AED','SAR','QAR','KWD'}
-STOCKS={'SPCX','OPENAI','ANTHROPIC','NVDA','GOOGL','GOOG','AAPL','MSFT','AMZN','META','TSLA','AMD','QQQ','SPY','SNDK','MSTR','COIN','HOOD'}
+STOCKS={'IBM','SPCX','OPENAI','ANTHROPIC','NVDA','GOOGL','GOOG','AAPL','MSFT','AMZN','META','TSLA','AMD','QQQ','SPY','SNDK','MSTR','COIN','HOOD'}
 SENT=set(); STATS={'entries':[],'watchlist':[],'blocked':[]}; ENTRY_COUNT=[0]
 def fmt(p):
     try: p=float(p)
@@ -23,6 +23,7 @@ def is_bad(b):
     b=b.upper().strip()
     if b in STABLES: return True
     if b in FIAT: return True
+    if b.endswith('ON') and len(b)>=5 and b not in {'ICON','AEON','TRON','NEON'}: return True
     if b in FAN: return True
     if b in REAL_R: return False
     if b in TOKENIZED_R: return True
@@ -95,7 +96,7 @@ def is_blocked(msg):
     if re.search(r'\d+e-\d+', msg): return True
     for m in re.findall(r'\b([A-Z]{2,8})/USDT\b', msg):
         if m in STABLES or m in FIAT: return True
-        if m.endswith('ON') and len(m)>=6: return True
+        if m.endswith('ON') and len(m)>=5 and m not in {'ICON','AEON','TRON','NEON'}: return True
         if m.startswith('R') and len(m)>=2 and m not in REAL_R: return True
     return False
 BTC_OK=[True]
@@ -296,7 +297,7 @@ def run_pre_pump(uni):
 def run_gainers(uni):
     checked=0; analyzed=0; filtered=0; watch=[]; entries=[]
     # GAINERS: اكتر عملات طلعت 24h، مستني ترييحة لـ EMA20 - مش مطاردة
-    ranked=[(k,v) for k,v in sorted(uni.items(), key=lambda x: -x[1].get('chg',0)) if not is_bad(k) and x[1].get('chg',0)>=5 and x[1]['vol']>=250000][:50]
+    ranked=[(k,v) for k,v in sorted(uni.items(), key=lambda x: -x[1].get('chg',0)) if not is_bad(k) and v.get('chg',0)>=5 and v['vol']>=250000][:50]
     for base,info in ranked:
         checked+=1
         cs=get_klines(base+'USDT','60m',30)
