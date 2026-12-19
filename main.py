@@ -190,7 +190,15 @@ def run_reversal(uni):
             t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5
             send(f"🔄 [REVERSAL - ENTRY] {base}/USDT | mexc\nالتقييم: {4+passed}/10 | استراتيجية: Reversal\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: سويب تحت {fmt(low20)} + شمعة رفض + RSI {r} + فوليوم رفض اعلى + مفيش مقاومة قريبة\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم") and entries.append(base+'/USDT')
         elif passed>=3 and low20<=price<=low20*1.03 and len(watch)<5:
-            send(f"🔄 [REVERSAL - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/5 - مراقبة، قرب يعمل سويب + رفض | السعر: {fmt(price)} - القاع: {fmt(low20)}\nالمعنى: مستني سويب + رفض - ENTRY هيجي لما توصل 4/5 - مش دخول دلوقتي") and watch.append(base+'/USDT')
+            _miss=[]
+            if not sweep: _miss.append('سويب تحت القاع ورجوع فوقه')
+            if not reject: _miss.append('شمعة رفض خضرا بذيل سفلي')
+            if not vol_ok: _miss.append('فوليوم اعلى من المتوسط')
+            if not daily: _miss.append(f'RSI ينزل تحت 62 (دلوقتي {r})')
+            if not no_res: _miss.append('مقاومة قريبة اقل من 4%')
+            if not _near_sweep: _miss.append('السعر بعيد عن القاع اكتر من 6%')
+            if not _not_chasing: _miss.append('مطاردة: صعود 24h او امتداد فوق EMA25')
+            send(f"🔄 [REVERSAL - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/5 - مراقبة | السعر: {fmt(price)} - القاع: {fmt(low20)}\nالناقص للدخول: {' + '.join(_miss) if _miss else 'شرط ادارة المخاطرة'}\nالمعنى: ENTRY مش بالتقييم لوحده، لازم السويب والرفض والفوليوم مع بعض - مش دخول دلوقتي") and watch.append(base+'/USDT')
     print(f'REV DONE checked={checked} filtered={filtered} fail={fail_1h} entries={len(entries)}', flush=True)
     if checked>0 and filtered==checked: print('REV WARNING: all filtered - filter bug, check TOP15', flush=True)
     return {'checked':checked,'analyzed':analyzed,'filtered':filtered,'watchlist':watch,'entries':entries,'fail_1h':fail_1h,'errors':0}
