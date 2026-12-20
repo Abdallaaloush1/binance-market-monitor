@@ -107,7 +107,7 @@ def is_blocked(msg):
         if m.endswith('ON') and len(m)>=4 and m not in {'ICON','AEON','TRON','NEON','MOON','SOON'}: return True
         if m.startswith('R') and len(m)>=2 and m not in REAL_R: return True
     return False
-BTC_OK=[True]; BTC_STATE=['غير معروف']
+BTC_OK=[True]; BTC_STATE=['غير معروف']; UNI_CHG={}
 def send(msg, is_report=False):
     if not is_report and is_blocked(msg): STATS['blocked'].append(msg[:60]); print(f'[BLOCKED] {msg[:80]}',flush=True); return False
     if not is_report:
@@ -421,7 +421,7 @@ def btc_analyze():
     cs=get_klines('BTCUSDT','15m',96)
     if len(cs)<64: return 'بيانات BTC 15m مش كفاية',None
     closes=[c[3] for c in cs]; price=closes[-1]; r=rsi(closes)
-    base=cs[-33:-1]; b_hi=max(c[1] for c in base); b_lo=min(c[2] for c in base)
+    base=cs[-17:-1]; b_hi=max(c[1] for c in base); b_lo=min(c[2] for c in base)  # قاعدة 4 ساعات، مش 8 فيها الطلعة كلها
     sweep_lo=min(c[2] for c in cs[-64:-32]); swept=b_lo<sweep_lo
     vol_now=sum(c[4] for c in cs[-4:])/4; vol_old=sum(c[4] for c in cs[-36:-4])/32
     vx=vol_now/vol_old if vol_old else 0
@@ -429,10 +429,13 @@ def btc_analyze():
     chg4=(price/closes[-17]-1)*100 if closes[-17] else 0
     if price>b_hi and vx>=1.5 and price>e25:
         s=f"كسر قاعدة 8 ساعات لفوق {b_hi:.0f} بفوليوم {vx:.1f}x - السوق بيتحرك لفوق، العملات هتتسحب معاه"
-        return s,('WATCH',f"₿ [BTC - WATCH] BTC/USDT | mexc\nالتقييم: 8/10 | BTC كسر قاعدة لفوق\nالسعر: {price:.0f} | سقف القاعدة: {b_hi:.0f} | قاع السويب: {b_lo:.0f}\nالتفاصيل: قاعدة 8 ساعات رينج {rng:.1f}% + كسر بإغلاق 15 دقيقة + فوليوم {vx:.1f}x + فوق EMA25 + RSI {r}\nالمعنى: دي حركة السوق نفسه، العملات اللي عندها قاعدة هتطلع معاه - راقب إشارات العملات، ومتطاردش BTC وRSI سخن")
-    if rng<=1.2 and price>=b_lo+(b_hi-b_lo)*0.5 and r<=58:
+        return s,('WATCH',f"₿ [BTC - WATCH] BTC/USDT | mexc\nالتقييم: 8/10 | BTC كسر قاعدة لفوق\nالسعر: {price:.0f} | سقف القاعدة: {b_hi:.0f} | قاع السويب: {b_lo:.0f}\nالتفاصيل: قاعدة 4 ساعات رينج {rng:.1f}% + كسر بإغلاق 15 دقيقة + فوليوم {vx:.1f}x + فوق EMA25 + RSI {r}\nالمعنى: دي حركة السوق نفسه، العملات اللي عندها قاعدة هتطلع معاه - راقب إشارات العملات، ومتطاردش BTC وRSI سخن")
+    if rng<=1.6 and price>=b_lo+(b_hi-b_lo)*0.5 and r<=58:
         s=f"بيجمع في قاعدة {b_lo:.0f}-{b_hi:.0f} رينج {rng:.1f}% - مستني كسر {b_hi:.0f}"
-        return s,('WATCH',f"₿ [BTC - WATCH] BTC/USDT | mexc\nالتقييم: 7/10 | BTC بيجمع عند قاع\nالسعر: {price:.0f} | القاعدة: {b_lo:.0f}-{b_hi:.0f}\nالتفاصيل: رينج {rng:.1f}% في 8 ساعات + RSI {r} + فوليوم {vx:.1f}x\nالمعنى: لو كسر {b_hi:.0f} بإغلاق وفوليوم، العملات هتتحرك معاه - استعد ومتدخلش قبل الكسر")
+        return s,('WATCH',f"₿ [BTC - WATCH] BTC/USDT | mexc\nالتقييم: 7/10 | BTC بيجمع عند قاع\nالسعر: {price:.0f} | القاعدة: {b_lo:.0f}-{b_hi:.0f}\nالتفاصيل: رينج {rng:.1f}% في 4 ساعات + RSI {r} + فوليوم {vx:.1f}x\nالمعنى: لو كسر {b_hi:.0f} بإغلاق وفوليوم، العملات هتتحرك معاه - استعد ومتدخلش قبل الكسر")
+    _hi64=max(c[1] for c in cs[-64:]); _pos=(price-b_lo)/(b_hi-b_lo)*100 if b_hi>b_lo else 50
+    if _hi64>price*1.015 and price<e25:
+        return f"كسر لفوق واترفض، رجع {price:.0f} تحت EMA25 وقرب قاع الرينج {_pos:.0f}% - ضعيف، دخول العملات ضده مخاطرة",None
     if chg4<=-1.2 and price<e25:
         return f"هابط {chg4:.1f}% في 4 ساعات وتحت EMA25 - العملات هتتضغط",None
     if r>=72:
@@ -442,7 +445,7 @@ def btc_analyze():
 def main():
     print('START SCAN SINGLE-FILE - NO IMPORTS - OLD FILES IGNORED', flush=True)
     t0=time.time(); SENT.clear(); STATS.clear(); STATS.update({'entries':[],'watchlist':[],'blocked':[]}); ENTRY_COUNT[0]=0
-    uni=get_tickers()
+    uni=get_tickers(); UNI_CHG.clear(); UNI_CHG.update({k:v.get('chg',0) for k,v in uni.items()})
     _btc_cs=get_klines('BTCUSDT','60m',30)
     if len(_btc_cs)>=3:
         _btc_1h=(_btc_cs[-1][3]/_btc_cs[-2][3]-1)*100; _btc_3h=(_btc_cs[-1][3]/_btc_cs[-4][3]-1)*100
