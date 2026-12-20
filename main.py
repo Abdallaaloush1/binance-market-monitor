@@ -29,6 +29,7 @@ def fmt(p):
 TOKENIZED_R={'RSPY','RQQQ','RNVDA','RAAPL','RMSFT','RSIMO','RGOOGL','RGOOG','RAMZN','RMETA','RTSLA','RAMD','RCOIN','RHOOD','RMSTR','RNB','RPLTR','RNFLX','RABNB'}
 def is_bad(b):
     b=b.upper().strip()
+    if (b.startswith('BTC') or b.startswith('ETH')) and b not in {'BTC','ETH'}: return True  # BTCMT واشباهها مش عملات مستقلة
     if b in STABLES: return True
     if b in FIAT: return True
     if b.endswith('ON') and len(b)>=4 and b not in {'ICON','AEON','TRON','NEON','MOON','SOON'}: return True
@@ -355,8 +356,10 @@ def run_pre_pump(uni):
             _gates=[n for n,ok in [('5m تجميع',g5),('15m ترند بدأ',g15),('1h مشترين',g1),('4h اتجاه معانا',g4),('1D مش قمة',gD)] if ok]
             t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5
             send(f"🎯 [PRE-PUMP - ENTRY] {base}/USDT | mexc\nالتقييم: {4+passed}/10 | استراتيجية: Pre-Pump MTF - تحليل 5 فريمات\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: {' + '.join(_gates)} ({passed}/5 فريمات)\n{note}\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم") and entries.append(base+'/USDT')
-        elif passed>=3 and len(watch)<5:
-            send(f"👀 [PRE-PUMP - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/5 - مراقبة، قربت | السعر: {fmt(price)}\nالمعنى: {passed} فريمات متفقين - مستني تأكيد - ENTRY هيجي لما توصل 4/5 - متدخلش دلوقتي") and watch.append(base+'/USDT')
+        elif passed==3 and g5 and g15 and len(watch)<2:
+            _ok=[n for n,ok in [('5m تجميع',g5),('15m ترند بدأ',g15),('1h مشترين',g1),('4h اتجاه معانا',g4),('1D مش قمة',gD)] if ok]
+            _no=[n for n,ok in [('5m تجميع',g5),('15m ترند بدأ',g15),('1h مشترين',g1),('4h اتجاه معانا',g4),('1D مش قمة',gD)] if not ok]
+            send(f"👀 [PRE-PUMP - WATCH] {base}/USDT | mexc\nالفريمات المتفقة: {passed}/5 | السعر: {fmt(price)}\nاللي اتحقق: {' + '.join(_ok)}\nاللي ناقص: {' + '.join(_no)}\nالمعنى: الفريمات الصغيرة بدأت، مستني الكبيرة تأكد - متدخلش دلوقتي") and watch.append(base+'/USDT')
     print(f'PRE DONE checked={checked} filtered={filtered} entries={len(entries)} near3={near[:5]}', flush=True)
     return {'checked':checked,'analyzed':analyzed,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0}
 def run_gainers(uni):
@@ -435,7 +438,7 @@ def btc_analyze():
         return s,('WATCH',f"₿ [BTC - WATCH] BTC/USDT | mexc\nالتقييم: 7/10 | BTC بيجمع عند قاع\nالسعر: {price:.0f} | القاعدة: {b_lo:.0f}-{b_hi:.0f}\nالتفاصيل: رينج {rng:.1f}% في 4 ساعات + RSI {r} + فوليوم {vx:.1f}x\nالمعنى: لو كسر {b_hi:.0f} بإغلاق وفوليوم، العملات هتتحرك معاه - استعد ومتدخلش قبل الكسر")
     _hi64=max(c[1] for c in cs[-64:]); _pos=(price-b_lo)/(b_hi-b_lo)*100 if b_hi>b_lo else 50
     if _hi64>price*1.015 and price<e25:
-        return f"كسر لفوق واترفض، رجع {price:.0f} تحت EMA25 وقرب قاع الرينج {_pos:.0f}% - ضعيف، دخول العملات ضده مخاطرة",None
+        return f"كسر لفوق واترفض، رجع {price:.0f} تحت EMA25 وقرب قاع الرينج {_pos:.0f}%",None
     if chg4<=-1.2 and price<e25:
         return f"هابط {chg4:.1f}% في 4 ساعات وتحت EMA25 - العملات هتتضغط",None
     if r>=72:
