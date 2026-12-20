@@ -348,7 +348,7 @@ def run_pre_pump(uni):
         gD=aD['rsi']<70 and aD['close']>aD['ema20']
         passed=sum([g5,g15,g1,g4,gD]); price=info['price']
         _d_lo=min(c[2] for c in csD[-14:]); _d_run=(price/_d_lo-1)*100 if _d_lo else 99
-        if _d_run>35: passed=min(passed,2)  # طلعت خلاص، مش pre-pump
+        if _d_run>20: passed=min(passed,2)  # طلعت 20%+ من قاع اسبوعين، دي مش بداية، دي بعد الطلعة
         if passed==3: near.append(f'{base}:{passed}')
         if passed>=4 and BTC_OK[0] and not danger(cs1) and len(entries)<2:
             low1=min(c[2] for c in cs1[-6:]); stop=low1*0.995; risk=price-stop
@@ -356,7 +356,7 @@ def run_pre_pump(uni):
             _gates=[n for n,ok in [('5m تجميع',g5),('15m ترند بدأ',g15),('1h مشترين',g1),('4h اتجاه معانا',g4),('1D مش قمة',gD)] if ok]
             t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5
             send(f"🎯 [PRE-PUMP - ENTRY] {base}/USDT | mexc\nالتقييم: {4+passed}/10 | استراتيجية: Pre-Pump MTF - تحليل 5 فريمات\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: {' + '.join(_gates)} ({passed}/5 فريمات)\n{note}\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم") and entries.append(base+'/USDT')
-        elif passed==3 and g5 and g15 and len(watch)<2:
+        elif passed==3 and g5 and g15 and len(watch)<2 and not (a1['close']<a1['ema20'] and a1['rsi']<42):  # مش سكينة نازلة على الساعة
             _ok=[n for n,ok in [('5m تجميع',g5),('15m ترند بدأ',g15),('1h مشترين',g1),('4h اتجاه معانا',g4),('1D مش قمة',gD)] if ok]
             _no=[n for n,ok in [('5m تجميع',g5),('15m ترند بدأ',g15),('1h مشترين',g1),('4h اتجاه معانا',g4),('1D مش قمة',gD)] if not ok]
             send(f"👀 [PRE-PUMP - WATCH] {base}/USDT | mexc\nالفريمات المتفقة: {passed}/5 | السعر: {fmt(price)}\nاللي اتحقق: {' + '.join(_ok)}\nاللي ناقص: {' + '.join(_no)}\nالمعنى: الفريمات الصغيرة بدأت، مستني الكبيرة تأكد - متدخلش دلوقتي") and watch.append(base+'/USDT')
