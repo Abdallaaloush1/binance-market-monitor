@@ -165,7 +165,7 @@ def run_reversal(uni):
     cands,filtered=ranked(uni,250000,100)
     for base,info in cands:
         checked+=1
-        cs=get_klines(base+'USDT','60m',50)
+        cs=get_klines(base+'USDT','60m',120)
         if len(cs)<40: fail_1h+=1; continue
         analyzed+=1
         closes=[c[3] for c in cs]; price=closes[-1]; r=rsi(closes)
@@ -179,7 +179,9 @@ def run_reversal(uni):
         high10=max(c[1] for c in cs[-10:]); no_res=(high10-price)/price>0.04 if price else False
         passed=sum([sweep,reject,daily,vol_ok,no_res])
         if not sweep or not reject: fail_1h+=1
-        _near_sweep=price<=low20*1.06
+        _lo96=min(c[2] for c in cs[-96:]); _run96=(price/_lo96-1)*100 if _lo96 else 99
+        _wick48=any((c[1]-max(c[0],c[3]))/c[3]*100>8 for c in cs[-48:] if c[3])
+        _near_sweep=price<=low20*1.06 and _run96<=20 and not _wick48
         _not_chasing=info.get('chg',0)<12 and price<=ema(closes,25)*1.05
         if passed>=4 and sweep and reject and vol_ok and _near_sweep and _not_chasing and len(entries)<2:
             trs=[]
@@ -196,7 +198,9 @@ def run_reversal(uni):
             if not vol_ok: _miss.append('فوليوم اعلى من المتوسط')
             if not daily: _miss.append(f'RSI ينزل تحت 62 (دلوقتي {r})')
             if not no_res: _miss.append('مقاومة قريبة اقل من 4%')
-            if not _near_sweep: _miss.append('السعر بعيد عن القاع اكتر من 6%')
+            if _run96>20: _miss.append(f'طالعة {_run96:.0f}% من قاع 4 ايام - دي ترييحة بعد طلعة مش انعكاس من قاع')
+            if _wick48: _miss.append('ذيل رفض كبير في اخر 48 ساعة')
+            if price>low20*1.06: _miss.append('السعر بعيد عن القاع اكتر من 6%')
             if not _not_chasing: _miss.append('مطاردة: صعود 24h او امتداد فوق EMA25')
             send(f"🔄 [REVERSAL - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/5 - مراقبة | السعر: {fmt(price)} - القاع: {fmt(low20)}\nالناقص للدخول: {' + '.join(_miss) if _miss else 'شرط ادارة المخاطرة'}\nالمعنى: ENTRY مش بالتقييم لوحده، لازم السويب والرفض والفوليوم مع بعض - مش دخول دلوقتي") and watch.append(base+'/USDT')
     print(f'REV DONE checked={checked} filtered={filtered} fail={fail_1h} entries={len(entries)}', flush=True)
@@ -240,6 +244,33 @@ def run_money_flow(uni):
         analyzed+=1
         vols=[c[4] for c in cs]; closes=[c[3] for c in cs]; price=closes[-1]
         r=rsi(closes); r_prev=rsi(closes[:-1]); e20=ema(closes,20); e20_prev=ema(closes[:-1],20); e50=ema(closes,50); e50_prev=ema(closes[:-1],50)
+        # --- صفر: بداية التجميع فعلا - قبل الطلعة مش بعدها ---
+        _lo96=min(c[2] for c in cs[-96:]); _hi24=max(c[1] for c in cs[-24:]); _lo24=min(c[2] for c in cs[-24:])
+        _run96=(price/_lo96-1)*100 if _lo96 else 99
+        _chg4d=(price/closes[-96]-1)*100 if len(closes)>=96 and closes[-96] else 99
+        _rng24=(_hi24-_lo24)/price*100 if price else 99
+        _atr_now=sum(c[1]-c[2] for c in cs[-12:])/12; _atr_old=sum(c[1]-c[2] for c in cs[-48:-12])/36
+        _compress=_atr_old>0 and _atr_now<_atr_old*0.78
+        _vol6=sum(vols[-6:])/6; _vol_prev=sum(vols[-30:-6])/24
+        _vol_pick=_vol_prev>0 and 1.15<=_vol6/_vol_prev<=2.2
+        _gv=sum(c[4] for c in cs[-12:] if c[3]>c[0]); _rv=sum(c[4] for c in cs[-12:] if c[3]<=c[0])
+        _buy12=_gv>_rv*1.35
+        _obv=sum((c[4] if c[3]>c[0] else -c[4]) for c in cs[-24:])
+        _no_new_low=min(c[2] for c in cs[-18:])>=_lo96*1.005
+        _hl=min(c[2] for c in cs[-8:])>=min(c[2] for c in cs[-24:-8])*0.998
+        _r_old=rsi(closes[:-12]); _rsi_turn=42<=r<=58 and r>_r_old
+        _e20_old=ema(closes[:-12],20); _ema_flat=abs(e20-_e20_old)/price<=0.015 and abs(price-e20)/price<=0.02
+        _upper24=price>=_lo24+(_hi24-_lo24)*0.55
+        _early_pts=sum([_run96<=16,_chg4d<=6,_rng24<=6.5,_compress,_vol_pick,_buy12,_obv>0,_no_new_low and _hl,_rsi_turn,_ema_flat and _upper24])
+        _early_confirm=cs[-1][3]>cs[-1][0] and price>closes[-4]
+        if _early_pts>=8 and _early_confirm and _run96<=16 and len(entries)<2:
+            stop=_lo24*0.995; risk=price-stop
+            if 0<risk/price<=0.045:
+                t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5
+                send(f"🌱 [MONEY FLOW - ENTRY] {base}/USDT | mexc\nالتقييم: {_early_pts}/10 | استراتيجية: بداية تجميع - قبل الطلعة\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: فوق قاع 4 ايام {_run96:.1f}% بس + تغير 4 ايام {_chg4d:.1f}% + رينج 24 ساعة {_rng24:.1f}% + تقلب بينضغط + فوليوم بيصحى {_vol6/_vol_prev:.1f}x + شراء اقوى من بيع في 12 ساعة + OBV طالع + مفيش قاع جديد من 18 ساعة + RSI {r} بيقلب لفوق + EMA20 مسطحة والسعر لازق فيها\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم") and entries.append(base+'/USDT')
+                continue
+        if _early_pts==7 and _run96<=16 and len(watch)<5:
+            send(f"🌱 [MONEY FLOW - WATCH] {base}/USDT | mexc\nالتقييم: 7/10 | السعر: {fmt(price)} - بداية تجميع بتتكون\nالمعنى: فوق قاع 4 ايام {_run96:.1f}% بس، تقلب بينضغط وفوليوم بيصحى - مستني تأكيد اخضر، ENTRY هيجي لو كملت 8/10 - مش دخول دلوقتي") and watch.append(base+'/USDT')
         # --- أ: نموذج TAO الأصلي كما هو ---
         base_cs=cs[-13:-1]; base_hi=max(c[1] for c in base_cs); base_lo=min(c[2] for c in base_cs)
         _rng=(base_hi-base_lo)/price if price else 1
@@ -253,7 +284,10 @@ def run_money_flow(uni):
         _trend=price>e20>e50 and e20>e20_prev and e50>=e50_prev
         _confirm=cs[-1][3]>cs[-1][0] and price>closes[-4] and r>r_prev
         _not_extended=price<=e20*1.03 and info.get('chg',0)<8
-        _tao=_rng<=0.035 and _grad>=1.3 and 50<=r<=68 and _higher_lows and _upper_base and _buy_vol and _trend and _confirm and _not_extended
+        _prior_low=min(c[2] for c in cs[-96:-13]) if len(cs)>=96 else price
+        _prior_run=(price/_prior_low-1)*100 if _prior_low else 0
+        _not_after_pump=_prior_run<=18  # قاعدة بعد صعود كبير = توزيع محتمل مش تجميع TAO
+        _tao=_not_after_pump and _rng<=0.035 and _grad>=1.3 and 50<=r<=68 and _higher_lows and _upper_base and _buy_vol and _trend and _confirm and _not_extended
         if _tao and not _was and len(entries)<2:
             stop=base_lo*0.995; risk=price-stop
             if risk<=0 or risk/price>0.04: continue
@@ -307,6 +341,8 @@ def run_pre_pump(uni):
         g4=a4['close']>a4['ema50'] and a4['higher_lows'] and a4['rsi']<70
         gD=aD['rsi']<70 and aD['close']>aD['ema20']
         passed=sum([g5,g15,g1,g4,gD]); price=info['price']
+        _d_lo=min(c[2] for c in csD[-14:]); _d_run=(price/_d_lo-1)*100 if _d_lo else 99
+        if _d_run>35: passed=min(passed,2)  # طلعت خلاص، مش pre-pump
         if passed==3: near.append(f'{base}:{passed}')
         if passed>=4 and BTC_OK[0] and not danger(cs1) and len(entries)<2:
             low1=min(c[2] for c in cs1[-6:]); stop=low1*0.995; risk=price-stop
