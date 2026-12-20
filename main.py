@@ -29,7 +29,6 @@ def fmt(p):
 TOKENIZED_R={'RSPY','RQQQ','RNVDA','RAAPL','RMSFT','RSIMO','RGOOGL','RGOOG','RAMZN','RMETA','RTSLA','RAMD','RCOIN','RHOOD','RMSTR','RNB','RPLTR','RNFLX','RABNB'}
 def is_bad(b):
     b=b.upper().strip()
-    if (b.startswith('BTC') or b.startswith('ETH')) and b not in {'BTC','ETH'}: return True  # BTCMT واشباهها مش عملات مستقلة
     if b in STABLES: return True
     if b in FIAT: return True
     if b.endswith('ON') and len(b)>=4 and b not in {'ICON','AEON','TRON','NEON','MOON','SOON'}: return True
@@ -108,7 +107,7 @@ def is_blocked(msg):
         if m.endswith('ON') and len(m)>=4 and m not in {'ICON','AEON','TRON','NEON','MOON','SOON'}: return True
         if m.startswith('R') and len(m)>=2 and m not in REAL_R: return True
     return False
-BTC_OK=[True]; BTC_STATE=['غير معروف']; UNI_CHG={}
+BTC_OK=[True]
 def send(msg, is_report=False):
     if not is_report and is_blocked(msg): STATS['blocked'].append(msg[:60]); print(f'[BLOCKED] {msg[:80]}',flush=True); return False
     if not is_report:
@@ -132,8 +131,6 @@ def send(msg, is_report=False):
         if kind=='WATCH':
             if len(STATS['watchlist'])>=10: print(f'[CAP] WATCH وصل 10، الرسالة دي متبعتتش: {msg[:80]}',flush=True); return False
             STATS['watchlist'].append(msg.splitlines()[0][:80] if msg.splitlines() else msg[:60])
-    if not is_report and 'BTC/USDT' not in msg:
-        msg=msg+f"\nBTC دلوقتي: {BTC_STATE[0]}"
     print(f'[SEND] {msg[:120]}', flush=True)
     if not TOKEN or not CHAT: print('[TELEGRAM] مفيش TOKEN/CHAT - الرسالة متبعتتش',flush=True); return False
     try:
@@ -184,10 +181,7 @@ def run_reversal(uni):
         if not sweep or not reject: fail_1h+=1
         _lo96=min(c[2] for c in cs[-96:]); _run96=(price/_lo96-1)*100 if _lo96 else 99
         _wick48=any((c[1]-max(c[0],c[3]))/c[3]*100>8 for c in cs[-48:] if c[3])
-        _hi24=max(c[1] for c in cs[-24:]); _lo24=min(c[2] for c in cs[-24:])
-        _rng24=(_hi24-_lo24)/price*100 if price else 99
-        _base_after_run=_run96<=40 and _rng24<=7  # تجميع ترييحة حقيقي بعد طلعة، زي FIL
-        _near_sweep=price<=low20*1.06 and (_run96<=20 or _base_after_run) and not _wick48
+        _near_sweep=price<=low20*1.06 and _run96<=20 and not _wick48
         _not_chasing=info.get('chg',0)<12 and price<=ema(closes,25)*1.05
         if passed>=4 and sweep and reject and vol_ok and _near_sweep and _not_chasing and len(entries)<2:
             trs=[]
@@ -204,7 +198,7 @@ def run_reversal(uni):
             if not vol_ok: _miss.append('فوليوم اعلى من المتوسط')
             if not daily: _miss.append(f'RSI ينزل تحت 62 (دلوقتي {r})')
             if not no_res: _miss.append('مقاومة قريبة اقل من 4%')
-            if _run96>20 and not _base_after_run: _miss.append(f'طالعة {_run96:.0f}% من قاع 4 ايام ورينج 24 ساعة {_rng24:.0f}% - مفيش قاعدة ترييحة تستاهل')
+            if _run96>20: _miss.append(f'طالعة {_run96:.0f}% من قاع 4 ايام - دي ترييحة بعد طلعة مش انعكاس من قاع')
             if _wick48: _miss.append('ذيل رفض كبير في اخر 48 ساعة')
             if price>low20*1.06: _miss.append('السعر بعيد عن القاع اكتر من 6%')
             if not _not_chasing: _miss.append('مطاردة: صعود 24h او امتداد فوق EMA25')
@@ -348,7 +342,7 @@ def run_pre_pump(uni):
         gD=aD['rsi']<70 and aD['close']>aD['ema20']
         passed=sum([g5,g15,g1,g4,gD]); price=info['price']
         _d_lo=min(c[2] for c in csD[-14:]); _d_run=(price/_d_lo-1)*100 if _d_lo else 99
-        if _d_run>20: passed=min(passed,2)  # طلعت 20%+ من قاع اسبوعين، دي مش بداية، دي بعد الطلعة
+        if _d_run>35: passed=min(passed,2)  # طلعت خلاص، مش pre-pump
         if passed==3: near.append(f'{base}:{passed}')
         if passed>=4 and BTC_OK[0] and not danger(cs1) and len(entries)<2:
             low1=min(c[2] for c in cs1[-6:]); stop=low1*0.995; risk=price-stop
@@ -356,10 +350,8 @@ def run_pre_pump(uni):
             _gates=[n for n,ok in [('5m تجميع',g5),('15m ترند بدأ',g15),('1h مشترين',g1),('4h اتجاه معانا',g4),('1D مش قمة',gD)] if ok]
             t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5
             send(f"🎯 [PRE-PUMP - ENTRY] {base}/USDT | mexc\nالتقييم: {4+passed}/10 | استراتيجية: Pre-Pump MTF - تحليل 5 فريمات\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: {' + '.join(_gates)} ({passed}/5 فريمات)\n{note}\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم") and entries.append(base+'/USDT')
-        elif passed==3 and g5 and g15 and len(watch)<2 and not (a1['close']<a1['ema20'] and a1['rsi']<42):  # مش سكينة نازلة على الساعة
-            _ok=[n for n,ok in [('5m تجميع',g5),('15m ترند بدأ',g15),('1h مشترين',g1),('4h اتجاه معانا',g4),('1D مش قمة',gD)] if ok]
-            _no=[n for n,ok in [('5m تجميع',g5),('15m ترند بدأ',g15),('1h مشترين',g1),('4h اتجاه معانا',g4),('1D مش قمة',gD)] if not ok]
-            send(f"👀 [PRE-PUMP - WATCH] {base}/USDT | mexc\nالفريمات المتفقة: {passed}/5 | السعر: {fmt(price)}\nاللي اتحقق: {' + '.join(_ok)}\nاللي ناقص: {' + '.join(_no)}\nالمعنى: الفريمات الصغيرة بدأت، مستني الكبيرة تأكد - متدخلش دلوقتي") and watch.append(base+'/USDT')
+        elif passed>=3 and len(watch)<5:
+            send(f"👀 [PRE-PUMP - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/5 - مراقبة، قربت | السعر: {fmt(price)}\nالمعنى: {passed} فريمات متفقين - مستني تأكيد - ENTRY هيجي لما توصل 4/5 - متدخلش دلوقتي") and watch.append(base+'/USDT')
     print(f'PRE DONE checked={checked} filtered={filtered} entries={len(entries)} near3={near[:5]}', flush=True)
     return {'checked':checked,'analyzed':analyzed,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0}
 def run_gainers(uni):
@@ -420,35 +412,10 @@ def get_macro():
         dom_s=f"BTC Dominance {float(d.get('btc',0)):.1f}% محايد"
     except: dom_s='BTC Dominance غير متاح'
     return f"{fng_s} | {dom_s} | ETF Flow غير متاح: Farside HTTP 403 - adj=0 | Liquidations غير متاح: مفيش تصفيات في آخر ساعة على Binance - adj=0"
-def btc_analyze():
-    cs=get_klines('BTCUSDT','15m',96)
-    if len(cs)<64: return 'بيانات BTC 15m مش كفاية',None
-    closes=[c[3] for c in cs]; price=closes[-1]; r=rsi(closes)
-    base=cs[-17:-1]; b_hi=max(c[1] for c in base); b_lo=min(c[2] for c in base)  # قاعدة 4 ساعات، مش 8 فيها الطلعة كلها
-    sweep_lo=min(c[2] for c in cs[-64:-32]); swept=b_lo<sweep_lo
-    vol_now=sum(c[4] for c in cs[-4:])/4; vol_old=sum(c[4] for c in cs[-36:-4])/32
-    vx=vol_now/vol_old if vol_old else 0
-    e25=ema(closes,25); rng=(b_hi-b_lo)/price*100 if price else 99
-    chg4=(price/closes[-17]-1)*100 if closes[-17] else 0
-    if price>b_hi and vx>=1.5 and price>e25:
-        s=f"كسر قاعدة 8 ساعات لفوق {b_hi:.0f} بفوليوم {vx:.1f}x - السوق بيتحرك لفوق، العملات هتتسحب معاه"
-        return s,('WATCH',f"₿ [BTC - WATCH] BTC/USDT | mexc\nالتقييم: 8/10 | BTC كسر قاعدة لفوق\nالسعر: {price:.0f} | سقف القاعدة: {b_hi:.0f} | قاع السويب: {b_lo:.0f}\nالتفاصيل: قاعدة 4 ساعات رينج {rng:.1f}% + كسر بإغلاق 15 دقيقة + فوليوم {vx:.1f}x + فوق EMA25 + RSI {r}\nالمعنى: دي حركة السوق نفسه، العملات اللي عندها قاعدة هتطلع معاه - راقب إشارات العملات، ومتطاردش BTC وRSI سخن")
-    if rng<=1.6 and price>=b_lo+(b_hi-b_lo)*0.5 and r<=58:
-        s=f"بيجمع في قاعدة {b_lo:.0f}-{b_hi:.0f} رينج {rng:.1f}% - مستني كسر {b_hi:.0f}"
-        return s,('WATCH',f"₿ [BTC - WATCH] BTC/USDT | mexc\nالتقييم: 7/10 | BTC بيجمع عند قاع\nالسعر: {price:.0f} | القاعدة: {b_lo:.0f}-{b_hi:.0f}\nالتفاصيل: رينج {rng:.1f}% في 4 ساعات + RSI {r} + فوليوم {vx:.1f}x\nالمعنى: لو كسر {b_hi:.0f} بإغلاق وفوليوم، العملات هتتحرك معاه - استعد ومتدخلش قبل الكسر")
-    _hi64=max(c[1] for c in cs[-64:]); _pos=(price-b_lo)/(b_hi-b_lo)*100 if b_hi>b_lo else 50
-    if _hi64>price*1.015 and price<e25:
-        return f"كسر لفوق واترفض، رجع {price:.0f} تحت EMA25 وقرب قاع الرينج {_pos:.0f}%",None
-    if chg4<=-1.2 and price<e25:
-        return f"هابط {chg4:.1f}% في 4 ساعات وتحت EMA25 - العملات هتتضغط",None
-    if r>=72:
-        return f"سخن RSI {r} على 15 دقيقة بعد طلعة - مطاردة العملات هنا خطرة",None
-    return f"عرضي {price:.0f}، قاعدة {b_lo:.0f}-{b_hi:.0f}، RSI {r}",None
-
 def main():
     print('START SCAN SINGLE-FILE - NO IMPORTS - OLD FILES IGNORED', flush=True)
     t0=time.time(); SENT.clear(); STATS.clear(); STATS.update({'entries':[],'watchlist':[],'blocked':[]}); ENTRY_COUNT[0]=0
-    uni=get_tickers(); UNI_CHG.clear(); UNI_CHG.update({k:v.get('chg',0) for k,v in uni.items()})
+    uni=get_tickers()
     _btc_cs=get_klines('BTCUSDT','60m',30)
     if len(_btc_cs)>=3:
         _btc_1h=(_btc_cs[-1][3]/_btc_cs[-2][3]-1)*100; _btc_3h=(_btc_cs[-1][3]/_btc_cs[-4][3]-1)*100
@@ -456,8 +423,6 @@ def main():
         print(f'BTC FILTER ok={BTC_OK[0]} 1h={_btc_1h:.2f}% 3h={_btc_3h:.2f}%', flush=True)
     else:
         BTC_OK[0]=False; print('BTC FILTER: بيانات BTC مش متاحة - ENTRY ممنوع fail-closed', flush=True)
-    _bs,_balert=btc_analyze(); BTC_STATE[0]=_bs; print(f'BTC STATE {_bs}',flush=True)
-    _balert_sent=send(_balert[1]) if _balert else False
     results={}
     for name, fn in [('REV',run_reversal),('ET',run_early_trend),('MF',run_money_flow),('PRE',run_pre_pump),('CAT',run_catalyst),('GAIN',run_gainers)]:
         ts=time.time()
@@ -478,8 +443,8 @@ def main():
     _eth = uni.get('ETH',{}).get('price','?')
     _top5 = ', '.join([k + ':' + f"{v['vol']/1e6:.1f}M" for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:5])
     _now = time.strftime('%Y-%m-%d %H:%M:%S')
-    report+=f"--- اثبات الفحص | دليل انه فحص فعلا مش رسالة متكررة ---\nسعر BTC الان: {_btc} | سعر ETH الان: {_eth} | اعلى 5 فوليوم: {_top5} | وقت الفحص: {_now}\n\n--- MACRO | تاكيدات اضافية ---\nBTC: {BTC_STATE[0]}\n{get_macro()}\n\n"
-    report+=f"--- باك تيست حي 24h | تقرير فقط، مش تعديل ---\nإشارات محفوظة: {len(STATS['entries'])+len(STATS['watchlist'])} - تقرير عدد فقط{' (منها تنبيه BTC)' if _balert_sent else ''}\n\nملاحظة: WATCH = مراقبة فقط، متدخلش. ENTRY = راجع الشارت بنفسك الأول، وبعدين قرر - كلامك فوق كلام البوت.\nقاعدة الأخوة: مخاطرة 1-2% بس في الصفقة | بيع 25% / 50% / 25% | انقل الوقف على الدخول بعد هدف 1 | لو خسرت صفقتين اقفل اليوم | مفيش يوم لازم تكسب فيه - اليوم اللي متخسرش فيه ده مكسب."
+    report+=f"--- اثبات الفحص | دليل انه فحص فعلا مش رسالة متكررة ---\nسعر BTC الان: {_btc} | سعر ETH الان: {_eth} | اعلى 5 فوليوم: {_top5} | وقت الفحص: {_now}\n\n--- MACRO | تاكيدات اضافية ---\n{get_macro()}\n\n"
+    report+=f"--- باك تيست حي 24h | تقرير فقط، مش تعديل ---\nإشارات محفوظة: {len(STATS['entries'])+len(STATS['watchlist'])} - تقرير عدد فقط\n\nملاحظة: WATCH = مراقبة فقط، متدخلش. ENTRY = راجع الشارت بنفسك الأول، وبعدين قرر - كلامك فوق كلام البوت.\nقاعدة الأخوة: مخاطرة 1-2% بس في الصفقة | بيع 25% / 50% / 25% | انقل الوقف على الدخول بعد هدف 1 | لو خسرت صفقتين اقفل اليوم | مفيش يوم لازم تكسب فيه - اليوم اللي متخسرش فيه ده مكسب."
     if total<90: report+=f"\n\n⚠️ تحذير: الفحص خلص في {total:.0f}ث بس - المفروض 180-450ث."
     send(report, is_report=True); print(f'Done single-file total={total:.0f}s', flush=True)
     if total<90:
