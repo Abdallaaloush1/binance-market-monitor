@@ -118,8 +118,7 @@ def send(msg, is_report=False):
         _rm=re.search(r'التقييم:\s*(\d+)/10',msg)
         if kind=='WATCH' and _rm and int(_rm.group(1))<7:
             print(f'[RATING] WATCH اقل من 7/10 اتمنع: {msg[:60]}',flush=True); return False
-        if kind=='ENTRY' and not BTC_OK[0]:
-            print(f'[BTC FILTER] منع ENTRY {msg[:60]}', flush=True); return False
+        # BTC معلومة تحت الإشارة بس - لا يمنع ENTRY ولا يغير التقييم
         if m:
             key=m.group(1)+':'+kind
             if key in SENT: print(f'[DEDUP] {key} اتبعت قبل كده في نفس التشغيلة',flush=True); return False
@@ -261,6 +260,19 @@ def run_money_flow(uni):
         if len(cs)<96: continue
         analyzed+=1
         vols=[c[4] for c in cs]; closes=[c[3] for c in cs]; price=closes[-1]
+        # --- زحف بدري: نشوفها وهي +2% لـ +5% على الهادي قبل ما تطير - WATCH بس ---
+        _chg6h=(price/closes[-7]-1)*100 if len(closes)>=7 and closes[-7] else 0
+        if 1.8<=_chg6h<=5.5 and info.get('chg',0)<8 and len(watch)<5:
+            _cs15=get_klines(base+'USDT','15m',32)
+            if len(_cs15)>=24:
+                _c15=[c[3] for c in _cs15[-24:]]; _l15=[c[2] for c in _cs15[-24:]]; _v15=[c[4] for c in _cs15[-24:]]
+                _chg15=(_c15[-1]/_c15[0]-1)*100 if _c15[0] else 0
+                _big=max((_c15[i]/_c15[i-1]-1)*100 for i in range(1,len(_c15))) if len(_c15)>1 else 99
+                _sw=[min(_l15[i:i+4]) for i in range(0,24,4)]
+                _hl15=sum(1 for i in range(1,len(_sw)) if _sw[i]>_sw[i-1])
+                _vr=(sum(_v15[12:])/12)/((sum(_v15[:12])/12)+1e-9)
+                if 2.0<=_chg15<=5.0 and _big<=_chg15*0.5 and _hl15>=3 and 1.2<=_vr<=1.8:
+                    send(f"👀 [زحف بدري - WATCH] {base}/USDT | mexc\nالتقييم: 7/10 | السعر: {fmt(price)} - طلعت {_chg15:.1f}% في 6 ساعات على الهادي\nالتفاصيل: قيعان أعلى {_hl15} مرات على 15 دقيقة + فوليوم بيزيد على الهادي {_vr:.1f}x + مفيش شمعة واحدة طيرتها\nالمعنى: لسه في أولها قبل ما تبقى Gainer - مراقبة بس، متدخلش دلوقتي") and watch.append(base+'/USDT')
         r=rsi(closes); r_prev=rsi(closes[:-1]); e20=ema(closes,20); e20_prev=ema(closes[:-1],20); e50=ema(closes,50); e50_prev=ema(closes[:-1],50)
         # --- صفر: بداية التجميع فعلا - قبل الطلعة مش بعدها ---
         _lo96=min(c[2] for c in cs[-96:]); _hi24=max(c[1] for c in cs[-24:]); _lo24=min(c[2] for c in cs[-24:])
@@ -363,7 +375,7 @@ def run_pre_pump(uni):
         _d_lo=min(c[2] for c in csD[-14:]); _d_run=(price/_d_lo-1)*100 if _d_lo else 99
         if _d_run>20: passed=min(passed,2)  # طلعت 20%+ من قاع اسبوعين، دي مش بداية، دي بعد الطلعة
         if passed==3: near.append(f'{base}:{passed}')
-        if passed>=4 and BTC_OK[0] and not danger(cs1) and len(entries)<2:
+        if passed>=4 and not danger(cs1) and len(entries)<2:
             low1=min(c[2] for c in cs1[-6:]); stop=low1*0.995; risk=price-stop
             if risk<=0 or risk/price<0.003 or risk/price>0.04: continue
             _gates=[n for n,ok in [('5m تجميع',g5),('15m ترند بدأ',g15),('1h مشترين',g1),('4h اتجاه معانا',g4),('1D مش قمة',gD)] if ok]
@@ -471,10 +483,10 @@ def main():
     _btc_cs=get_klines('BTCUSDT','60m',30)
     if len(_btc_cs)>=3:
         _btc_1h=(_btc_cs[-1][3]/_btc_cs[-2][3]-1)*100; _btc_3h=(_btc_cs[-1][3]/_btc_cs[-4][3]-1)*100
-        BTC_OK[0]=not (_btc_1h<=-1.5 or _btc_3h<=-3)
-        print(f'BTC FILTER ok={BTC_OK[0]} 1h={_btc_1h:.2f}% 3h={_btc_3h:.2f}%', flush=True)
+        BTC_OK[0]=True  # معلومة بس، مش فلتر منع
+        print(f'BTC INFO 1h={_btc_1h:.2f}% 3h={_btc_3h:.2f}% - معلومة بس مش منع', flush=True)
     else:
-        BTC_OK[0]=False; print('BTC FILTER: بيانات BTC مش متاحة - ENTRY ممنوع fail-closed', flush=True)
+        BTC_OK[0]=True; print('BTC INFO: بيانات BTC مش متاحة - معلومة بس، الإشارات شغالة', flush=True)
     _bs,_balert=btc_analyze(); BTC_STATE[0]=_bs; print(f'BTC STATE {_bs}',flush=True)
     _balert_sent=send(_balert[1]) if _balert else False
     results={}
