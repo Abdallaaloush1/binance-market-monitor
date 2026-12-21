@@ -420,7 +420,7 @@ def run_gainers(uni):
     return {'checked':checked,'analyzed':analyzed,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0}
 
 def run_catalyst(uni):
-    checked=0; analyzed=0; filtered=0; watch=[]; entries=[]; best=0; best_sym=''
+    checked=0; analyzed=0; filtered=0; watch=[]; entries=[]; best=0; best_sym=''; best_reason=''; fresh=0
     cands,filtered=ranked(uni,250000,200)
     for base,info in cands:
         checked+=1
@@ -431,8 +431,20 @@ def run_catalyst(uni):
         avg_vol=sum(vols[-31:-7])/24; spike=vols[-1]/avg_vol if avg_vol>0 else 0
         r=rsi(closes); e25=ema(closes,25)
         _chg1h=(closes[-1]-closes[-2])/closes[-2]*100 if closes[-2] else 0
-        if spike>best: best=spike; best_sym=base
         prior_hi=max(c[1] for c in cs[-25:-1])
+        if spike>=1.5:
+            _cs15=get_klines(base+'USDT','15m',32); fresh+=1 if len(_cs15)>=24 else 0
+        if spike>best:
+            best=spike; best_sym=base
+            _why=[]
+            if spike<2.0: _why.append(f"فوليوم {spike:.1f}x اقل من 2x للمراقبة")
+            if _chg1h>=2.0: _why.append(f"السعر اتحرك {_chg1h:.1f}% في ساعة - مش تجميع هادي")
+            if not (prior_hi*0.98<=price<=prior_hi): _why.append(f"السعر {fmt(price)} مش قرب قمة 24س {fmt(prior_hi)}")
+            if r>68: _why.append(f"RSI {r} عالي")
+            if price<=prior_hi: _why.append("لسه مكسرش قمة 24س عشان ENTRY")
+            if danger(cs): _why.append("خطر امتداد/ذيل رفض")
+            if price>e25*1.08: _why.append("ممتد فوق EMA25 اكتر من 8%")
+            best_reason="متبعتتش عشان: "+" + ".join(_why) if _why else "كانت مؤهلة واتبعتت او اتمنعت بالتكرار"
         if spike>=2.0 and _chg1h<2.0 and prior_hi*0.98<=price<=prior_hi and r<=68 and len(watch)<3:
             send(f"📰 [CATALYST - WATCH] {base}/USDT | mexc\nالتقييم: 7/10 | السعر: {fmt(price)} - فوليوم {spike:.1f}x والسعر لسه تحت قمة 24 ساعة {fmt(prior_hi)}\nالمعنى: في حد بيجمع قبل الكسر، مستني إغلاق فوق {fmt(prior_hi)} - متدخلش دلوقتي") and watch.append(base+'/USDT')
             continue
@@ -446,7 +458,7 @@ def run_catalyst(uni):
             t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5
             send(f"📰 [CATALYST - ENTRY] {base}/USDT | mexc\nالتقييم: {score}/10 | استراتيجية: Catalyst - كسر نضيف\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: كسر قمة 24 ساعة {fmt(prior_hi)} بإغلاق + فوليوم {spike:.1f}x + سعر اتحرك {_chg1h:.1f}% في ساعة + RSI {r} + مش ممتد\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم") and entries.append(base+'/USDT')
     print(f'CAT DONE checked={checked} filtered={filtered} entries={len(entries)} watch={len(watch)}', flush=True)
-    return {'checked':checked,'analyzed':analyzed,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0,'best':f'{best_sym} فوليوم {best:.1f}x'}
+    return {'checked':checked,'analyzed':analyzed,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0,'best':f'{best_sym} فوليوم {best:.1f}x','best_reason':best_reason,'fresh':fresh}
 
 def get_macro():
     try:
@@ -513,7 +525,7 @@ def main():
     report+=f"--- EARLY TREND | مستقل ---\nمرشحة للفحص: {et.get('checked',0)} | اتحلل فعلا: {et.get('analyzed',0)} | المدة: {et.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {et.get('filtered',0)}\nأخطاء: {et.get('errors',0)}\nمراقبة جديدة WATCH: {len(et.get('watchlist',[]))}\nدخول جديد ENTRY: {len(et.get('entries',[]))} | اقرب عملة: {et.get('best','-')}\n\n"
     report+=f"الإشارات (ENTRY / WATCH) بتوصل في رسايل منفصلة لوحدها - راجع رسايل القناة\n\n--- EARLY MONEY FLOW | مستقل ---\nمرشحة للفحص: {mf.get('checked',0)} | اتحلل فعلا: {mf.get('analyzed',0)} | المدة: {mf.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {mf.get('filtered',0)}\nدخول جديد ENTRY: {len(mf.get('entries',[]))}\nمراقبة WATCH جديدة: {len(mf.get('watchlist',[]))} | اقرب بداية تجميع: {mf.get('best','-')} {mf.get('best_reason','')}\nزحف بدري: اتفحص 15د {mf.get('grad_checked',0)} عملة | اقرب زحف: {mf.get('grad_near','مفيش مرشح زحف')}\n\n"
     report+=f"--- PRE-PUMP | مستقل - تحليل 5 فريمات مش نسبة ---\nمرشحة للفحص: {pp.get('checked',0)} | اتحلل فعلا: {pp.get('analyzed',0)} | المدة: {pp.get('duration_s','?')}ث\nاتخطى قبل الفحص (مش عملات/فوليوم قليل): {pp.get('filtered',0)}\nدخول جديد ENTRY: {len(pp.get('entries',[]))} | مراقبة WATCH: {len(pp.get('watchlist',[]))}\n\n"
-    report+=f"--- CATALYST | مستقل ---\nمرشحة للفحص: {cat.get('checked',0)} | اتحلل فعلا: {cat.get('analyzed',0)} | المدة: {cat.get('duration_s','?')}ث\nاتخطى قبل الفحص (مش عملات/فوليوم قليل): {cat.get('filtered',0)}\nدخول جديد ENTRY: {len(cat.get('entries',[]))} | مراقبة WATCH: {len(cat.get('watchlist',[]))} | اعلى فوليوم مفاجئ: {cat.get('best','-')}\n\n"
+    report+=f"--- CATALYST | مستقل ---\nمرشحة للفحص: {cat.get('checked',0)} | اتحلل فعلا: {cat.get('analyzed',0)} | المدة: {cat.get('duration_s','?')}ث\nاتخطى قبل الفحص (مش عملات/فوليوم قليل): {cat.get('filtered',0)}\nدخول جديد ENTRY: {len(cat.get('entries',[]))} | مراقبة WATCH: {len(cat.get('watchlist',[]))} | اعلى فوليوم مفاجئ: {cat.get('best','-')} {cat.get('best_reason','')} | اتفحص 15د فريش {cat.get('fresh',0)} عملة فوليومها عالي\n\n"
     gain=results.get('GAIN',{}); _maxchg=max([v.get('chg',0) for k,v in uni.items() if not is_bad(k) and v['vol']>=250000],default=0); report+=f"--- GAINERS | مستقل - طلعت وبتعمل ترييحة ---\nمرشحة للفحص: {gain.get('checked',0)} | اتحلل فعلا: {gain.get('analyzed',0)} | دخول جديد ENTRY: {len(gain.get('entries',[]))} | مراقبة WATCH: {len(gain.get('watchlist',[]))} | اعلى صعود 24h بفوليوم كفاية: {_maxchg:.1f}%\n\n"
     _btc = uni.get('BTC',{}).get('price','?')
     _eth = uni.get('ETH',{}).get('price','?')
