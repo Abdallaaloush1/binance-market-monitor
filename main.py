@@ -165,7 +165,7 @@ def danger(cs):
     return reasons
 # ---- STRATEGIES INLINE - NO IMPORTS - OLD FILES IGNORED ----
 def run_reversal(uni):
-    checked=0; analyzed=0; filtered=0; watch=[]; entries=[]; fail_1h=0; no_data=0
+    checked=0; analyzed=0; filtered=0; watch=[]; entries=[]; fail_1h=0; no_data=0; _finger=set()
     cands,filtered=ranked(uni,250000,100)
     for base,info in cands:
         checked+=1
@@ -174,6 +174,9 @@ def run_reversal(uni):
         analyzed+=1
         closes=[c[3] for c in cs]; price=closes[-1]; r=rsi(closes)
         low20=min(c[2] for c in cs[-22:-1])
+        _fp=(round(low20,8),round(price,6))
+        if any(abs(low20-a)<=low20*0.001 and abs(price-b)<=price*0.01 for a,b in _finger): continue
+        _finger.add((low20,price))
         sweep=False; sweep_low=None
         for c in cs[-2:]:
             if c[2]<low20 and c[3]>low20: sweep=True; sweep_low=c[2]; break
