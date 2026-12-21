@@ -255,6 +255,9 @@ def run_early_trend(uni):
         if passed>=5 and not _et_ok and base==best_sym: best_reason='متبعتتش ENTRY عشان 4 ساعات نازل تحت EMA25 وRSI ضعيف - ترييحة في نزول مش بداية'
         if passed>=5 and _et_ok and len(entries)<2:
             stop=low20*0.995; risk=price-stop
+            if risk>price*0.045:
+                if base==best_sym: best_reason=f'متبعتتش ENTRY عشان الوقف بعيد {risk/price*100:.1f}% عن الدخول - مخاطرة مرفوضة'
+                continue
             if risk<=0:
                 if base==best_sym: best_reason="متبعتتش ENTRY عشان الوقف فوق الدخول - مخاطرة مش محسوبة"
                 continue
@@ -390,8 +393,9 @@ def run_money_flow(uni):
         if not _blo: continue
         _vx=(sum(vols[-6:])/6)/((sum(vols[-30:-6])/24)+1e-9)
         _hl=min(c[2] for c in cs[-12:])>=min(c[2] for c in cs[-36:-12])*0.995
-        _bs=sum([(_bhi/_blo-1)*100<=14,_bhi*0.97<=price<=_bhi*1.04,_hl,1.2<=_vx<=3.5,48<=r<=66,cs[-1][3]>cs[-1][0]])
-        if _bs>_base_near_score: _base_near_score=_bs; _base_near=f"{base} {_bs}/6 رينج قاعدة {(_bhi/_blo-1)*100:.1f}% سعر/سقف {price/_bhi:.3f} فوليوم {_vx:.1f}x RSI {r}"
+        _conds=[('رينج قاعدة ضيق',(_bhi/_blo-1)*100<=14),('قرب/كسر السقف',_bhi*0.97<=price<=_bhi*1.04),('قيعان أعلى',_hl),('فوليوم بيصحى',1.2<=_vx<=3.5),('RSI مظبوط',48<=r<=66),('شمعة خضرا',cs[-1][3]>cs[-1][0])]
+        _bs=sum(v for _,v in _conds); _miss=' + '.join(k for k,v in _conds if not v) or 'كاملة'
+        if _bs>_base_near_score: _base_near_score=_bs; _base_near=f"{base} {_bs}/6 رينج قاعدة {(_bhi/_blo-1)*100:.1f}% سعر/سقف {price/_bhi:.3f} فوليوم {_vx:.1f}x RSI {r} ناقص: {_miss}"
         if (_bhi/_blo-1)*100>14: continue
         if _bhi*0.995<=price<=_bhi*1.04 and _hl and 1.2<=_vx<=3.5 and 48<=r<=66 and cs[-1][3]>cs[-1][0]:
             stop=_bhi*0.985; risk=price-stop
