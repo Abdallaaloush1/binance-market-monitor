@@ -32,6 +32,7 @@ def is_bad(b):
     if (b.startswith('BTC') or b.startswith('ETH')) and b not in {'BTC','ETH'}: return True  # BTCMT واشباهها مش عملات مستقلة
     if b in STABLES or b.startswith('USD') or b.startswith('EUR'): return True
     if b in FIAT: return True
+    if '(' in b or 'XAU' in b or 'XAG' in b or b in {'GOLD','SILVER','OIL','WTI','BRENT','FOXSY'}: return True
     if b.endswith('ON') and len(b)>=4 and b not in {'ICON','AEON','TRON','NEON','MOON','SOON'}: return True
     if b in FAN: return True
     if b in REAL_R: return False
@@ -203,7 +204,7 @@ def run_reversal(uni):
             if risk<=0 or risk/price>0.04: continue
             t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5
             send(f"🔄 [REVERSAL - ENTRY] {base}/USDT | mexc\nالتقييم: {4+passed}/10 | استراتيجية: Reversal\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: سويب تحت {fmt(low20)} + شمعة رفض + RSI {r} + فوليوم رفض اعلى + مفيش مقاومة قريبة\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم") and entries.append(base+'/USDT')
-        elif passed>=3 and low20<=price<=low20*1.03 and len(watch)<5:
+        elif passed>=4 and low20<=price<=low20*1.03 and len(watch)<5:
             _miss=[]
             if not sweep: _miss.append('سويب تحت القاع ورجوع فوقه')
             if not reject: _miss.append('شمعة رفض خضرا بذيل سفلي')
