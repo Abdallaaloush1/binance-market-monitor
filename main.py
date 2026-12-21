@@ -246,7 +246,14 @@ def run_early_trend(uni):
         _same_setup = (_prev_close is not None and low20*0.99 <= _prev_close <= high10)
         if passed>=5 and len(entries)>=2 and base==best_sym:
             best_reason="متبعتتش ENTRY عشان وصلنا حد 2 دخول في الاستراتيجية دي"
-        if passed>=5 and len(entries)<2:
+        _et_ok=True
+        if passed>=5:
+            _c4=get_klines(base+'USDT','4h',60)
+            if len(_c4)>=30:
+                _cl4=[c[3] for c in _c4]
+                if price<ema(_cl4,25) and rsi(_cl4)<45: _et_ok=False
+        if passed>=5 and not _et_ok and base==best_sym: best_reason='متبعتتش ENTRY عشان 4 ساعات نازل تحت EMA25 وRSI ضعيف - ترييحة في نزول مش بداية'
+        if passed>=5 and _et_ok and len(entries)<2:
             stop=low20*0.995; risk=price-stop
             if risk<=0:
                 if base==best_sym: best_reason="متبعتتش ENTRY عشان الوقف فوق الدخول - مخاطرة مش محسوبة"
@@ -370,6 +377,24 @@ def run_money_flow(uni):
             send(f"💰 [MONEY FLOW - ENTRY] {base}/USDT | mexc\nالتقييم: {score}/10 | استراتيجية: Early Money Flow - تجميع بعد انهيار\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: انهيار {crash:.0f}% وبعده تجميع هادي + قيعان أعلى + كسر سقف القاعدة {fmt(prior_hi)} بإغلاق + فوليوم {vx:.1f}x على الهادي + RSI {r}\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم") and entries.append(base+'/USDT')
         elif len(watch)<5:
             send(f"👀 [MONEY FLOW - WATCH] {base}/USDT | mexc\nالتقييم: {score}/10 | السعر: {fmt(price)} - منطقة التجميع [{fmt(b_lo)}-{fmt(b_hi)}] - RSI {r}\nالمعنى: تجميع هادي بعد انهيار {crash:.0f}%، قيعان أعلى وEMA7 فوق EMA25، مستني كسر {fmt(b_hi)} - مش دخول دلوقتي") and watch.append(base+'/USDT')
+    # --- قاعدة LIGHT: قاعدة ايام هادية بره الكبار، كسر سقفها بفوليوم بيصحى ---
+    _seen={b for b,_ in cands}; _extra,_=ranked(uni,50000,400)
+    for base,info in _extra:
+        if base in _seen or len(entries)>=2: continue
+        if not (-3<=info.get('chg',0)<=9): continue
+        cs=get_klines(base+'USDT','60m',120)
+        if len(cs)<96: continue
+        checked+=1; analyzed+=1
+        closes=[c[3] for c in cs]; vols=[c[4] for c in cs]; price=closes[-1]; r=rsi(closes)
+        _b=cs[-78:-6]; _bhi=max(c[1] for c in _b); _blo=min(c[2] for c in _b)
+        if not _blo or (_bhi/_blo-1)*100>14: continue
+        _vx=(sum(vols[-6:])/6)/((sum(vols[-30:-6])/24)+1e-9)
+        _hl=min(c[2] for c in cs[-12:])>=min(c[2] for c in cs[-36:-12])*0.995
+        if _bhi*0.995<=price<=_bhi*1.04 and _hl and 1.2<=_vx<=3.5 and 48<=r<=66 and cs[-1][3]>cs[-1][0]:
+            stop=_bhi*0.985; risk=price-stop
+            if 0<risk/price<=0.035:
+                t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5
+                send(f"🌱 [BASE BREAKOUT - ENTRY] {base}/USDT | mexc\nالتقييم: 8/10 | استراتيجية: كسر قاعدة ايام - نموذج LIGHT\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: قاعدة 3 ايام رينج {(_bhi/_blo-1)*100:.1f}% [{fmt(_blo)}-{fmt(_bhi)}] + كسر سقف القاعدة + قيعان أعلى + فوليوم بيصحى {_vx:.1f}x + RSI {r}\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم") and entries.append(base+'/USDT')
     print(f'MF DONE checked={checked} filtered={filtered} entries={len(entries)} watch={len(watch)}', flush=True)
     return {'checked':checked,'analyzed':analyzed,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0,'best':f'{best_sym} {best}/10','best_reason':best_reason,'grad_checked':grad_checked,'grad_near':grad_near}
 
