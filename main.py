@@ -114,7 +114,8 @@ def send(msg, is_report=False):
     if not is_report and is_blocked(msg): STATS['blocked'].append(msg[:60]); print(f'[BLOCKED] {msg[:80]}',flush=True); return False
     if not is_report:
         m=re.search(r'\b([A-Z0-9]{1,10})/USDT\b',msg)
-        kind='ENTRY' if 'ENTRY' in msg else 'WATCH' if 'WATCH' in msg else 'MSG'
+        _head=msg.splitlines()[0] if msg else ''
+        kind='ENTRY' if 'ENTRY' in _head else 'WATCH' if 'WATCH' in _head else 'MSG'
         if kind=='WATCH':  # مشاهدة داخلية بس - تتخزن وتتحسب، مفيش رسالة
             if len(STATS['watchlist'])>=10: return False
             STATS['watchlist'].append(msg.splitlines()[0][:80] if msg else 'WATCH')
