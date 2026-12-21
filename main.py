@@ -280,7 +280,7 @@ def run_money_flow(uni):
         if len(cs)<96: continue
         analyzed+=1
         vols=[c[4] for c in cs]; closes=[c[3] for c in cs]; price=closes[-1]
-        # --- زحف بدري: نشوفها وهي +2% لـ +5% على الهادي قبل ما تطير - WATCH بس ---
+        # --- زحف بدري: الكامل 4/4 يبعت ENTRY بوقف واهداف، غير كده مفيش رسالة ---
         _chg6h=(price/closes[-7]-1)*100 if len(closes)>=7 and closes[-7] else 0
         if 1.2<=_chg6h<=6.5 and info.get('chg',0)<8 and len(watch)<5:
             grad_checked+=1
@@ -294,8 +294,13 @@ def run_money_flow(uni):
                 _vr=(sum(_v15[12:])/12)/((sum(_v15[:12])/12)+1e-9)
                 _gscore=sum([2.0<=_chg15<=5.0,_big<=_chg15*0.5,_hl15>=3,1.1<=_vr<=2.0])
                 if _gscore>grad_near_score: grad_near_score=_gscore; grad_near=f"{base} {_gscore}/4 صعود6س {_chg15:.1f}% قيعان {_hl15} فوليوم {_vr:.1f}x اكبر شمعة {_big:.1f}%"
-                if 2.0<=_chg15<=5.0 and _big<=_chg15*0.5 and _hl15>=3 and 1.1<=_vr<=2.0:
-                    send(f"👀 [زحف بدري - WATCH] {base}/USDT | mexc\nالتقييم: 7/10 | السعر: {fmt(price)} - طلعت {_chg15:.1f}% في 6 ساعات على الهادي\nالتفاصيل: قيعان أعلى {_hl15} مرات على 15 دقيقة + فوليوم بيزيد على الهادي {_vr:.1f}x + مفيش شمعة واحدة طيرتها\nالمعنى: لسه في أولها قبل ما تبقى Gainer - مراقبة بس، متدخلش دلوقتي") and watch.append(base+'/USDT')
+                if _gscore==4:
+                    _cstop=min(_l15[-12:])*0.995; _crisk=price-_cstop
+                    if 0<_crisk/price<=0.045 and len(entries)<2:
+                        _ct1=price+_crisk*1.5; _ct2=price+_crisk*3; _ct3=price+_crisk*5
+                        send(f"🐢 [زحف بدري - ENTRY] {base}/USDT | mexc\nالتقييم: 8/10 | استراتيجية: زحف كامل 4/4 - صعود هادي قبل الطيران\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(_cstop)}\nهدف 1: {fmt(_ct1)} | هدف 2: {fmt(_ct2)} | هدف 3: {fmt(_ct3)}\nالتفاصيل: طلعت {_chg15:.1f}% في 6 ساعات على الهادي + قيعان أعلى {_hl15} مرات على 15 دقيقة + فوليوم بيزيد على الهادي {_vr:.1f}x + اكبر شمعة {_big:.1f}% بس مفيش شمعة واحدة طيرتها\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم") and entries.append(base+'/USDT')
+                    else:
+                        send(f"👀 [زحف بدري - WATCH] {base}/USDT | mexc\nالتقييم: 7/10 | السعر: {fmt(price)} - زحف كامل 4/4 بس الوقف بعيد {_crisk/price*100:.1f}% او وصلنا حد الدخول\nالمعنى: مراقبة بس، متدخلش") and watch.append(base+'/USDT')
         r=rsi(closes); r_prev=rsi(closes[:-1]); e20=ema(closes,20); e20_prev=ema(closes[:-1],20); e50=ema(closes,50); e50_prev=ema(closes[:-1],50)
         # --- صفر: بداية التجميع فعلا - قبل الطلعة مش بعدها ---
         _lo96=min(c[2] for c in cs[-96:]); _hi24=max(c[1] for c in cs[-24:]); _lo24=min(c[2] for c in cs[-24:])
