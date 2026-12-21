@@ -3,7 +3,7 @@ import os, re, traceback, requests, time
 TOKEN=os.environ.get('TELEGRAM_TOKEN','') or os.environ.get('TELEGRAM_BOT_TOKEN','')
 CHAT=os.environ.get('TELEGRAM_CHAT_ID','')
 REAL_R={'RAY','RUNE','RENDER','ROSE','RVN','RLC','RPL','RSR','REI','RON','RNDR','REQ','REEF','RAD','RARE','RBN','RBTC','RIO','RIF','RLM','RPK','RST','RMRK','RACA','RAIN','RATS','REGEN','REVO','RUSH'}
-STABLES={'USDT','USDC','USDE','DAI','FDUSD','TUSD','USDP','PYUSD','USDG','USD1','USD0','USDD','USDB','EURC'}
+STABLES={'USDT','USDC','USDE','DAI','FDUSD','TUSD','USDP','PYUSD','USDG','USDF','USD1','USD0','USDD','USDB','EURC'}
 FAN={'PORTO','CITY','JUV','BAR','ATM','ACM','PSG','LAZIO','SANTOS','ALPINE','GAL','CHZ'}
 FIAT={'BRL','TRY','EUR','GBP','JPY','AUD','CAD','CHF','INR','IDR','NGN','ARS','MXN','ZAR','PLN','UAH','RUB','KRW','VND','PHP','THB','MYR','SGD','HKD','TWD','PKR','BDT','KES','GHS','COP','PEN','CLP','EGP','AED','SAR','QAR','KWD'}
 STOCKS={'IBM','SPCX','OPENAI','ANTHROPIC','NVDA','GOOGL','GOOG','AAPL','MSFT','AMZN','META','TSLA','AMD','QQQ','SPY','SNDK','MSTR','COIN','HOOD'}
@@ -30,7 +30,7 @@ TOKENIZED_R={'RSPY','RQQQ','RNVDA','RAAPL','RMSFT','RSIMO','RGOOGL','RGOOG','RAM
 def is_bad(b):
     b=b.upper().strip()
     if (b.startswith('BTC') or b.startswith('ETH')) and b not in {'BTC','ETH'}: return True  # BTCMT واشباهها مش عملات مستقلة
-    if b in STABLES: return True
+    if b in STABLES or b.startswith('USD') or b.startswith('EUR'): return True
     if b in FIAT: return True
     if b.endswith('ON') and len(b)>=4 and b not in {'ICON','AEON','TRON','NEON','MOON','SOON'}: return True
     if b in FAN: return True
