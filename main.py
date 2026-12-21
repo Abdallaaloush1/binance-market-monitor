@@ -261,7 +261,7 @@ def run_early_trend(uni):
             t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5
             _sent=send(f"🟢 [EARLY TREND - ENTRY] {base}/USDT | mexc\nالتقييم: {3+passed}/10 | استراتيجية: Early Trend\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: ترييحة جوه منطقة WATCH {fmt(price)} في [{fmt(low20*0.99)}-{fmt(high10)}] +2, عند الدعم {fmt(low20)} +2, شمعة رفض +2, RSI برد {r} +1, فوليوم هادي في الترييحة +1, فوق EMA50 +1, فاندينج مقبول +1\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم")
             if _sent: entries.append(base+'/USDT')
-            else: print(f"REV ENTRY {base} متبعتتش - تكرار او حد التشغيلة",flush=True)
+            elif base==best_sym: best_reason='كانت مؤهلة ENTRY واتمنعت بالتكرار/حد التشغيلة'
         elif passed>=4 and len(watch)<5:
             send(f"📈 [EARLY TREND - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/6 - مراقبة، مش دخول | السعر: {fmt(price)} - RSI: {r}\nالمعنى: مستني تأكيد - ENTRY هيجي لما توصل 5/6 - متدخلش دلوقتي") and watch.append(base+'/USDT')
         elif chg>=6 and abs(price-e20)/price<=0.02 and len(watch)<5:
@@ -378,25 +378,28 @@ def run_money_flow(uni):
         elif len(watch)<5:
             send(f"👀 [MONEY FLOW - WATCH] {base}/USDT | mexc\nالتقييم: {score}/10 | السعر: {fmt(price)} - منطقة التجميع [{fmt(b_lo)}-{fmt(b_hi)}] - RSI {r}\nالمعنى: تجميع هادي بعد انهيار {crash:.0f}%، قيعان أعلى وEMA7 فوق EMA25، مستني كسر {fmt(b_hi)} - مش دخول دلوقتي") and watch.append(base+'/USDT')
     # --- قاعدة LIGHT: قاعدة ايام هادية بره الكبار، كسر سقفها بفوليوم بيصحى ---
-    _seen={b for b,_ in cands}; _extra,_=ranked(uni,50000,400)
+    _seen={b for b,_ in cands}; _extra,_=ranked(uni,50000,400); _base_checked=0; _base_near=''; _base_near_score=-1
     for base,info in _extra:
         if base in _seen or len(entries)>=2: continue
         if not (-3<=info.get('chg',0)<=9): continue
         cs=get_klines(base+'USDT','60m',120)
         if len(cs)<96: continue
-        checked+=1; analyzed+=1
+        checked+=1; analyzed+=1; _base_checked+=1
         closes=[c[3] for c in cs]; vols=[c[4] for c in cs]; price=closes[-1]; r=rsi(closes)
         _b=cs[-78:-6]; _bhi=max(c[1] for c in _b); _blo=min(c[2] for c in _b)
-        if not _blo or (_bhi/_blo-1)*100>14: continue
+        if not _blo: continue
         _vx=(sum(vols[-6:])/6)/((sum(vols[-30:-6])/24)+1e-9)
         _hl=min(c[2] for c in cs[-12:])>=min(c[2] for c in cs[-36:-12])*0.995
+        _bs=sum([(_bhi/_blo-1)*100<=14,_bhi*0.97<=price<=_bhi*1.04,_hl,1.2<=_vx<=3.5,48<=r<=66,cs[-1][3]>cs[-1][0]])
+        if _bs>_base_near_score: _base_near_score=_bs; _base_near=f"{base} {_bs}/6 رينج قاعدة {(_bhi/_blo-1)*100:.1f}% سعر/سقف {price/_bhi:.3f} فوليوم {_vx:.1f}x RSI {r}"
+        if (_bhi/_blo-1)*100>14: continue
         if _bhi*0.995<=price<=_bhi*1.04 and _hl and 1.2<=_vx<=3.5 and 48<=r<=66 and cs[-1][3]>cs[-1][0]:
             stop=_bhi*0.985; risk=price-stop
             if 0<risk/price<=0.035:
                 t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5
                 send(f"🌱 [BASE BREAKOUT - ENTRY] {base}/USDT | mexc\nالتقييم: 8/10 | استراتيجية: كسر قاعدة ايام - نموذج LIGHT\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: قاعدة 3 ايام رينج {(_bhi/_blo-1)*100:.1f}% [{fmt(_blo)}-{fmt(_bhi)}] + كسر سقف القاعدة + قيعان أعلى + فوليوم بيصحى {_vx:.1f}x + RSI {r}\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم") and entries.append(base+'/USDT')
     print(f'MF DONE checked={checked} filtered={filtered} entries={len(entries)} watch={len(watch)}', flush=True)
-    return {'checked':checked,'analyzed':analyzed,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0,'best':f'{best_sym} {best}/10','best_reason':best_reason,'grad_checked':grad_checked,'grad_near':grad_near}
+    return {'checked':checked,'analyzed':analyzed,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0,'best':f'{best_sym} {best}/10','best_reason':best_reason,'grad_checked':grad_checked,'grad_near':grad_near,'base_checked':_base_checked,'base_near':_base_near}
 
 
 def run_pre_pump(uni):
@@ -563,7 +566,7 @@ def main():
     report=f"⏱️ مدة الفحص الكلي: {total:.0f} ثانية - الطبيعي حسب عدد المرشحين (Pre-Pump 5 فريمات)\n\nتقرير تشخيص MEXC شموع + Bitget/MEXC تيكرز - ملف واحد\n\n"
     report+=f"--- REVERSAL | كما هو دون تغيير ---\nمرشحة للفحص: {rev.get('checked',0)} | اتحلل فعلا بشموع كاملة: {rev.get('analyzed',0)} | المدة: {rev.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {rev.get('filtered',0)}\nمفيش نمط سويب + رفض 1H: {rev.get('fail_1h',0)} من اللي اتحلل (طبيعي - النمط نادر) | مفيش شموع كفاية: {rev.get('no_data',0)}\nدخول ENTRY: {len(rev.get('entries',[]))} | مراقبة WATCH: {len(rev.get('watchlist',[]))}" + (f"\n⚠️ خطأ: {rev['error']}" if rev.get('error') else '') + "\n\n"
     report+=f"--- EARLY TREND | مستقل ---\nمرشحة للفحص: {et.get('checked',0)} | اتحلل فعلا: {et.get('analyzed',0)} | المدة: {et.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {et.get('filtered',0)}\nأخطاء: {et.get('errors',0)}\nمراقبة جديدة WATCH: {len(et.get('watchlist',[]))}\nدخول جديد ENTRY: {len(et.get('entries',[]))} | اقرب عملة: {et.get('best','-')} {et.get('best_reason','')}\n\n"
-    report+=f"WATCH بتتخزن داخليا من غير رسالة - اللي بيوصلك ENTRY بس والتقرير ده\n\n--- EARLY MONEY FLOW | مستقل ---\nمرشحة للفحص: {mf.get('checked',0)} | اتحلل فعلا: {mf.get('analyzed',0)} | المدة: {mf.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {mf.get('filtered',0)}\nدخول جديد ENTRY: {len(mf.get('entries',[]))}\nمراقبة WATCH جديدة: {len(mf.get('watchlist',[]))} | اقرب بداية تجميع: {mf.get('best','-')} {mf.get('best_reason','')}\nزحف بدري: اتفحص 15د {mf.get('grad_checked',0)} عملة | اقرب زحف: {mf.get('grad_near','مفيش مرشح زحف')}\n\n"
+    report+=f"WATCH بتتخزن داخليا من غير رسالة - اللي بيوصلك ENTRY بس والتقرير ده\n\n--- EARLY MONEY FLOW | مستقل ---\nمرشحة للفحص: {mf.get('checked',0)} | اتحلل فعلا: {mf.get('analyzed',0)} | المدة: {mf.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {mf.get('filtered',0)}\nدخول جديد ENTRY: {len(mf.get('entries',[]))}\nمراقبة WATCH جديدة: {len(mf.get('watchlist',[]))} | اقرب بداية تجميع: {mf.get('best','-')} {mf.get('best_reason','')}\nزحف بدري: اتفحص 15د {mf.get('grad_checked',0)} عملة | اقرب زحف: {mf.get('grad_near','مفيش مرشح زحف')}\nقاعدة LIGHT: اتفحص {mf.get('base_checked',0)} عملة بره الكبار | اقرب قاعدة: {mf.get('base_near','مفيش')}\n\n"
     report+=f"--- PRE-PUMP | مستقل - تحليل 5 فريمات مش نسبة ---\nمرشحة للفحص: {pp.get('checked',0)} | اتحلل فعلا: {pp.get('analyzed',0)} | المدة: {pp.get('duration_s','?')}ث\nاتخطى قبل الفحص (مش عملات/فوليوم قليل): {pp.get('filtered',0)}\nدخول جديد ENTRY: {len(pp.get('entries',[]))} | مراقبة WATCH: {len(pp.get('watchlist',[]))}\n\n"
     report+=f"--- CATALYST | مستقل ---\nمرشحة للفحص: {cat.get('checked',0)} | اتحلل فعلا: {cat.get('analyzed',0)} | المدة: {cat.get('duration_s','?')}ث\nاتخطى قبل الفحص (مش عملات/فوليوم قليل): {cat.get('filtered',0)}\nدخول جديد ENTRY: {len(cat.get('entries',[]))} | مراقبة WATCH: {len(cat.get('watchlist',[]))} | اعلى فوليوم مفاجئ: {cat.get('best','-')} {cat.get('best_reason','')} | اتفحص 15د فريش {cat.get('fresh',0)} عملة فوليومها عالي\n\n"
     gain=results.get('GAIN',{}); _maxchg=max([v.get('chg',0) for k,v in uni.items() if not is_bad(k) and v['vol']>=250000],default=0); report+=f"--- GAINERS | مستقل - طلعت وبتعمل ترييحة ---\nمرشحة للفحص: {gain.get('checked',0)} | اتحلل فعلا: {gain.get('analyzed',0)} | دخول جديد ENTRY: {len(gain.get('entries',[]))} | مراقبة WATCH: {len(gain.get('watchlist',[]))} | اعلى صعود 24h بفوليوم كفاية: {_maxchg:.1f}%\n\n"
