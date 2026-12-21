@@ -205,7 +205,9 @@ def run_reversal(uni):
             stop=(sweep_low-0.5*a) if sweep_low and a>0 else price*0.97; risk=price-stop
             if risk<=0 or risk/price>0.04: continue
             t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5
-            send(f"🔄 [REVERSAL - ENTRY] {base}/USDT | mexc\nالتقييم: {4+passed}/10 | استراتيجية: Reversal\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: سويب تحت {fmt(low20)} + شمعة رفض + RSI {r} + فوليوم رفض اعلى + مفيش مقاومة قريبة\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم") and entries.append(base+'/USDT')
+            send(f"🔄 [REVERSAL - ENTRY] {base}/USDT | mexc\nالتقييم: {4+passed}/10 | استراتيجية: Reversal\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: سويب تحت {fmt(low20)} + شمعة رفض + RSI {r} + فوليوم رفض اعلى + مفيش مقاومة قريبة\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم")
+            if _sent: entries.append(base+'/USDT')
+            elif base==best_sym: best_reason="متبعتتش ENTRY عشان اتبعتت قبل كده في اخر 4 ساعات او وصلنا حد 3 ENTRY في التشغيلة - نفس الصفقة مش جديدة"
         elif passed>=4 and low20<=price<=low20*1.03 and len(watch)<5:
             _miss=[]
             if not sweep: _miss.append('سويب تحت القاع ورجوع فوقه')
@@ -223,7 +225,7 @@ def run_reversal(uni):
     if checked>0 and filtered==checked: print('REV WARNING: all filtered - filter bug, check TOP15', flush=True)
     return {'checked':checked,'analyzed':analyzed,'filtered':filtered,'watchlist':watch,'entries':entries,'fail_1h':fail_1h,'no_data':no_data,'errors':0}
 def run_early_trend(uni):
-    checked=0; analyzed=0; filtered=0; watch=[]; entries=[]; best=0; best_sym=''
+    checked=0; analyzed=0; filtered=0; watch=[]; entries=[]; best=0; best_sym=''; best_reason=''
     cands,filtered=ranked(uni,250000,200)
     for base,info in cands:
         checked+=1
@@ -240,17 +242,23 @@ def run_early_trend(uni):
         if passed>best: best=passed; best_sym=base
         _prev_close = cs[-2][3] if len(cs)>=2 else None
         _same_setup = (_prev_close is not None and low20*0.99 <= _prev_close <= high10)
+        if passed>=5 and len(entries)>=2 and base==best_sym:
+            best_reason="متبعتتش ENTRY عشان وصلنا حد 2 دخول في الاستراتيجية دي"
         if passed>=5 and len(entries)<2:
             stop=low20*0.995; risk=price-stop
-            if risk<=0: continue
+            if risk<=0:
+                if base==best_sym: best_reason="متبعتتش ENTRY عشان الوقف فوق الدخول - مخاطرة مش محسوبة"
+                continue
             t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5
-            send(f"🟢 [EARLY TREND - ENTRY] {base}/USDT | mexc\nالتقييم: {3+passed}/10 | استراتيجية: Early Trend\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: ترييحة جوه منطقة WATCH {fmt(price)} في [{fmt(low20*0.99)}-{fmt(high10)}] +2, عند الدعم {fmt(low20)} +2, شمعة رفض +2, RSI برد {r} +1, فوليوم هادي في الترييحة +1, فوق EMA50 +1, فاندينج مقبول +1\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم") and entries.append(base+'/USDT')
+            _sent=send(f"🟢 [EARLY TREND - ENTRY] {base}/USDT | mexc\nالتقييم: {3+passed}/10 | استراتيجية: Early Trend\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: ترييحة جوه منطقة WATCH {fmt(price)} في [{fmt(low20*0.99)}-{fmt(high10)}] +2, عند الدعم {fmt(low20)} +2, شمعة رفض +2, RSI برد {r} +1, فوليوم هادي في الترييحة +1, فوق EMA50 +1, فاندينج مقبول +1\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم")
+            if _sent: entries.append(base+'/USDT')
+            elif base==best_sym: best_reason="متبعتتش ENTRY عشان اتبعتت قبل كده في اخر 4 ساعات او وصلنا حد 3 ENTRY في التشغيلة - نفس الصفقة مش جديدة"
         elif passed>=4 and len(watch)<5:
             send(f"📈 [EARLY TREND - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/6 - مراقبة، مش دخول | السعر: {fmt(price)} - RSI: {r}\nالمعنى: مستني تأكيد - ENTRY هيجي لما توصل 5/6 - متدخلش دلوقتي") and watch.append(base+'/USDT')
         elif chg>=6 and abs(price-e20)/price<=0.02 and len(watch)<5:
             send(f"📈 [GAINERS PULLBACK - WATCH] {base}/USDT | mexc\nالتقييم: رابح +{chg:.1f}% في 24h ورجع لـ EMA20 | السعر: {fmt(price)}\nالمعنى: طار خلاص - متدخلش مطاردة، استنى ترييحة عند الدعم") and watch.append(base+'/USDT')
     print(f'ET DONE checked={checked} filtered={filtered} entries={len(entries)}', flush=True)
-    return {'checked':checked,'analyzed':analyzed,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0,'best':f'{best_sym} {best}/6'}
+    return {'checked':checked,'analyzed':analyzed,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0,'best':f'{best_sym} {best}/6','best_reason':best_reason}
 def run_money_flow(uni):
     checked=0; analyzed=0; filtered=0; watch=[]; entries=[]; best=0; best_sym=''; best_reason=''; grad_checked=0; grad_near=''; grad_near_score=-1
     cands,filtered=ranked(uni,250000,200)
@@ -439,7 +447,7 @@ def run_catalyst(uni):
             _why=[]
             if spike<2.0: _why.append(f"فوليوم {spike:.1f}x اقل من 2x للمراقبة")
             if _chg1h>=2.0: _why.append(f"السعر اتحرك {_chg1h:.1f}% في ساعة - مش تجميع هادي")
-            if not (prior_hi*0.98<=price<=prior_hi): _why.append(f"السعر {fmt(price)} مش قرب قمة 24س {fmt(prior_hi)}")
+            if price<prior_hi*0.98: _why.append(f"السعر {fmt(price)} لسه بعيد تحت قمة 24س {fmt(prior_hi)}")
             if r>68: _why.append(f"RSI {r} عالي")
             if price<=prior_hi: _why.append("لسه مكسرش قمة 24س عشان ENTRY")
             if danger(cs): _why.append("خطر امتداد/ذيل رفض")
@@ -522,7 +530,7 @@ def main():
     total=time.time()-t0
     report=f"⏱️ مدة الفحص الكلي: {total:.0f} ثانية - الطبيعي حسب عدد المرشحين (Pre-Pump 5 فريمات)\n\nتقرير تشخيص MEXC شموع + Bitget/MEXC تيكرز - ملف واحد\n\n"
     report+=f"--- REVERSAL | كما هو دون تغيير ---\nمرشحة للفحص: {rev.get('checked',0)} | اتحلل فعلا بشموع كاملة: {rev.get('analyzed',0)} | المدة: {rev.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {rev.get('filtered',0)}\nمفيش نمط سويب + رفض 1H: {rev.get('fail_1h',0)} من اللي اتحلل (طبيعي - النمط نادر) | مفيش شموع كفاية: {rev.get('no_data',0)}\nدخول ENTRY: {len(rev.get('entries',[]))} | مراقبة WATCH: {len(rev.get('watchlist',[]))}\n\n"
-    report+=f"--- EARLY TREND | مستقل ---\nمرشحة للفحص: {et.get('checked',0)} | اتحلل فعلا: {et.get('analyzed',0)} | المدة: {et.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {et.get('filtered',0)}\nأخطاء: {et.get('errors',0)}\nمراقبة جديدة WATCH: {len(et.get('watchlist',[]))}\nدخول جديد ENTRY: {len(et.get('entries',[]))} | اقرب عملة: {et.get('best','-')}\n\n"
+    report+=f"--- EARLY TREND | مستقل ---\nمرشحة للفحص: {et.get('checked',0)} | اتحلل فعلا: {et.get('analyzed',0)} | المدة: {et.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {et.get('filtered',0)}\nأخطاء: {et.get('errors',0)}\nمراقبة جديدة WATCH: {len(et.get('watchlist',[]))}\nدخول جديد ENTRY: {len(et.get('entries',[]))} | اقرب عملة: {et.get('best','-')} {et.get('best_reason','')}\n\n"
     report+=f"الإشارات (ENTRY / WATCH) بتوصل في رسايل منفصلة لوحدها - راجع رسايل القناة\n\n--- EARLY MONEY FLOW | مستقل ---\nمرشحة للفحص: {mf.get('checked',0)} | اتحلل فعلا: {mf.get('analyzed',0)} | المدة: {mf.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {mf.get('filtered',0)}\nدخول جديد ENTRY: {len(mf.get('entries',[]))}\nمراقبة WATCH جديدة: {len(mf.get('watchlist',[]))} | اقرب بداية تجميع: {mf.get('best','-')} {mf.get('best_reason','')}\nزحف بدري: اتفحص 15د {mf.get('grad_checked',0)} عملة | اقرب زحف: {mf.get('grad_near','مفيش مرشح زحف')}\n\n"
     report+=f"--- PRE-PUMP | مستقل - تحليل 5 فريمات مش نسبة ---\nمرشحة للفحص: {pp.get('checked',0)} | اتحلل فعلا: {pp.get('analyzed',0)} | المدة: {pp.get('duration_s','?')}ث\nاتخطى قبل الفحص (مش عملات/فوليوم قليل): {pp.get('filtered',0)}\nدخول جديد ENTRY: {len(pp.get('entries',[]))} | مراقبة WATCH: {len(pp.get('watchlist',[]))}\n\n"
     report+=f"--- CATALYST | مستقل ---\nمرشحة للفحص: {cat.get('checked',0)} | اتحلل فعلا: {cat.get('analyzed',0)} | المدة: {cat.get('duration_s','?')}ث\nاتخطى قبل الفحص (مش عملات/فوليوم قليل): {cat.get('filtered',0)}\nدخول جديد ENTRY: {len(cat.get('entries',[]))} | مراقبة WATCH: {len(cat.get('watchlist',[]))} | اعلى فوليوم مفاجئ: {cat.get('best','-')} {cat.get('best_reason','')} | اتفحص 15د فريش {cat.get('fresh',0)} عملة فوليومها عالي\n\n"
