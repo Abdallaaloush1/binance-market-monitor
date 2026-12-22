@@ -209,7 +209,7 @@ def final_chart_filter(base,msg):
         # ذيل واحد مش مقاومة: لازم السعر يكون لمس المستوى ده في ساعتين مختلفتين على الاقل واترفض
         touches=sum(1 for c in c1[-24:-3] if c[1]>=hi24*0.998)
         if not broke and touches>=2 and price<hi24 and (hi24/price-1)*100<0.8:
-            return f'مقاومة قديمة {fmt(hi24)} فوق السعر {(hi24/price-1)*100:.1f}% ولسه متكسرتش بقفلة ساعة'
+            return f'مقاومة قديمة {fmt(hi24)} اتلمست {touches} مرات فوق السعر {(hi24/price-1)*100:.1f}% ولسه متكسرتش بقفلة ساعة'
         if r1>78: return f'RSI ساعة {r1} تشبع شراء - الشارت بيقول ترييحة جاية'
         if r15>85 and price>ema(cl15,25)*1.03: return f'RSI ربع ساعة {r15} والسعر ممتد فوق EMA25 - انفجار خلص مش بداية'
         # اتجاه هابط على الساعة والاربع ساعات مع بعض (الريفيرسال مستثنى لانه بيشتري التشبع)
@@ -451,6 +451,15 @@ def run_money_flow(uni):
                 t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5
                 send(f"🌱 [MONEY FLOW - ENTRY] {base}/USDT | mexc\nالتقييم: {_early_pts}/10 | استراتيجية: بداية تجميع - قبل الطلعة\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: فوق قاع 4 ايام {_run96:.1f}% بس + تغير 4 ايام {_chg4d:.1f}% + رينج 24 ساعة {_rng24:.1f}% + تقلب بينضغط + فوليوم بيصحى {_vol6/_vol_prev:.1f}x + شراء اقوى من بيع في 12 ساعة + OBV طالع + مفيش قاع جديد من 18 ساعة + RSI {r} بيقلب لفوق + EMA20 مسطحة والسعر لازق فيها\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم") and entries.append(base+'/USDT')
                 continue
+        if _early_pts>=8:
+            # كاملة بس مدخلتش: لازم التقرير يقول ليه، مش تسكت
+            _stop=_lo24*0.995; _risk=(price-_stop)/price*100 if price else 99
+            _why=('مفيش تأكيد أخضر: آخر شمعة ساعة مش خضرا او السعر مش فوق قفلة 4 ساعات فاتت' if not _early_confirm else
+                  f'الوقف بعيد {_risk:.1f}% اكتر من 4.5%' if _risk>4.5 else
+                  'وصلنا حد 2 دخول Money Flow' if len(entries)>=2 else 'اتبعتت قبل كده في اخر 4 ساعات او اتلغت بفلتر الشارت')
+            if base==best_sym: best_reason=f'متبعتتش ENTRY عشان {_why}'
+            if not _early_confirm and len(watch)<5:
+                if send(f"🌱 [MONEY FLOW - WATCH] {base}/USDT | mexc\nالتقييم: {_early_pts}/10 | السعر: {fmt(price)} - تجميع كامل مستني تأكيد أخضر\nالمعنى: كل الشروط كاملة، ناقص شمعة ساعة خضرا والسعر فوق قفلة 4 ساعات فاتت - مراقبة بس، متدخلش"): watch.append(base+'/USDT')
         if _early_pts==7:
             if _run96>16:
                 if base==best_sym: best_reason=f"متبعتتش WATCH عشان فوق قاع 4 ايام {_run96:.1f}% اكتر من 16% - طلعت خلاص مش بداية"
