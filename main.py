@@ -55,12 +55,60 @@ def ema(c,p):
     e=c[0]; k=2/(p+1)
     for x in c[1:]: e=x*k+e*(1-k)
     return e
+
+PROOF={'BTC':None,'ETH':None,'ok':False,'note':'لسه متحسبش','sources':{}}
+BTC_RSI15=[None]
+KLINE_SRC={}
+def _median(xs):
+    xs=sorted(xs); n=len(xs)
+    return xs[n//2] if n%2 else (xs[n//2-1]+xs[n//2])/2
+def _spot_price(source,base):
+    if source=='okx':
+        d=requests.get('https://www.okx.com/api/v5/market/ticker',params={'instId':base+'-USDT'},timeout=8).json()
+        return float(d['data'][0]['last'])
+    if source=='bitget':
+        d=requests.get('https://api.bitget.com/api/v2/spot/market/tickers',params={'symbol':base+'USDT'},timeout=8).json()
+        return float(d['data'][0]['lastPr'])
+    if source=='kucoin':
+        d=requests.get('https://api.kucoin.com/api/v1/market/orderbook/level1',params={'symbol':base+'-USDT'},timeout=8).json()
+        return float(d['data']['price'])
+    if source=='bingx':
+        d=requests.get('https://open-api.bingx.com/openApi/spot/v1/ticker/price',params={'symbol':base+'-USDT'},timeout=8).json()
+        x=d.get('data'); x=x[0] if isinstance(x,list) else x
+        return float(x['price'])
+    if source=='mexc':
+        d=requests.get('https://api.mexc.com/api/v3/ticker/price',params={'symbol':base+'USDT'},timeout=8).json()
+        return float(d['price'])
+    raise ValueError(source)
+def fetch_proof_prices():
+    # إجماع BTC/ETH من 5 منصات: median، والشاذ >1% يتشال ويتقال اسمه
+    notes=[]; all_ok=True
+    for base in ('BTC','ETH'):
+        got={}
+        for src in ('okx','bitget','kucoin','bingx','mexc'):
+            try:
+                p=_spot_price(src,base)
+                if p>0: got[src]=p
+            except Exception as e: print(f'[PROOF] {src} {base} فشل: {e}',flush=True)
+        if len(got)<3:
+            PROOF[base]=None; all_ok=False; notes.append(f'{base}: {len(got)} مصادر بس - مفيش إجماع'); continue
+        med=_median(list(got.values()))
+        good={k:v for k,v in got.items() if abs(v-med)/med<=0.01}
+        bad=[k for k in got if k not in good]
+        PROOF[base]=_median(list(good.values())) if good else med
+        PROOF['sources'][base]=got
+        if len(good)<3: all_ok=False
+        notes.append(f"{base} إجماع {len(good)}/{len(got)}"+(f" اتشال: {','.join(bad)}" if bad else ''))
+    PROOF['ok']=all_ok; PROOF['note']=' | '.join(notes)
+    print(f"[PROOF] BTC={PROOF['BTC']} ETH={PROOF['ETH']} ok={all_ok} {PROOF['note']}",flush=True)
+    return PROOF
 def get_tickers():
     uni={}
     def add(b,pr,vo):
+        # مصدر واحد للترتيب: MEXC بييجي الأول ويثبت، Bitget يملا الناقص بس
+        # ممنوع ناخد أعلى فوليوم من أي منصة ونقارنه بمنصة تانية (ده عمل RMRK > BTC)
         b=b.upper()
-        if b not in uni: uni[b]={'price':pr,'vol':0}
-        if vo>uni[b]['vol']: uni[b]['vol']=vo; uni[b]['price']=pr
+        if b not in uni: uni[b]={'price':pr,'vol':vo}
     try:
         d=requests.get('https://api.mexc.com/api/v3/ticker/24hr',timeout=10).json()
         if isinstance(d,list):
@@ -79,17 +127,45 @@ def get_tickers():
     print('SAMPLE filtered top15 all good: ' + ','.join([k for k,_ in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:15]), flush=True)
     return uni
 _KLINE_CACHE={}
+_OKX_BAR={'5m':'5m','15m':'15m','60m':'1H','4h':'4H','1d':'1D'}
+_KC_TYPE={'5m':'5min','15m':'15min','60m':'1hour','4h':'4hour','1d':'1day'}
+_BG_GRAN={'5m':'5min','15m':'15min','60m':'1h','4h':'4h','1d':'1day'}
+def _kl_okx(sym,interval,fetch):
+    base=sym[:-4] if sym.endswith('USDT') else sym
+    d=requests.get('https://www.okx.com/api/v5/market/candles',params={'instId':base+'-USDT','bar':_OKX_BAR[interval],'limit':min(fetch+1,300)},timeout=8).json()
+    rows=[x for x in d.get('data',[]) if len(x)>=9 and str(x[8])=='1']  # مقفولة بس
+    rows.reverse()
+    return [[float(x[1]),float(x[2]),float(x[3]),float(x[4]),float(x[5])] for x in rows]
+def _kl_kucoin(sym,interval,fetch):
+    base=sym[:-4] if sym.endswith('USDT') else sym
+    d=requests.get('https://api.kucoin.com/api/v1/market/candles',params={'symbol':base+'-USDT','type':_KC_TYPE[interval]},timeout=8).json()
+    rows=d.get('data',[])[1:]  # الأحدث أولا ولسه مفتوحة، تتشال
+    rows=list(reversed(rows))[-fetch:]
+    # KuCoin: [time, open, close, high, low, volume, turnover] - الترتيب مختلف!
+    return [[float(x[1]),float(x[3]),float(x[4]),float(x[2]),float(x[5])] for x in rows]
+def _kl_bitget(sym,interval,fetch):
+    d=requests.get('https://api.bitget.com/api/v2/spot/market/candles',params={'symbol':sym,'granularity':_BG_GRAN[interval],'limit':min(fetch+1,1000)},timeout=8).json()
+    rows=d.get('data',[])[:-1]  # آخر واحدة مفتوحة
+    return [[float(x[1]),float(x[2]),float(x[3]),float(x[4]),float(x[5])] for x in rows]
+def _kl_mexc(sym,interval,fetch):
+    d=requests.get('https://api.mexc.com/api/v3/klines',params={'symbol':sym,'interval':interval,'limit':fetch+1},timeout=8).json()
+    if not isinstance(d,list): return []
+    return [[float(x[1]),float(x[2]),float(x[3]),float(x[4]),float(x[5])] for x in d[:-1]]
 def get_klines(sym, interval, limit=40):
+    # نفس التوقيع ونفس الشكل الراجع، الاستراتيجيات متتلمسش
+    # OKX أساسي، وبعده KuCoin ثم Bitget ثم MEXC لو فشل أو رجع ناقص
     key=(sym,interval)
     if key in _KLINE_CACHE:
         cs=_KLINE_CACHE[key]; return cs[-limit:] if cs else []
     fetch=max(limit,120) if interval=='60m' else limit
-    try:
-        d=requests.get('https://api.mexc.com/api/v3/klines',params={'symbol':sym,'interval':interval,'limit':fetch+1},timeout=8).json()
-        if isinstance(d,list) and len(d)>=20:
-            cs=[[float(x[1]),float(x[2]),float(x[3]),float(x[4]),float(x[5])] for x in d[:-1]]
-            _KLINE_CACHE[key]=cs; return cs[-limit:]
-    except: pass
+    for name,fn in (('okx',_kl_okx),('kucoin',_kl_kucoin),('bitget',_kl_bitget),('mexc',_kl_mexc)):
+        try:
+            cs=fn(sym,interval,fetch)
+            if cs and len(cs)>=20 and all(c[3]>0 for c in cs[-5:]):
+                KLINE_SRC[name]=KLINE_SRC.get(name,0)+1
+                _KLINE_CACHE[key]=cs; return cs[-limit:]
+        except Exception as e:
+            print(f'[KLINES] {name} {sym} {interval} فشل: {e}',flush=True)
     _KLINE_CACHE[key]=[]; return []
 def ranked(uni,min_vol,limit,start=0):
     # مرشحين حقيقيين بس: عملات حقيقية وفوليوم كفاية، والباقي بيتحسب اتخطى
@@ -538,6 +614,13 @@ def run_catalyst(uni):
         bad=danger(cs)
         clean=(not bad and price>prior_hi and r<=70 and price<=e25*1.08)
         if clean and len(entries)<2:
+            _gate=None
+            if not PROOF.get('ok'): _gate='داتا الأسعار مفيهاش إجماع التشغيلة دي'
+            elif BTC_RSI15[0] is not None and BTC_RSI15[0]>=72: _gate=f"BTC سخن RSI {BTC_RSI15[0]} على 15د - مطاردة كسر خطرة"
+            elif spike<3.0 and r>=65: _gate=f'فوليوم {spike:.1f}x بس و RSI {r} - استنى إعادة اختبار {fmt(prior_hi)}'
+            if _gate:
+                send(f"📰 [CATALYST - WATCH] {base}/USDT | okx\nالتقييم: 7/10 | السعر: {fmt(price)} - اتنزلت من ENTRY: {_gate}\nالتفاصيل: كسر قمة 24 ساعة {fmt(prior_hi)} + فوليوم {spike:.1f}x + RSI {r} - متدخلش دلوقتي") and watch.append(base+'/USDT')
+                continue
             score=8 if spike>=3.5 else 7
             stop=min(c[2] for c in cs[-4:])*0.997; risk=price-stop
             if risk<=0 or risk/price>0.06: continue
@@ -587,6 +670,7 @@ def btc_analyze():
 def main():
     print('START SCAN SINGLE-FILE - NO IMPORTS - OLD FILES IGNORED', flush=True)
     t0=time.time(); SENT.clear(); STATS.clear(); STATS.update({'entries':[],'watchlist':[],'blocked':[],'vetoed':[]}); ENTRY_COUNT[0]=0
+    fetch_proof_prices()
     uni=get_tickers(); UNI_CHG.clear(); UNI_CHG.update({k:v.get('chg',0) for k,v in uni.items()})
     _btc_cs=get_klines('BTCUSDT','60m',30)
     if len(_btc_cs)>=3:
@@ -595,6 +679,7 @@ def main():
         print(f'BTC INFO 1h={_btc_1h:.2f}% 3h={_btc_3h:.2f}% - معلومة بس مش منع', flush=True)
     else:
         BTC_OK[0]=True; print('BTC INFO: بيانات BTC مش متاحة - معلومة بس، الإشارات شغالة', flush=True)
+    _b15=get_klines('BTCUSDT','15m',60); BTC_RSI15[0]=rsi([c[3] for c in _b15]) if len(_b15)>=20 else None; print(f'BTC RSI15={BTC_RSI15[0]}',flush=True)
     _bs,_balert=btc_analyze(); BTC_STATE[0]=_bs; print(f'BTC STATE {_bs}',flush=True)
     _balert_sent=send(_balert[1]) if _balert else False
     results={}
@@ -611,18 +696,18 @@ def main():
                 results[name]={'checked':0,'filtered':0,'watchlist':[],'entries':[],'errors':1,'duration_s':round(time.time()-ts,1),'error':f'{type(e2).__name__}: {e2}'}
     rev=results.get('REV',{}); et=results.get('ET',{}); mf=results.get('MF',{}); pp=results.get('PRE',{}); cat=results.get('CAT',{})
     total=time.time()-t0
-    report=f"⏱️ مدة الفحص الكلي: {total:.0f} ثانية - الطبيعي حسب عدد المرشحين (Pre-Pump 5 فريمات)\n\nتقرير تشخيص MEXC شموع + Bitget/MEXC تيكرز - ملف واحد\n\n"
+    report=f"⏱️ مدة الفحص الكلي: {total:.0f} ثانية - الطبيعي حسب عدد المرشحين (Pre-Pump 5 فريمات)\n\nتقرير تشخيص شموع OKX (احتياطي KuCoin/Bitget/MEXC) + تيكرز MEXC/Bitget - ملف واحد\n\n"
     report+=f"--- REVERSAL | كما هو دون تغيير ---\nمرشحة للفحص: {rev.get('checked',0)} | اتحلل فعلا بشموع كاملة: {rev.get('analyzed',0)} | المدة: {rev.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {rev.get('filtered',0)}\nمفيش نمط سويب + رفض 1H: {rev.get('fail_1h',0)} من اللي اتحلل (طبيعي - النمط نادر) | مفيش شموع كفاية: {rev.get('no_data',0)}\nدخول ENTRY: {len(rev.get('entries',[]))} | مراقبة WATCH: {len(rev.get('watchlist',[]))}" + (f"\n⚠️ خطأ: {rev['error']}" if rev.get('error') else '') + "\n\n"
     report+=f"--- EARLY TREND | مستقل ---\nمرشحة للفحص: {et.get('checked',0)} | اتحلل فعلا: {et.get('analyzed',0)} | المدة: {et.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {et.get('filtered',0)}\nأخطاء: {et.get('errors',0)}\nمراقبة جديدة WATCH: {len(et.get('watchlist',[]))}\nدخول جديد ENTRY: {len(et.get('entries',[]))} | اقرب عملة: {et.get('best','-')} {et.get('best_reason','')}\n\n"
     report+=f"WATCH أسماؤها بتظهر في آخر التقرير للتأكيد - من غير رسالة لوحدها\n\n--- EARLY MONEY FLOW | مستقل ---\nمرشحة للفحص: {mf.get('checked',0)} | اتحلل فعلا: {mf.get('analyzed',0)} | المدة: {mf.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {mf.get('filtered',0)}\nدخول جديد ENTRY: {len(mf.get('entries',[]))}\nمراقبة WATCH جديدة: {len(mf.get('watchlist',[]))} | اقرب بداية تجميع: {mf.get('best','-')} {mf.get('best_reason','')}\nزحف بدري: اتفحص 15د {mf.get('grad_checked',0)} عملة | اقرب زحف: {mf.get('grad_near','مفيش مرشح زحف')}\nقاعدة LIGHT: اتفحص {mf.get('base_checked',0)} عملة بره الكبار | اقرب قاعدة: {mf.get('base_near','مفيش')}\n\n"
     report+=f"--- PRE-PUMP | مستقل - تحليل 5 فريمات مش نسبة ---\nمرشحة للفحص: {pp.get('checked',0)} | اتحلل فعلا: {pp.get('analyzed',0)} | المدة: {pp.get('duration_s','?')}ث\nاتخطى قبل الفحص (مش عملات/فوليوم قليل): {pp.get('filtered',0)}\nدخول جديد ENTRY: {len(pp.get('entries',[]))} | مراقبة WATCH: {len(pp.get('watchlist',[]))}\n\n"
     report+=f"--- CATALYST | مستقل ---\nمرشحة للفحص: {cat.get('checked',0)} | اتحلل فعلا: {cat.get('analyzed',0)} | المدة: {cat.get('duration_s','?')}ث\nاتخطى قبل الفحص (مش عملات/فوليوم قليل): {cat.get('filtered',0)}\nدخول جديد ENTRY: {len(cat.get('entries',[]))} | مراقبة WATCH: {len(cat.get('watchlist',[]))} | اعلى فوليوم مفاجئ: {cat.get('best','-')} {cat.get('best_reason','')} | اتفحص 15د فريش {cat.get('fresh',0)} عملة فوليومها عالي\n\n"
     gain=results.get('GAIN',{}); _maxchg=max([v.get('chg',0) for k,v in uni.items() if not is_bad(k) and v['vol']>=250000],default=0); report+=f"--- GAINERS | مستقل - طلعت وبتعمل ترييحة ---\nمرشحة للفحص: {gain.get('checked',0)} | اتحلل فعلا: {gain.get('analyzed',0)} | دخول جديد ENTRY: {len(gain.get('entries',[]))} | مراقبة WATCH: {len(gain.get('watchlist',[]))} | اعلى صعود 24h بفوليوم كفاية: {_maxchg:.1f}%\n\n"
-    _btc = uni.get('BTC',{}).get('price','?')
-    _eth = uni.get('ETH',{}).get('price','?')
+    _btc = fmt(PROOF['BTC']) if PROOF.get('BTC') else '?'
+    _eth = fmt(PROOF['ETH']) if PROOF.get('ETH') else '?'
     _top5 = ', '.join([k + ':' + f"{v['vol']/1e6:.1f}M" for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:5])
     _now = time.strftime('%Y-%m-%d %H:%M:%S')
-    report+=f"--- اثبات الفحص | دليل انه فحص فعلا مش رسالة متكررة ---\nسعر BTC الان: {_btc} | سعر ETH الان: {_eth} | اعلى 5 فوليوم: {_top5} | وقت الفحص: {_now}\n\n--- MACRO | تاكيدات اضافية ---\nBTC: {BTC_STATE[0]}\n{get_macro()}\n\n"
+    report+=f"--- اثبات الفحص | دليل انه فحص فعلا مش رسالة متكررة ---\nسعر BTC الان: {_btc} | سعر ETH الان: {_eth} | {PROOF.get('note','')} | مصادر الشموع: {KLINE_SRC} | اعلى 5 فوليوم MEXC: {_top5} | وقت الفحص: {_now}\n\n--- MACRO | تاكيدات اضافية ---\nBTC: {BTC_STATE[0]}\n{get_macro()}\n\n"
     _wn=STATS.get('watchlist',[])
     report+="--- WATCH المتخزنة التشغيلة دي | تأكيد بالأسماء، متدخلش ---\n"+(('\n'.join('👀 '+x for x in _wn)) if _wn else 'مفيش WATCH جديدة التشغيلة دي')+"\n\n"
     _vt=STATS.get('vetoed',[])
