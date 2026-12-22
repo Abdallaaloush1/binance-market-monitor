@@ -206,7 +206,9 @@ def final_chart_filter(base,msg):
         # المقاومة القديمة بس: نستبعد آخر 3 شموع ساعة عشان قمة الكسر نفسه متلغيش الكسر
         hi24=max(c[1] for c in c1[-24:-3])
         broke=max(c[3] for c in c1[-3:])>hi24
-        if not broke and price<hi24 and (hi24/price-1)*100<0.8:
+        # ذيل واحد مش مقاومة: لازم السعر يكون لمس المستوى ده في ساعتين مختلفتين على الاقل واترفض
+        touches=sum(1 for c in c1[-24:-3] if c[1]>=hi24*0.998)
+        if not broke and touches>=2 and price<hi24 and (hi24/price-1)*100<0.8:
             return f'مقاومة قديمة {fmt(hi24)} فوق السعر {(hi24/price-1)*100:.1f}% ولسه متكسرتش بقفلة ساعة'
         if r1>78: return f'RSI ساعة {r1} تشبع شراء - الشارت بيقول ترييحة جاية'
         if r15>85 and price>ema(cl15,25)*1.03: return f'RSI ربع ساعة {r15} والسعر ممتد فوق EMA25 - انفجار خلص مش بداية'
