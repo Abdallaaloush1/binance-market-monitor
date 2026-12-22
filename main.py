@@ -233,7 +233,9 @@ def send(msg, is_report=False):
         kind='ENTRY' if 'ENTRY' in _head else 'WATCH' if 'WATCH' in _head else 'MSG'
         if kind=='WATCH':  # مشاهدة داخلية بس - تتخزن وتتحسب، مفيش رسالة
             _wl=msg.splitlines()[0][:80] if msg else 'WATCH'
-            if _wl in STATS['watchlist']: return True
+            _wk=re.search(r'\[(.*?)\]\s*([A-Z0-9]+/USDT)',_wl)
+            _wkey=(_wk.group(1).strip()+'|'+_wk.group(2)) if _wk else _wl
+            if any((lambda _m: ((_m.group(1).strip()+'|'+_m.group(2)) if _m else _x)==_wkey)(re.search(r'\[(.*?)\]\s*([A-Z0-9]+/USDT)',_x)) for _x in STATS['watchlist']): return True
             if len(STATS['watchlist'])>=10: return False
             STATS['watchlist'].append(_wl)
             print(f'[WATCH-STORED] {msg[:80]}',flush=True); return True
