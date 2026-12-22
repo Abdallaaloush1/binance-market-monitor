@@ -7,7 +7,7 @@ STABLES={'USDT','USDC','USDE','DAI','FDUSD','TUSD','USDP','PYUSD','USDG','USDF',
 FAN={'PORTO','CITY','JUV','BAR','ATM','ACM','PSG','LAZIO','SANTOS','ALPINE','GAL','CHZ'}
 FIAT={'BRL','TRY','EUR','GBP','JPY','AUD','CAD','CHF','INR','IDR','NGN','ARS','MXN','ZAR','PLN','UAH','RUB','KRW','VND','PHP','THB','MYR','SGD','HKD','TWD','PKR','BDT','KES','GHS','COP','PEN','CLP','EGP','AED','SAR','QAR','KWD'}
 STOCKS={'IBM','SPCX','OPENAI','ANTHROPIC','NVDA','GOOGL','GOOG','AAPL','MSFT','AMZN','META','TSLA','AMD','QQQ','SPY','SNDK','MSTR','COIN','HOOD'}
-SENT=set(); STATS={'entries':[],'watchlist':[],'blocked':[],'vetoed':[]}; ENTRY_COUNT=[0]
+SENT=set(); STATS={'entries':[],'watchlist':[],'blocked':[],'vetoed':[],'last_reason':''}; ENTRY_COUNT=[0]
 import json as _json, os as _os
 STATE={}
 try:
@@ -238,18 +238,18 @@ def send(msg, is_report=False):
         if kind=='ENTRY' and m:
             _veto=final_chart_filter(m.group(1),msg)
             if _veto:
-                STATS['vetoed'].append(f"{m.group(1)}/USDT اتلغت: {_veto}")
+                STATS['vetoed'].append(f"{m.group(1)}/USDT اتلغت: {_veto}"); STATS['last_reason']='اتلغت بفلتر الشارت الأخير: '+_veto
                 print(f'[VETO] {m.group(1)} {_veto}',flush=True); return False
         # BTC معلومة تحت الإشارة بس - لا يمنع ENTRY ولا يغير التقييم
         if m:
             key=m.group(1)+':'+kind
-            if key in SENT: print(f'[DEDUP] {key} اتبعت قبل كده في نفس التشغيلة',flush=True); return False
+            if key in SENT: STATS['last_reason']='اتبعتت قبل كده في نفس التشغيلة'; print(f'[DEDUP] {key}',flush=True); return False
             _age=time.time()-STATE.get(key,0)
             if _age<4*3600:
-                print(f'[DEDUP-4H] {key} اتبعت من {_age/60:.0f} دقيقة - نفس الصفقة مش جديدة',flush=True); return False
+                STATS['last_reason']=f'اتبعتت من {_age/60:.0f} دقيقة ولسه في حارس 4 ساعات'; print(f'[DEDUP-4H] {key}',flush=True); return False
             SENT.add(key)
         if kind=='ENTRY':
-            if ENTRY_COUNT[0]>=3: print('[CAP] وصلنا 3 ENTRY',flush=True); return False
+            if ENTRY_COUNT[0]>=3: STATS['last_reason']='وصلنا حد 3 ENTRY في التشغيلة'; return False
             ENTRY_COUNT[0]+=1; STATS['entries'].append(msg.splitlines()[0][:80] if msg.splitlines() else msg[:60])
         if kind=='WATCH':
             if len(STATS['watchlist'])>=10: print(f'[CAP] WATCH وصل 10، الرسالة دي متبعتتش: {msg[:80]}',flush=True); return False
@@ -384,7 +384,7 @@ def run_early_trend(uni):
             t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5
             _sent=send(f"🟢 [EARLY TREND - ENTRY] {base}/USDT | mexc\nالتقييم: {3+passed}/10 | استراتيجية: Early Trend\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: ترييحة جوه منطقة WATCH {fmt(price)} في [{fmt(low20*0.99)}-{fmt(high10)}] +2, عند الدعم {fmt(low20)} +2, شمعة رفض +2, RSI برد {r} +1, فوليوم هادي في الترييحة +1, فوق EMA50 +1, فاندينج مقبول +1\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم")
             if _sent: entries.append(base+'/USDT')
-            elif base==best_sym: best_reason='كانت مؤهلة ENTRY واتمنعت بالتكرار/حد التشغيلة'
+            elif base==best_sym: best_reason='كانت مؤهلة ENTRY و'+(STATS.get('last_reason') or 'اتمنعت لسبب مش متسجل')
         elif passed>=4 and len(watch)<5:
             send(f"📈 [EARLY TREND - WATCH] {base}/USDT | mexc\nالتقييم: {passed}/6 - مراقبة، مش دخول | السعر: {fmt(price)} - RSI: {r}\nالمعنى: مستني تأكيد - ENTRY هيجي لما توصل 5/6 - متدخلش دلوقتي") and watch.append(base+'/USDT')
         elif chg>=6 and abs(price-e20)/price<=0.02 and len(watch)<5:
@@ -420,7 +420,9 @@ def run_money_flow(uni):
                         _ct1=price+_crisk*1.5; _ct2=price+_crisk*3; _ct3=price+_crisk*5
                         _csent=send(f"🐢 [زحف بدري - ENTRY] {base}/USDT | mexc\nالتقييم: 8/10 | استراتيجية: زحف كامل 4/4 - صعود هادي قبل الطيران\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(_cstop)}\nهدف 1: {fmt(_ct1)} | هدف 2: {fmt(_ct2)} | هدف 3: {fmt(_ct3)}\nالتفاصيل: طلعت {_chg15:.1f}% في 6 ساعات على الهادي + قيعان أعلى {_hl15} مرات على 15 دقيقة + فوليوم بيزيد على الهادي {_vr:.1f}x + اكبر شمعة {_big:.1f}% بس مفيش شمعة واحدة طيرتها\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم")
                         if _csent: entries.append(base+'/USDT')
-                        else: grad_near+=f" | متبعتتش ENTRY عشان اتبعتت قبل كده في اخر 4 ساعات او اتمنعت بالتكرار/الحد"
+                        else:
+                            _gr=' | متبعتتش ENTRY عشان '+(STATS.get('last_reason') or 'سبب مش متسجل')
+                            if _gr not in grad_near: grad_near+=_gr
                     else:
                         grad_near+=f" | متبعتتش ENTRY عشان الوقف بعيد {_crisk/price*100:.1f}% او وصلنا حد دخول Money Flow"
                         send(f"👀 [زحف بدري - WATCH] {base}/USDT | mexc\nالتقييم: 7/10 | السعر: {fmt(price)} - زحف كامل 4/4 بس الوقف بعيد {_crisk/price*100:.1f}% او وصلنا حد الدخول\nالمعنى: مراقبة بس، متدخلش") and watch.append(base+'/USDT')
