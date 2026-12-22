@@ -232,13 +232,15 @@ def send(msg, is_report=False):
         _head=msg.splitlines()[0] if msg else ''
         kind='ENTRY' if 'ENTRY' in _head else 'WATCH' if 'WATCH' in _head else 'MSG'
         if kind=='WATCH':  # مشاهدة داخلية بس - تتخزن وتتحسب، مفيش رسالة
+            _wl=msg.splitlines()[0][:80] if msg else 'WATCH'
+            if _wl in STATS['watchlist']: return True
             if len(STATS['watchlist'])>=10: return False
-            STATS['watchlist'].append(msg.splitlines()[0][:80] if msg else 'WATCH')
+            STATS['watchlist'].append(_wl)
             print(f'[WATCH-STORED] {msg[:80]}',flush=True); return True
         if kind=='ENTRY' and m:
             _veto=final_chart_filter(m.group(1),msg)
             if _veto:
-                STATS['vetoed'].append(f"{m.group(1)}/USDT اتلغت: {_veto}"); STATS['last_reason']='اتلغت بفلتر الشارت الأخير: '+_veto
+                STATS['vetoed'].append(f"{m.group(1)}/USDT اتلغت [{_head[:60]}]: {_veto}"); STATS['last_reason']='اتلغت بفلتر الشارت الأخير: '+_veto
                 print(f'[VETO] {m.group(1)} {_veto}',flush=True); return False
         # BTC معلومة تحت الإشارة بس - لا يمنع ENTRY ولا يغير التقييم
         if m:
