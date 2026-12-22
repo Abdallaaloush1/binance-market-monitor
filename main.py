@@ -73,7 +73,7 @@ def _spot_price(source,base):
         d=requests.get('https://api.kucoin.com/api/v1/market/orderbook/level1',params={'symbol':base+'-USDT'},timeout=8).json()
         return float(d['data']['price'])
     if source=='bingx':
-        d=requests.get('https://open-api.bingx.com/openApi/spot/v1/ticker/price',params={'symbol':base+'-USDT'},timeout=8).json()
+        d=requests.get('https://open-api.bingx.com/openApi/spot/v2/ticker/price',params={'symbol':base+'-USDT'},timeout=8).json()
         x=d.get('data'); x=x[0] if isinstance(x,list) else x
         return float(x['price'])
     if source=='mexc':
