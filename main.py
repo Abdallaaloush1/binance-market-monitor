@@ -7,7 +7,7 @@ STABLES={'USDT','USDC','USDE','DAI','FDUSD','TUSD','USDP','PYUSD','USDG','USDF',
 FAN={'PORTO','CITY','JUV','BAR','ATM','ACM','PSG','LAZIO','SANTOS','ALPINE','GAL','CHZ'}
 FIAT={'BRL','TRY','EUR','GBP','JPY','AUD','CAD','CHF','INR','IDR','NGN','ARS','MXN','ZAR','PLN','UAH','RUB','KRW','VND','PHP','THB','MYR','SGD','HKD','TWD','PKR','BDT','KES','GHS','COP','PEN','CLP','EGP','AED','SAR','QAR','KWD'}
 STOCKS={'IBM','SPCX','OPENAI','ANTHROPIC','NVDA','GOOGL','GOOG','AAPL','MSFT','AMZN','META','TSLA','AMD','QQQ','SPY','SNDK','MSTR','COIN','HOOD'}
-SENT=set(); STATS={'entries':[],'watchlist':[],'blocked':[]}; ENTRY_COUNT=[0]
+SENT=set(); STATS={'entries':[],'watchlist':[],'blocked':[],'vetoed':[]}; ENTRY_COUNT=[0]
 import json as _json, os as _os
 STATE={}
 try:
@@ -110,6 +110,35 @@ def is_blocked(msg):
         if m.startswith('R') and len(m)>=2 and m not in REAL_R: return True
     return False
 BTC_OK=[True]; BTC_STATE=['غير معروف']; UNI_CHG={}
+def final_chart_filter(base,msg):
+    # بوابة أخيرة: الاستراتيجية تقترح والشارت يحكم - لو الشارت بيقول هبوط تتلغي
+    try:
+        head=msg.splitlines()[0] if msg else ''
+        is_rev='REVERSAL' in head
+        c15=get_klines(base+'USDT','15m',60); c1=get_klines(base+'USDT','60m',80); c4=get_klines(base+'USDT','4h',60)
+        if len(c1)<30 or len(c4)<30 or len(c15)<30: return None
+        price=c1[-1][3]
+        cl1=[c[3] for c in c1]; cl4=[c[3] for c in c4]; cl15=[c[3] for c in c15]
+        r1=rsi(cl1); r15=rsi(cl15)
+        # مقاومة قريبة فوق السعر لسه متكسرتش
+        hi24=max(c[1] for c in c1[-24:])
+        if price<hi24 and (hi24/price-1)*100<0.8:
+            return f'مقاومة قمة 24س {fmt(hi24)} فوق السعر {(hi24/price-1)*100:.1f}% بس - دخول في وش مقاومة'
+        if r1>78: return f'RSI ساعة {r1} تشبع شراء - الشارت بيقول ترييحة جاية'
+        if r15>85 and price>ema(cl15,25)*1.03: return f'RSI ربع ساعة {r15} والسعر ممتد فوق EMA25 - انفجار خلص مش بداية'
+        # اتجاه هابط على الساعة والاربع ساعات مع بعض (الريفيرسال مستثنى لانه بيشتري التشبع)
+        down1=price<ema(cl1,25) and ema(cl1,7)<ema(cl1,25)
+        down4=price<ema(cl4,25) and ema(cl4,7)<ema(cl4,25)
+        ll=min(c[2] for c in c1[-6:])<min(c[2] for c in c1[-12:-6])
+        if down1 and down4 and ll and not is_rev:
+            return 'اتجاه هابط ساعة و4 ساعات وقيعان اقل - الشارت بيقول هبوط'
+        # شمعة رفض على الساعة: ذيل علوي طويل وقفلة في النص التحتاني
+        o,h,l,cl=c1[-1][0],c1[-1][1],c1[-1][2],c1[-1][3]
+        if h>l and (h-max(o,cl))/(h-l)>0.6 and cl<l+(h-l)*0.5 and not is_rev:
+            return 'شمعة رفض ساعة بذيل علوي طويل - البيع رفض السعر ده'
+        return None
+    except Exception as e:
+        print(f'[FINAL-FILTER ERR] {base}: {e}',flush=True); return None
 def send(msg, is_report=False):
     if not is_report and is_blocked(msg): STATS['blocked'].append(msg[:60]); print(f'[BLOCKED] {msg[:80]}',flush=True); return False
     if not is_report:
@@ -120,6 +149,11 @@ def send(msg, is_report=False):
             if len(STATS['watchlist'])>=10: return False
             STATS['watchlist'].append(msg.splitlines()[0][:80] if msg else 'WATCH')
             print(f'[WATCH-STORED] {msg[:80]}',flush=True); return True
+        if kind=='ENTRY' and m:
+            _veto=final_chart_filter(m.group(1),msg)
+            if _veto:
+                STATS['vetoed'].append(f"{m.group(1)}/USDT اتلغت: {_veto}")
+                print(f'[VETO] {m.group(1)} {_veto}',flush=True); return False
         # BTC معلومة تحت الإشارة بس - لا يمنع ENTRY ولا يغير التقييم
         if m:
             key=m.group(1)+':'+kind
@@ -550,7 +584,7 @@ def btc_analyze():
 
 def main():
     print('START SCAN SINGLE-FILE - NO IMPORTS - OLD FILES IGNORED', flush=True)
-    t0=time.time(); SENT.clear(); STATS.clear(); STATS.update({'entries':[],'watchlist':[],'blocked':[]}); ENTRY_COUNT[0]=0
+    t0=time.time(); SENT.clear(); STATS.clear(); STATS.update({'entries':[],'watchlist':[],'blocked':[],'vetoed':[]}); ENTRY_COUNT[0]=0
     uni=get_tickers(); UNI_CHG.clear(); UNI_CHG.update({k:v.get('chg',0) for k,v in uni.items()})
     _btc_cs=get_klines('BTCUSDT','60m',30)
     if len(_btc_cs)>=3:
@@ -589,6 +623,8 @@ def main():
     report+=f"--- اثبات الفحص | دليل انه فحص فعلا مش رسالة متكررة ---\nسعر BTC الان: {_btc} | سعر ETH الان: {_eth} | اعلى 5 فوليوم: {_top5} | وقت الفحص: {_now}\n\n--- MACRO | تاكيدات اضافية ---\nBTC: {BTC_STATE[0]}\n{get_macro()}\n\n"
     _wn=STATS.get('watchlist',[])
     report+="--- WATCH المتخزنة التشغيلة دي | تأكيد بالأسماء، متدخلش ---\n"+(('\n'.join('👀 '+x for x in _wn)) if _wn else 'مفيش WATCH جديدة التشغيلة دي')+"\n\n"
+    _vt=STATS.get('vetoed',[])
+    report+="--- فلتر الشارت الأخير | إشارات اتلغت قبل ما توصلك ---\n"+(('\n'.join('🚫 '+x for x in _vt)) if _vt else 'مفيش إشارة اتلغت التشغيلة دي')+"\n\n"
     report+=f"--- باك تيست حي 24h | تقرير فقط، مش تعديل ---\nإشارات محفوظة: {len(STATS['entries'])+len(STATS['watchlist'])} - تقرير عدد فقط{' (منها تنبيه BTC)' if _balert_sent else ''}\n\nملاحظة: WATCH = مراقبة فقط، متدخلش. ENTRY = راجع الشارت بنفسك الأول، وبعدين قرر - كلامك فوق كلام البوت.\nقاعدة الأخوة: مخاطرة 1-2% بس في الصفقة | بيع 25% / 50% / 25% | انقل الوقف على الدخول بعد هدف 1 | لو خسرت صفقتين اقفل اليوم | مفيش يوم لازم تكسب فيه - اليوم اللي متخسرش فيه ده مكسب."
     if total<90: report+=f"\n\n⚠️ تحذير: الفحص خلص في {total:.0f}ث بس - المفروض 180-450ث."
     send(report, is_report=True); print(f'Done single-file total={total:.0f}s', flush=True)
