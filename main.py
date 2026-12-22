@@ -84,12 +84,12 @@ def fetch_proof_prices():
     # إجماع BTC/ETH من 5 منصات: median، والشاذ >1% يتشال ويتقال اسمه
     notes=[]; all_ok=True
     for base in ('BTC','ETH'):
-        got={}
+        got={}; failed=[]
         for src in ('okx','bitget','kucoin','bingx','mexc'):
             try:
                 p=_spot_price(src,base)
                 if p>0: got[src]=p
-            except Exception as e: print(f'[PROOF] {src} {base} فشل: {e}',flush=True)
+            except Exception as e: failed.append(src); print(f'[PROOF] {src} {base} فشل: {e}',flush=True)
         if len(got)<3:
             PROOF[base]=None; all_ok=False; notes.append(f'{base}: {len(got)} مصادر بس - مفيش إجماع'); continue
         med=_median(list(got.values()))
@@ -98,7 +98,7 @@ def fetch_proof_prices():
         PROOF[base]=_median(list(good.values())) if good else med
         PROOF['sources'][base]=got
         if len(good)<3: all_ok=False
-        notes.append(f"{base} إجماع {len(good)}/{len(got)}"+(f" اتشال: {','.join(bad)}" if bad else ''))
+        notes.append(f"{base} إجماع {len(good)}/{len(got)}"+(f" اتشال: {','.join(bad)}" if bad else '')+(f" مفشل: {','.join(failed)}" if failed else ''))
     PROOF['ok']=all_ok; PROOF['note']=' | '.join(notes)
     print(f"[PROOF] BTC={PROOF['BTC']} ETH={PROOF['ETH']} ok={all_ok} {PROOF['note']}",flush=True)
     return PROOF
@@ -122,6 +122,12 @@ def get_tickers():
             s=t.get('symbol','')
             if s.endswith('USDT'): add(s[:-4],float(t.get('lastPr') or 0),float(t.get('quoteVolume') or 0))
     except Exception as e: print(f'ticker bitget {e}')
+    _btcv=uni.get('BTC',{}).get('vol',0); _ethv=uni.get('ETH',{}).get('vol',0)
+    if _btcv>0:
+        for _k,_v in uni.items():
+            if _k not in ('BTC','ETH') and _v['vol']>_btcv:
+                print(f"[VOL-SUSPECT] {_k} فوليوم {_v['vol']:.0f} اكبر من BTC {_btcv:.0f} على نفس المنصة - تنزيل في الترتيب",flush=True)
+                _v['vol']=_ethv*0.9 if _ethv else _btcv*0.5
     print(f'TICKERS unique={len(uni)}', flush=True)
     print('TOP15-FILTERED: ' + ','.join([f'{k}:{v["vol"]:.0f}' for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:15]), flush=True)
     print('SAMPLE filtered top15 all good: ' + ','.join([k for k,_ in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:15]), flush=True)
@@ -157,7 +163,7 @@ def get_klines(sym, interval, limit=40):
     key=(sym,interval)
     if key in _KLINE_CACHE:
         cs=_KLINE_CACHE[key]; return cs[-limit:] if cs else []
-    fetch=max(limit,120) if interval=='60m' else limit
+    fetch=max(limit,150)  # الكاش بمفتاح الفريم بس، لازم نجيب اكبر عدد ممكن يتطلب بعدين
     for name,fn in (('okx',_kl_okx),('kucoin',_kl_kucoin),('bitget',_kl_bitget),('mexc',_kl_mexc)):
         try:
             cs=fn(sym,interval,fetch)
