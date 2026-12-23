@@ -527,7 +527,7 @@ def run_money_flow(uni):
                         if _csent: entries.append(base+'/USDT')
                         else:
                             _gr=' | متبعتتش ENTRY عشان '+(STATS.get('last_reason') or 'سبب مش متسجل')
-                            if _gr not in grad_near: grad_near+=_gr
+                            if _gr not in grad_near and grad_near.count("متبعتتش ENTRY") < 1: grad_near+=_gr
                     else:
                         grad_near+=f" | متبعتتش ENTRY عشان الوقف بعيد {_crisk/price*100:.1f}% او وصلنا حد دخول Money Flow"
                         send(f"👀 [زحف بدري - WATCH] {base}/USDT | mexc\nالتقييم: 7/10 | السعر: {fmt(price)} - زحف كامل 4/4 بس الوقف بعيد {_crisk/price*100:.1f}% او وصلنا حد الدخول\nالمعنى: مراقبة بس، متدخلش") and watch.append(base+'/USDT')
@@ -763,7 +763,7 @@ def get_macro():
         d=requests.get('https://api.coingecko.com/api/v3/global',timeout=8).json().get('data',{}).get('market_cap_percentage',{})
         dom_s=f"BTC Dominance {float(d.get('btc',0)):.1f}% محايد"
     except: dom_s='BTC Dominance غير متاح'
-    return f"{fng_s} | {dom_s} | ETF Flow غير متاح: Farside HTTP 403 - adj=0 | Liquidations غير متاح: مفيش تصفيات في آخر ساعة على Binance - adj=0"
+    return f"{fng_s} | {dom_s} | ETF:N/A | Liq:N/A"
 def btc_analyze():
     cs=get_klines('BTCUSDT','15m',96)
     if len(cs)<64: return 'بيانات BTC 15m مش كفاية',None
@@ -837,12 +837,19 @@ def main():
     for _x in _wn:
         _m=re.search(r'\b([A-Z0-9]+/USDT)\b', _x)
         _s=_m.group(1) if _m else _x
+        if _s in ('BTC/USDT', 'ETH/USDT'): continue
         if _s not in _w_syms: _w_syms.append(_s)
     report+="WATCH: "+(', '.join(_w_syms) if _w_syms else 'لا يوجد')+"\n"
     _en=STATS.get('entries',[])
     report+="ENTRY: "+(', '.join(_en) if _en else 'لا يوجد')+"\n"
     _vt=STATS.get('vetoed',[])
-    report+="VETO: "+(str(len(_vt))+' ('+', '.join(x.split('/')[0] for x in _vt[:5])+')' if _vt else '0')+"\n"
+        _v_syms=[]
+    for _vx in _vt:
+        _vm=re.search(r'([A-Z0-9]{1,10})/USDT', _vx)
+        _vs=_vm.group(1) if _vm else _vx.split('/')[0]
+        if _vs not in _v_syms: _v_syms.append(_vs)
+    report+="VETO: "+(f"{len(_vt)} (" + ', '.join(_v_syms) + ")" if _vt else "0")+"
+"
     _tracker_line=update_and_summarize_tracker(uni)
     _veto_top=STATS.get('vetoed',[])[:3]
     _veto_brief=' | '.join(x.split(']: ',1)[-1] for x in _veto_top) if _veto_top else 'لا يوجد إلغاء'
@@ -855,12 +862,6 @@ def main():
     report+=f"تتبع: {_tracker_line}\n"
     if total<90: report+=f"⚠️ تحذير: الفحص خلص في {total:.0f}ث بس - المفروض 180-450ث.\n"
     send(report, is_report=True)
-    _side_msg=(
-        f"باك تيست 24h: محفوظ {len(STATS['entries'])+len(STATS['watchlist'])}"
-        +(" (مع BTC)" if _balert_sent else "")
-        +" | قاعدة: مخاطرة 1-2% | 25/50/25 | نقل الوقف بعد هدف 1 | حد خسارة صفقتين"
-    )
-    send(_side_msg, is_report=True)
-    if total<90:
+if total<90:
         print(f'FAIL-FAST: total {total:.0f}s < 90s', flush=True); raise SystemExit(1)
 if __name__=='__main__': main()
