@@ -1,4 +1,4 @@
-name: Crypto Monitor
+name: Binance Market Monitor
 
 on:
   schedule:
