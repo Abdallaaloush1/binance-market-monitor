@@ -12,9 +12,14 @@ STATE={}
 try:
     if _os.path.exists('sent_state.json'): STATE=_json.load(open('sent_state.json'))
 except Exception: STATE={}
+def _atomic_json_dump(path, payload):
+    tmp = path + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        _json.dump(payload, f, ensure_ascii=False, indent=2)
+    _os.replace(tmp, path)
 def save_state():
-    try: _json.dump(STATE,open('sent_state.json','w'))
-    except Exception as e: print('[STATE]',e,flush=True)
+    try: _atomic_json_dump('sent_state.json', STATE)
+    except Exception as e: print('[STATE]', e, flush=True)
 def fmt(p):
     try: p=float(p)
     except: return str(p)
@@ -25,7 +30,7 @@ def fmt(p):
     return f"{p:.10f}".rstrip('0').rstrip('.')
 # Tokenized stocks are R + stock ticker: RNVDA, RAAPL, RSPY, RQQQ, RSIMO, RGOOGL etc.
 # Real R coins like REI, RON, RNDR, REQ, REEF, RAD must NOT be filtered.
-TOKENIZED_R={'RSPY','RQQQ','RNVDA','RAAPL','RMSFT','RSIMO','RGOOGL','RGOOG','RAMZN','RMETA','RTSLA','RAMD','RCOIN','RHOOD','RMSTR','RNB','RPLTR','RNFLX','RABNB'}
+TOKENIZED_R={'RSPY','RQQQ','RNVDA','RAAPL','RMSFT','RSIMO','RGOOGL','RGOOG','RAMZN','RMETA','RTSLA','RAMD','RCOIN','RHOOD','RMSTR','RNB','RPLTR','RNFLX','RABNB','RSNDK','RBE','RTSM','RAVGO'}
 def is_bad(b):
     b=b.upper().strip()
     if (b.startswith('BTC') or b.startswith('ETH')) and b not in {'BTC','ETH'}: return True  # BTCMT واشباهها مش عملات مستقلة
@@ -226,6 +231,87 @@ def final_chart_filter(base,msg):
         return None
     except Exception as e:
         print(f'[FINAL-FILTER ERR] {base}: {e}',flush=True); return None
+
+TRACKER_FILE='signal_tracker.json'
+TRACKER={'entries':[],'watches':[],'vetoes':[]}
+def load_tracker():
+    global TRACKER
+    try:
+        if _os.path.exists(TRACKER_FILE):
+            data=_json.load(open(TRACKER_FILE,'r',encoding='utf-8'))
+            if isinstance(data,dict):
+                TRACKER={'entries':data.get('entries',[]),'watches':data.get('watches',[]),'vetoes':data.get('vetoes',[])}
+    except Exception as e:
+        print('[TRACKER-LOAD]',e,flush=True)
+def save_tracker():
+    try: _atomic_json_dump(TRACKER_FILE, TRACKER)
+    except Exception as e:
+        print('[TRACKER-SAVE]', e, flush=True)
+def _parse_entry_fields(msg):
+    m_sym=re.search(r'\b([A-Z0-9]{1,10})/USDT\b',msg)
+    m_head=re.search(r'\[(.*?)\]',msg.splitlines()[0] if msg else '')
+    m_ent=re.search(r'دخول:\s*([0-9.]+)',msg)
+    m_sl=re.search(r'تحت\s*([0-9.]+)',msg)
+    m_t1=re.search(r'هدف 1:\s*([0-9.]+)',msg)
+    m_t2=re.search(r'هدف 2:\s*([0-9.]+)',msg)
+    m_t3=re.search(r'هدف 3:\s*([0-9.]+)',msg)
+    if not (m_sym and m_ent): return None
+    def _f(m):
+        try: return float(m.group(1)) if m else None
+        except: return None
+    return {'sym':m_sym.group(1),'strat':(m_head.group(1).strip() if m_head else 'ENTRY'),'entry':_f(m_ent),'stop':_f(m_sl),'t1':_f(m_t1),'t2':_f(m_t2),'t3':_f(m_t3),'ts':int(time.time()),'status':'OPEN'}
+def record_tracked_signal(kind,msg):
+    if kind=='ENTRY':
+        rec=_parse_entry_fields(msg)
+        if rec and rec['entry']:
+            dup=any(x.get('sym')==rec['sym'] and x.get('strat')==rec['strat'] and x.get('status')=='OPEN' and (time.time()-x.get('ts',0))<12*3600 for x in TRACKER['entries'])
+            if not dup:
+                TRACKER['entries'].append(rec)
+                TRACKER['entries']=TRACKER['entries'][-80:]
+                save_tracker()
+    elif kind=='WATCH':
+        m_sym=re.search(r'\b([A-Z0-9]{1,10})/USDT\b',msg)
+        m_head=re.search(r'\[(.*?)\]',msg.splitlines()[0] if msg else '')
+        if m_sym:
+            sym=m_sym.group(1); strat=(m_head.group(1).strip() if m_head else 'WATCH')
+            if not any(x.get('sym')==sym and x.get('strat')==strat and (time.time()-x.get('ts',0))<6*3600 for x in TRACKER['watches']):
+                TRACKER['watches'].append({'sym':sym,'strat':strat,'ts':int(time.time())})
+                TRACKER['watches']=TRACKER['watches'][-80:]
+                save_tracker()
+def update_and_summarize_tracker(uni):
+    now=int(time.time()); changed=False
+    open_cnt=0; tp1_cnt=0; sl_cnt=0; exp_cnt=0
+    for rec in TRACKER['entries']:
+        st=rec.get('status','OPEN')
+        if st=='OPEN':
+            sym=rec.get('sym'); info=uni.get(sym)
+            px=float(info.get('price') or 0) if info else 0.0
+            if px>0:
+                t3=rec.get('t3'); t2=rec.get('t2'); t1=rec.get('t1'); sl=rec.get('stop')
+                if t3 and px>=t3: rec['status']='TP3'; changed=True
+                elif t2 and px>=t2: rec['status']='TP2'; changed=True
+                elif t1 and px>=t1: rec['status']='TP1'; changed=True
+                elif sl and px<=sl: rec['status']='SL'; changed=True
+            if rec.get('status')=='OPEN' and (now-rec.get('ts',now))>48*3600:
+                rec['status']='EXPIRED'; changed=True
+        st=rec.get('status','OPEN')
+        if st=='OPEN': open_cnt+=1
+        elif st.startswith('TP'): tp1_cnt+=1
+        elif st=='SL': sl_cnt+=1
+        elif st=='EXPIRED': exp_cnt+=1
+    if changed: save_tracker()
+    recent_w=[x.get('sym') for x in TRACKER['watches'] if (now-x.get('ts',now))<=6*3600]
+    uniq_w=[]
+    for s in recent_w:
+        if s and s not in uniq_w: uniq_w.append(s)
+    closed = tp1_cnt + sl_cnt
+    win_rate = f"{(tp1_cnt/closed)*100:.0f}%" if closed > 0 else "—"
+    veto_cnt = len([x for x in TRACKER.get('vetoes', []) if (now - x.get('ts', now)) <= 24*3600])
+    return (
+        f"ENTRY محفوظة: {len(TRACKER['entries'])} (مفتوح {open_cnt} | أهداف {tp1_cnt} | وقف {sl_cnt} | منتهي {exp_cnt} | نسبة نجاح {win_rate}) | "
+        f"WATCH آخر 6س: {', '.join(uniq_w[:8]) if uniq_w else 'لا يوجد'} | ملغاة 24س: {veto_cnt}"
+    )
+
 def send(msg, is_report=False):
     if not is_report and is_blocked(msg): STATS['blocked'].append(msg[:60]); print(f'[BLOCKED] {msg[:80]}',flush=True); return False
     if not is_report:
@@ -239,6 +325,7 @@ def send(msg, is_report=False):
             if any((lambda _m: ((_m.group(1).strip()+'|'+_m.group(2)) if _m else _x)==_wkey)(re.search(r'\[(.*?)\]\s*([A-Z0-9]+/USDT)',_x)) for _x in STATS['watchlist']): return True
             if len(STATS['watchlist'])>=10: return False
             STATS['watchlist'].append(_wl)
+            record_tracked_signal('WATCH',msg)
             print(f'[WATCH-STORED] {msg[:80]}',flush=True); return True
         if kind=='ENTRY' and m:
             _veto=final_chart_filter(m.group(1),msg)
@@ -248,6 +335,9 @@ def send(msg, is_report=False):
                 if _vkey not in VETO_SEEN:
                     VETO_SEEN.add(_vkey)
                     STATS['vetoed'].append(f"{m.group(1)}/USDT اتلغت [{_strat}]: {_veto}")
+                    TRACKER.setdefault('vetoes', []).append({'sym': m.group(1), 'reason': _veto, 'ts': int(time.time())})
+                    TRACKER['vetoes'] = TRACKER['vetoes'][-120:]
+                    save_tracker()
                 STATS['last_reason']='اتلغت بفلتر الشارت الأخير: '+_veto
                 print(f'[VETO] {m.group(1)} {_veto}',flush=True); return False
         # BTC معلومة تحت الإشارة بس - لا يمنع ENTRY ولا يغير التقييم
@@ -274,6 +364,7 @@ def send(msg, is_report=False):
     except Exception as e: print(f'[TELEGRAM FAIL] {e}',flush=True); return False
     if not is_report and m:
         STATE[m.group(1)+':'+kind]=time.time(); save_state()
+        if kind=='ENTRY': record_tracked_signal('ENTRY',msg)
     return True
 def analyze_tf(cs):
     if not cs or len(cs)<25: return None
@@ -702,7 +793,7 @@ def btc_analyze():
 
 def main():
     print('START SCAN SINGLE-FILE - NO IMPORTS - OLD FILES IGNORED', flush=True)
-    t0=time.time(); SENT.clear(); VETO_SEEN.clear(); STATS.clear(); STATS.update({'entries':[],'watchlist':[],'blocked':[],'vetoed':[]}); ENTRY_COUNT[0]=0
+    t0=time.time(); load_tracker(); SENT.clear(); VETO_SEEN.clear(); STATS.clear(); STATS.update({'entries':[],'watchlist':[],'blocked':[],'vetoed':[]}); ENTRY_COUNT[0]=0
     fetch_proof_prices()
     uni=get_tickers(); UNI_CHG.clear(); UNI_CHG.update({k:v.get('chg',0) for k,v in uni.items()})
     _btc_cs=get_klines('BTCUSDT','60m',30)
@@ -747,6 +838,16 @@ def main():
     report+="--- ENTRY اتبعتت التشغيلة دي | بالأسماء للتأكيد ---\n"+(('\n'.join('🟢 '+x for x in _en)) if _en else 'مفيش ENTRY اتبعتت التشغيلة دي')+"\n\n"
     _vt=STATS.get('vetoed',[])
     report+="--- فلتر الشارت الأخير | إشارات اتلغت قبل ما توصلك ---\n"+(('\n'.join('🚫 '+x for x in _vt)) if _vt else 'مفيش إشارة اتلغت التشغيلة دي')+"\n\n"
+    _tracker_line=update_and_summarize_tracker(uni)
+    _veto_top=STATS.get('vetoed',[])[:3]
+    _veto_brief=' | '.join(x.split(']: ',1)[-1] for x in _veto_top) if _veto_top else 'لا يوجد إلغاء'
+    _shot_near=', '.join(x for x in [et.get('best','').strip(), mf.get('base_near','').split(' ناقص')[0].strip(), cat.get('best','').strip()] if x and not x.startswith('-'))
+    _entry_cnt=len(STATS.get('entries',[]))
+    _watch_cnt=len(STATS.get('watchlist',[]))
+    _verdict=('مراقبة فقط (لا دخول مؤكد — السوق انتقائي)' if (_entry_cnt==0 and _watch_cnt>=5) else ('انتظار/حذر (لا دخول مؤكد)' if _entry_cnt==0 else f'مراجعة {_entry_cnt} دخول مؤكد مع تأكيد الشارت'))
+    _proof_tag='إجماع 5/5' if PROOF.get('ok') else 'إجماع ناقص'
+    report+="--- طلقة المحلل | خلاصة تنفيذية ---\n"+f"الحكم: {_verdict} ({_proof_tag}) | أقرب المرشحين: {_shot_near or 'لا يوجد'} | أبرز منع: {_veto_brief}\n\n"
+    report+="--- التتبع الحي | سجل مستمر ---\n"+_tracker_line+"\n\n"
     report+=f"--- باك تيست حي 24h | تقرير فقط، مش تعديل ---\nإشارات محفوظة: {len(STATS['entries'])+len(STATS['watchlist'])} - تقرير عدد فقط{' (منها تنبيه BTC)' if _balert_sent else ''}\n\nملاحظة: WATCH = مراقبة فقط، متدخلش. ENTRY = راجع الشارت بنفسك الأول، وبعدين قرر - كلامك فوق كلام البوت.\nقاعدة الأخوة: مخاطرة 1-2% بس في الصفقة | بيع 25% / 50% / 25% | انقل الوقف على الدخول بعد هدف 1 | لو خسرت صفقتين اقفل اليوم | مفيش يوم لازم تكسب فيه - اليوم اللي متخسرش فيه ده مكسب."
     if total<90: report+=f"\n\n⚠️ تحذير: الفحص خلص في {total:.0f}ث بس - المفروض 180-450ث."
     send(report, is_report=True); print(f'Done single-file total={total:.0f}s', flush=True)
