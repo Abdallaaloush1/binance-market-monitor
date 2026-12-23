@@ -831,26 +831,36 @@ def main():
     _eth = fmt(PROOF['ETH']) if PROOF.get('ETH') else '?'
     _top5 = ', '.join([k + ':' + f"{v['vol']/1e6:.1f}M" for k,v in sorted(uni.items(), key=lambda x: -x[1]['vol']) if not is_bad(k)][:5])
     _now = time.strftime('%Y-%m-%d %H:%M:%S')
-    report+=f"--- اثبات الفحص | دليل انه فحص فعلا مش رسالة متكررة ---\nسعر BTC الان: {_btc} | سعر ETH الان: {_eth} | {PROOF.get('note','')} | مصادر الشموع: {KLINE_SRC} | اعلى 5 فوليوم MEXC: {_top5} | وقت الفحص: {_now}\n\n--- MACRO | تاكيدات اضافية ---\nBTC: {BTC_STATE[0]}\n{get_macro()}\n\n"
+    report+=f"MACRO: BTC {BTC_STATE[0]} | {get_macro()}\n"
     _wn=STATS.get('watchlist',[])
-    report+="--- WATCH المتخزنة التشغيلة دي | تأكيد بالأسماء، متدخلش ---\n"+(('\n'.join('👀 '+x for x in _wn)) if _wn else 'مفيش WATCH جديدة التشغيلة دي')+"\n\n"
+    _w_syms=[]
+    for _x in _wn:
+        _m=re.search(r'\b([A-Z0-9]+/USDT)\b', _x)
+        _s=_m.group(1) if _m else _x
+        if _s not in _w_syms: _w_syms.append(_s)
+    report+="WATCH: "+(', '.join(_w_syms) if _w_syms else 'لا يوجد')+"\n"
     _en=STATS.get('entries',[])
-    report+="--- ENTRY اتبعتت التشغيلة دي | بالأسماء للتأكيد ---\n"+(('\n'.join('🟢 '+x for x in _en)) if _en else 'مفيش ENTRY اتبعتت التشغيلة دي')+"\n\n"
+    report+="ENTRY: "+(', '.join(_en) if _en else 'لا يوجد')+"\n"
     _vt=STATS.get('vetoed',[])
-    report+="--- فلتر الشارت الأخير | إشارات اتلغت قبل ما توصلك ---\n"+(('\n'.join('🚫 '+x for x in _vt)) if _vt else 'مفيش إشارة اتلغت التشغيلة دي')+"\n\n"
+    report+="VETO: "+(str(len(_vt))+' ('+', '.join(x.split('/')[0] for x in _vt[:5])+')' if _vt else '0')+"\n"
     _tracker_line=update_and_summarize_tracker(uni)
     _veto_top=STATS.get('vetoed',[])[:3]
     _veto_brief=' | '.join(x.split(']: ',1)[-1] for x in _veto_top) if _veto_top else 'لا يوجد إلغاء'
     _shot_near=', '.join(x for x in [et.get('best','').strip(), mf.get('base_near','').split(' ناقص')[0].strip(), cat.get('best','').strip()] if x and not x.startswith('-'))
     _entry_cnt=len(STATS.get('entries',[]))
     _watch_cnt=len(STATS.get('watchlist',[]))
-    _verdict=('مراقبة فقط (لا دخول مؤكد — السوق انتقائي)' if (_entry_cnt==0 and _watch_cnt>=5) else ('انتظار/حذر (لا دخول مؤكد)' if _entry_cnt==0 else f'مراجعة {_entry_cnt} دخول مؤكد مع تأكيد الشارت'))
+    _verdict=('مراقبة فقط' if (_entry_cnt==0 and _watch_cnt>=5) else ('انتظار/حذر' if _entry_cnt==0 else f'مراجعة {_entry_cnt} دخول'))
     _proof_tag='إجماع 5/5' if PROOF.get('ok') else 'إجماع ناقص'
-    report+="--- طلقة المحلل | خلاصة تنفيذية ---\n"+f"الحكم: {_verdict} ({_proof_tag}) | أقرب المرشحين: {_shot_near or 'لا يوجد'} | أبرز منع: {_veto_brief}\n\n"
-    report+="--- التتبع الحي | سجل مستمر ---\n"+_tracker_line+"\n\n"
-    report+=f"--- باك تيست حي 24h | تقرير فقط، مش تعديل ---\nإشارات محفوظة: {len(STATS['entries'])+len(STATS['watchlist'])} - تقرير عدد فقط{' (منها تنبيه BTC)' if _balert_sent else ''}\n\nملاحظة: WATCH = مراقبة فقط، متدخلش. ENTRY = راجع الشارت بنفسك الأول، وبعدين قرر - كلامك فوق كلام البوت.\nقاعدة الأخوة: مخاطرة 1-2% بس في الصفقة | بيع 25% / 50% / 25% | انقل الوقف على الدخول بعد هدف 1 | لو خسرت صفقتين اقفل اليوم | مفيش يوم لازم تكسب فيه - اليوم اللي متخسرش فيه ده مكسب."
-    if total<90: report+=f"\n\n⚠️ تحذير: الفحص خلص في {total:.0f}ث بس - المفروض 180-450ث."
-    send(report, is_report=True); print(f'Done single-file total={total:.0f}s', flush=True)
+    report+=f"خلاصة: {_verdict} ({_proof_tag}) | أقرب: {_shot_near or '-'} | منع: {_veto_brief}\n"
+    report+=f"تتبع: {_tracker_line}\n"
+    if total<90: report+=f"⚠️ تحذير: الفحص خلص في {total:.0f}ث بس - المفروض 180-450ث.\n"
+    send(report, is_report=True)
+    _side_msg=(
+        f"باك تيست 24h: محفوظ {len(STATS['entries'])+len(STATS['watchlist'])}"
+        +(" (مع BTC)" if _balert_sent else "")
+        +" | قاعدة: مخاطرة 1-2% | 25/50/25 | نقل الوقف بعد هدف 1 | حد خسارة صفقتين"
+    )
+    send(_side_msg, is_report=True)
     if total<90:
         print(f'FAIL-FAST: total {total:.0f}s < 90s', flush=True); raise SystemExit(1)
 if __name__=='__main__': main()
