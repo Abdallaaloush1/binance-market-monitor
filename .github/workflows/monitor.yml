@@ -1,27 +1,42 @@
-name: Binance Market Monitor
+name: Crypto Monitor
+
 on:
   schedule:
-    - cron: '0 * * * *'
+    - cron: '*/30 * * * *'
   workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
-  scan:
+  run-monitor:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install requests
-      - name: Restore sent state
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests
+
+      - name: Restore state and tracker cache
         uses: actions/cache@v4
         with:
-          path: sent_state.json
-          key: bot-state-${{ github.run_id }}
+          path: |
+            signal_tracker.json
+            sent_state.json
+          key: monitor-state-${{ github.run_id }}
           restore-keys: |
-            bot-state-
-      - name: Run bot
+            monitor-state-
+
+      - name: Run monitor
         env:
-          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python main.py
+        run: python main_20261223_2015_pro-v2.py
