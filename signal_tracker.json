@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "sym": "CAKE",
+      "strat": "EARLY TREND - ENTRY",
+      "entry": 2.45,
+      "stop": 2.38,
+      "t1": 2.55,
+      "t2": 2.71,
+      "t3": 2.97,
+      "ts": 1766500000,
+      "status": "OPEN"
+    }
+  ],
+  "watches": [],
+  "vetoes": []
+}
