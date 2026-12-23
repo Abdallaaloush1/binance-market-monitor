@@ -843,13 +843,12 @@ def main():
     _en=STATS.get('entries',[])
     report+="ENTRY: "+(', '.join(_en) if _en else 'لا يوجد')+"\n"
     _vt=STATS.get('vetoed',[])
-        _v_syms=[]
+    _v_syms=[]
     for _vx in _vt:
-        _vm=re.search(r'([A-Z0-9]{1,10})/USDT', _vx)
+        _vm=re.search(r'\b([A-Z0-9]{1,10})/USDT\b', _vx)
         _vs=_vm.group(1) if _vm else _vx.split('/')[0]
         if _vs not in _v_syms: _v_syms.append(_vs)
-    report+="VETO: "+(f"{len(_vt)} (" + ', '.join(_v_syms) + ")" if _vt else "0")+"
-"
+    report+="VETO: "+(f"{len(_vt)} (" + ', '.join(_v_syms) + ")" if _vt else "0")+"\n"
     _tracker_line=update_and_summarize_tracker(uni)
     _veto_top=STATS.get('vetoed',[])[:3]
     _veto_brief=' | '.join(x.split(']: ',1)[-1] for x in _veto_top) if _veto_top else 'لا يوجد إلغاء'
@@ -862,6 +861,6 @@ def main():
     report+=f"تتبع: {_tracker_line}\n"
     if total<90: report+=f"⚠️ تحذير: الفحص خلص في {total:.0f}ث بس - المفروض 180-450ث.\n"
     send(report, is_report=True)
-if total<90:
+    if total<90:
         print(f'FAIL-FAST: total {total:.0f}s < 90s', flush=True); raise SystemExit(1)
 if __name__=='__main__': main()
