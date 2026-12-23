@@ -1,4 +1,3 @@
-
 import os, re, traceback, requests, time
 TOKEN=os.environ.get('TELEGRAM_TOKEN','') or os.environ.get('TELEGRAM_BOT_TOKEN','')
 CHAT=os.environ.get('TELEGRAM_CHAT_ID','')
@@ -7,7 +6,7 @@ STABLES={'USDT','USDC','USDE','DAI','FDUSD','TUSD','USDP','PYUSD','USDG','USDF',
 FAN={'PORTO','CITY','JUV','BAR','ATM','ACM','PSG','LAZIO','SANTOS','ALPINE','GAL','CHZ'}
 FIAT={'BRL','TRY','EUR','GBP','JPY','AUD','CAD','CHF','INR','IDR','NGN','ARS','MXN','ZAR','PLN','UAH','RUB','KRW','VND','PHP','THB','MYR','SGD','HKD','TWD','PKR','BDT','KES','GHS','COP','PEN','CLP','EGP','AED','SAR','QAR','KWD'}
 STOCKS={'IBM','SPCX','OPENAI','ANTHROPIC','NVDA','GOOGL','GOOG','AAPL','MSFT','AMZN','META','TSLA','AMD','QQQ','SPY','SNDK','MSTR','COIN','HOOD'}
-SENT=set(); STATS={'entries':[],'watchlist':[],'blocked':[],'vetoed':[],'last_reason':''}; ENTRY_COUNT=[0]
+SENT=set(); VETO_SEEN=set(); STATS={'entries':[],'watchlist':[],'blocked':[],'vetoed':[],'last_reason':''}; ENTRY_COUNT=[0]
 import json as _json, os as _os
 STATE={}
 try:
@@ -97,6 +96,8 @@ def fetch_proof_prices():
         bad=[k for k in got if k not in good]
         PROOF[base]=_median(list(good.values())) if good else med
         PROOF['sources'][base]=got
+        _diag=', '.join(f"{k}:{fmt(v)}" for k,v in got.items())
+        print(f"[PROOF-DETAIL] {base} sources=({_diag}) med={fmt(med)} good={list(good.keys())} bad={bad} failed={failed}",flush=True)
         if len(good)<3: all_ok=False
         notes.append(f"{base} إجماع {len(good)}/{len(got)}"+(f" اتشال: {','.join(bad)}" if bad else '')+(f" مفشل: {','.join(failed)}" if failed else ''))
     PROOF['ok']=all_ok; PROOF['note']=' | '.join(notes)
@@ -242,7 +243,12 @@ def send(msg, is_report=False):
         if kind=='ENTRY' and m:
             _veto=final_chart_filter(m.group(1),msg)
             if _veto:
-                STATS['vetoed'].append(f"{m.group(1)}/USDT اتلغت [{_head[:60]}]: {_veto}"); STATS['last_reason']='اتلغت بفلتر الشارت الأخير: '+_veto
+                _strat=_head[:60]
+                _vkey=(m.group(1),_strat,_veto.split(' اتلمست ')[0])
+                if _vkey not in VETO_SEEN:
+                    VETO_SEEN.add(_vkey)
+                    STATS['vetoed'].append(f"{m.group(1)}/USDT اتلغت [{_strat}]: {_veto}")
+                STATS['last_reason']='اتلغت بفلتر الشارت الأخير: '+_veto
                 print(f'[VETO] {m.group(1)} {_veto}',flush=True); return False
         # BTC معلومة تحت الإشارة بس - لا يمنع ENTRY ولا يغير التقييم
         if m:
@@ -386,7 +392,11 @@ def run_early_trend(uni):
                 if base==best_sym: best_reason="متبعتتش ENTRY عشان الوقف فوق الدخول - مخاطرة مش محسوبة"
                 continue
             t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5
-            _sent=send(f"🟢 [EARLY TREND - ENTRY] {base}/USDT | mexc\nالتقييم: {3+passed}/10 | استراتيجية: Early Trend\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: ترييحة جوه منطقة WATCH {fmt(price)} في [{fmt(low20*0.99)}-{fmt(high10)}] +2, عند الدعم {fmt(low20)} +2, شمعة رفض +2, RSI برد {r} +1, فوليوم هادي في الترييحة +1, فوق EMA50 +1, فاندينج مقبول +1\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم")
+            _zone_lo=low20*0.99
+            if price>high10: _zone_pos="أعلى من سقف المنطقة"
+            elif price<_zone_lo: _zone_pos="أدنى من قاع المنطقة"
+            else: _zone_pos="داخل المنطقة"
+            _sent=send(f"🟢 [EARLY TREND - ENTRY] {base}/USDT | mexc\nالتقييم: {3+passed}/10 | استراتيجية: Early Trend\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: ترييحة ({_zone_pos}) {fmt(price)} في [{fmt(_zone_lo)}-{fmt(high10)}] +2, عند الدعم {fmt(low20)} +2, شمعة رفض +2, RSI برد {r} +1, فوليوم هادي في الترييحة +1, فوق EMA50 +1, فاندينج مقبول +1\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم")
             if _sent: entries.append(base+'/USDT')
             elif base==best_sym: best_reason='كانت مؤهلة ENTRY و'+(STATS.get('last_reason') or 'اتمنعت لسبب مش متسجل')
         elif passed>=4 and len(watch)<5:
@@ -692,7 +702,7 @@ def btc_analyze():
 
 def main():
     print('START SCAN SINGLE-FILE - NO IMPORTS - OLD FILES IGNORED', flush=True)
-    t0=time.time(); SENT.clear(); STATS.clear(); STATS.update({'entries':[],'watchlist':[],'blocked':[],'vetoed':[]}); ENTRY_COUNT[0]=0
+    t0=time.time(); SENT.clear(); VETO_SEEN.clear(); STATS.clear(); STATS.update({'entries':[],'watchlist':[],'blocked':[],'vetoed':[]}); ENTRY_COUNT[0]=0
     fetch_proof_prices()
     uni=get_tickers(); UNI_CHG.clear(); UNI_CHG.update({k:v.get('chg',0) for k,v in uni.items()})
     _btc_cs=get_klines('BTCUSDT','60m',30)
