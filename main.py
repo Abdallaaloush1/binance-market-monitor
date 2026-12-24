@@ -279,7 +279,7 @@ def load_tracker():
             data=_json.load(open(TRACKER_FILE,'r',encoding='utf-8'))
             if isinstance(data,dict):
                 _now_t = int(time.time())
-                _v_raw = [x for x in data.get('vetoes',[]) if (_now_t - int(x.get('ts',0) or 0)) <= 24*3600][-120:]
+                _v_raw = [x for x in data.get('vetoes',[]) if (_now_t - int(float(x.get('ts',0) or 0))) <= 24*3600][-120:]
                 TRACKER={'entries':data.get('entries',[]),'watches':data.get('watches',[]),'vetoes':_v_raw}
     except Exception as e:
         print('[TRACKER-LOAD]',e,flush=True)
@@ -388,19 +388,39 @@ def update_and_summarize_tracker(uni):
         save_tracker()
     veto_cnt = len(_v_24h)
 
-    def _uniq_syms(rows, statuses):
-        out = []
-        for r in reversed(rows):
-            if r.get('status') in statuses:
-                s = r.get('sym')
-                if s and s not in out:
-                    out.append(s)
-        return out
+    def _clean_sym(val):
+        s = re.sub(r'[^A-Z0-9]', '', str(val or '').upper())
+        return s if (2 <= len(s) <= 10 and s not in {'S', 'U', 'US', 'USD', 'USDT'}) else ''
 
-    tp_syms = _uniq_syms(TRACKER['entries'], {'TP1', 'TP2', 'TP3'})
-    sl_syms = _uniq_syms(TRACKER['entries'], {'SL'})
-    open_syms = _uniq_syms(TRACKER['entries'], {'OPEN'})
-    exp_syms = _uniq_syms(TRACKER['entries'], {'EXPIRED'})
+    latest_status_by_sym = {}
+    for r in TRACKER.get('entries', []):
+        s = _clean_sym(r.get('sym'))
+        if not s:
+            continue
+        ts_val = int(float(r.get('closed_ts') or r.get('ts') or 0) or 0)
+        prev = latest_status_by_sym.get(s)
+        if prev is None or ts_val >= prev[0]:
+            latest_status_by_sym[s] = (ts_val, r.get('status', 'OPEN'))
+
+    def _syms_for(statuses):
+        items = [
+            (s, ts_val)
+            for s, (ts_val, st_val) in latest_status_by_sym.items()
+            if st_val in statuses
+        ]
+        items.sort(key=lambda x: -x[1])
+        return [s for s, _ in items]
+
+    tp_syms = _syms_for({'TP1', 'TP2', 'TP3'})
+    sl_syms = _syms_for({'SL'})
+    open_syms = _syms_for({'OPEN'})
+    exp_syms = _syms_for({'EXPIRED'})
+
+    veto_syms = []
+    for vx in reversed(_v_24h):
+        vs = _clean_sym(vx.get('sym'))
+        if vs and vs not in veto_syms:
+            veto_syms.append(vs)
 
     tracker_msg = (
         f"📊 [تقرير التتبع المفصل - آخر 48س/24س]\n"
@@ -410,6 +430,7 @@ def update_and_summarize_tracker(uni):
         f"⏳ مفتوحة حالياً: {', '.join(open_syms[:15]) if open_syms else 'لا يوجد'}\n"
         f"⌛ منتهية: {', '.join(exp_syms[:10]) if exp_syms else 'لا يوجد'}\n"
         f"👀 WATCH آخر 6س: {', '.join(uniq_w[:10]) if uniq_w else 'لا يوجد'} | 🚫 ملغاة 24س: {veto_cnt}"
+        + (f" ({', '.join(veto_syms[:6])})" if veto_syms else "")
     )
     _deliver_telegram(tracker_msg)
     time.sleep(0.4)
