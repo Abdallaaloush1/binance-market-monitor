@@ -63,45 +63,38 @@ def clean_tracker(path, max_age_hours=48, keep_latest_per_sym=True, dry_run=Fals
             removed_entries['invalid'] += 1
             continue
 
-        # Remove bogus SL records where stop >= entry on a LONG signal
-        if status == 'SL' and (stop_val <= 0 or stop_val >= entry_val):
-            removed_entries['broken_sl'] += 1
-            continue
-
-        # Expire stale OPEN entries beyond max_age_hours
+        # Bogus SL: reopen like main v11.2, never delete history
+        if status == 'SL':
+            try: exit_val = float(rec.get('exit_price') or 0)
+            except (TypeError, ValueError): exit_val = 0.0
+            if not (0 < stop_val < entry_val) or (exit_val and exit_val > stop_val):
+                rec['status'] = 'OPEN'; rec.pop('closed_ts', None); rec.pop('exit_price', None)
+                status = 'OPEN'; removed_entries['broken_sl'] += 1
+        # Stale OPEN -> EXPIRED (same as bot), not deleted
         if status == 'OPEN' and ts > 0 and (now - ts) > max_age_sec:
+            rec['status'] = 'EXPIRED'; rec['closed_ts'] = now
             removed_entries['expired'] += 1
-            continue
 
         valid_entries.append(rec)
 
     if keep_latest_per_sym:
-        latest_by_key = {}
-        for rec in valid_entries:
+        # Clean ONLY overlapping OPEN records: keep earliest OPEN per sym.
+        # Closed TP/SL/EXPIRED history is never collapsed (win-rate basis).
+        seen_open = set(); kept = []
+        for rec in sorted(valid_entries, key=lambda x: int(x.get('ts') or 0)):
             sym = str(rec.get('sym', '')).strip().upper()
-            strat = str(rec.get('strat', '')).strip()
-            key = sym
-            prev = latest_by_key.get(key)
-            if not prev:
-                latest_by_key[key] = rec
-            else:
-                prev_ts = int(prev.get('ts') or 0)
-                cur_ts = int(rec.get('ts') or 0)
-                prev_closed = prev.get('status', 'OPEN') != 'OPEN'
-                cur_closed = rec.get('status', 'OPEN') != 'OPEN'
-                if (cur_ts > prev_ts) or (cur_ts == prev_ts and cur_closed and not prev_closed):
-                    latest_by_key[key] = rec
-                elif prev_ts == cur_ts and prev.get('strat') != strat:
-                    latest_by_key[f"{sym}:{strat}"] = rec
-
-        removed_entries['duplicate_sym'] = len(valid_entries) - len(latest_by_key)
-        cleaned_entries = sorted(latest_by_key.values(), key=lambda x: int(x.get('ts') or 0))[-80:]
+            if str(rec.get('status', 'OPEN')).upper() == 'OPEN':
+                if sym in seen_open:
+                    removed_entries['duplicate_sym'] += 1; continue
+                seen_open.add(sym)
+            kept.append(rec)
+        cleaned_entries = kept[-80:]
     else:
         cleaned_entries = sorted(valid_entries, key=lambda x: int(x.get('ts') or 0))[-80:]
 
     seen_w = set()
     cleaned_watches = []
-    for w in raw_watches:
+    for w in reversed(raw_watches):
         if not isinstance(w, dict):
             continue
         sym = str(w.get('sym', '')).strip().upper()
@@ -113,7 +106,7 @@ def clean_tracker(path, max_age_hours=48, keep_latest_per_sym=True, dry_run=Fals
         if key not in seen_w:
             seen_w.add(key)
             cleaned_watches.append(w)
-    cleaned_watches = cleaned_watches[-80:]
+    cleaned_watches = list(reversed(cleaned_watches))[-80:]
 
     seen_v = set()
     cleaned_vetoes = []
@@ -130,11 +123,8 @@ def clean_tracker(path, max_age_hours=48, keep_latest_per_sym=True, dry_run=Fals
             seen_v.add(key)
             cleaned_vetoes.append(v)
 
-    cleaned_payload = {
-        'entries': cleaned_entries,
-        'watches': cleaned_watches,
-        'vetoes': cleaned_vetoes,
-    }
+    cleaned_payload = dict(data)  # preserve any other keys
+    cleaned_payload.update({'entries': cleaned_entries, 'watches': cleaned_watches, 'vetoes': cleaned_vetoes})
 
     backup_path = None
     if not dry_run:
