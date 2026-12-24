@@ -390,11 +390,10 @@ def record_tracked_signal(kind, msg):
     if kind == 'ENTRY':
         rec = _parse_entry_fields(msg)
         if rec and rec['entry']:
+            # FIX dedup: عملة مفتوحة من أي استراتيجية = مش صفقة جديدة، مهما عدى وقت
             dup = any(
                 x.get('sym') == rec['sym']
-                and x.get('strat') == rec['strat']
                 and x.get('status') == 'OPEN'
-                and (time.time() - x.get('ts', 0)) < 12 * 3600
                 for x in TRACKER['entries']
             )
             if not dup:
@@ -547,6 +546,11 @@ def send(msg, is_report=False):
             print(f'[WATCH-STORED] {msg[:80]}', flush=True)
             return True
         if kind == 'ENTRY' and m:
+            # FIX dedup: لو العملة مفتوحة أصلاً في التتبع (أي استراتيجية) ما تتبعتش ENTRY تاني
+            if any(x.get('sym') == m.group(1) and x.get('status') == 'OPEN' for x in TRACKER.get('entries', [])):
+                STATS['last_reason'] = 'مفتوحة أصلاً في التتبع - مش صفقة جديدة'
+                print(f"[DEDUP-OPEN] {m.group(1)}", flush=True)
+                return False
             _veto = final_chart_filter(m.group(1), msg)
             if _veto:
                 VETOED_SYMS.add(m.group(1))
