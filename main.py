@@ -620,28 +620,29 @@ def run_money_flow(uni):
         _atr_now=sum(c[1]-c[2] for c in cs[-12:])/12; _atr_old=sum(c[1]-c[2] for c in cs[-48:-12])/36
         _compress=_atr_old>0 and _atr_now<_atr_old*0.78
         _vol6=sum(vols[-6:])/6; _vol_prev=sum(vols[-30:-6])/24
-        _vol_pick=_vol_prev>0 and 1.15<=_vol6/_vol_prev<=2.2
+        _vol_ratio=(_vol6/_vol_prev) if _vol_prev>0 else 0.0
+        _vol_pick=_vol_prev>0 and 1.15<=_vol_ratio<=2.2
         _gv=sum(c[4] for c in cs[-12:] if c[3]>c[0]); _rv=sum(c[4] for c in cs[-12:] if c[3]<=c[0])
-        _buy12=_gv>_rv*1.35
+        _buy12=(_gv>_rv*1.35) and (_vol_ratio>=1.0)
         _obv=sum((c[4] if c[3]>c[0] else -c[4]) for c in cs[-24:])
         _no_new_low=min(c[2] for c in cs[-18:])>=_lo96*1.005
         _hl=min(c[2] for c in cs[-8:])>=min(c[2] for c in cs[-24:-8])*0.998
-        _r_old=rsi(closes[:-12]); _rsi_turn=42<=r<=58 and r>_r_old
+        _r_old=rsi(closes[:-12]); _rsi_turn=42<=r<=60 and r>_r_old
         _e20_old=ema(closes[:-12],20); _ema_flat=abs(e20-_e20_old)/price<=0.015 and abs(price-e20)/price<=0.02
         _upper24=price>=_lo24+(_hi24-_lo24)*0.55
         _early_pts=sum([_run96<=16,_chg4d<=6,_rng24<=6.5,_compress,_vol_pick,_buy12,_obv>0,_no_new_low and _hl,_rsi_turn,_ema_flat and _upper24])
         if _early_pts>best: best=_early_pts; best_sym=base
-        _early_confirm=cs[-1][3]>cs[-1][0] and price>closes[-4]
+        _early_confirm=(cs[-1][3]>cs[-1][0] and price>closes[-4] and r<=68 and _vol_ratio>=1.0)
         if _early_pts>=8 and _early_confirm and _run96<=16 and len(entries)<20:
             stop=_lo24*0.995; risk=price-stop
             if 0<risk/price<=0.045:
                 t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5
-                send(f"🌱 [MONEY FLOW - ENTRY] {base}/USDT | mexc\nالتقييم: {_early_pts}/10 | استراتيجية: بداية تجميع - قبل الطلعة\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: فوق قاع 4 ايام {_run96:.1f}% بس + تغير 4 ايام {_chg4d:.1f}% + رينج 24 ساعة {_rng24:.1f}% + تقلب بينضغط + فوليوم بيصحى {_vol6/_vol_prev:.1f}x + شراء اقوى من بيع في 12 ساعة + OBV طالع + مفيش قاع جديد من 18 ساعة + RSI {r} بيقلب لفوق + EMA20 مسطحة والسعر لازق فيها\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم") and entries.append(base+'/USDT')
+                send(f"🌱 [MONEY FLOW - ENTRY] {base}/USDT | mexc\nالتقييم: {_early_pts}/10 | استراتيجية: بداية تجميع - قبل الطلعة\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: فوق قاع 4 ايام {_run96:.1f}% بس + تغير 4 ايام {_chg4d:.1f}% + رينج 24 ساعة {_rng24:.1f}% + تقلب بينضغط + فوليوم 6س/24س {_vol_ratio:.2f}x + شراء اقوى من بيع في 12 ساعة ({_gv/(_rv+1e-9):.1f}x) + OBV طالع + مفيش قاع جديد من 18 ساعة + RSI {r} بيقلب لفوق + EMA20 مسطحة والسعر لازق فيها\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم") and entries.append(base+'/USDT')
                 continue
         if _early_pts>=8:
             # كاملة بس مدخلتش: لازم التقرير يقول ليه، مش تسكت
             _stop=_lo24*0.995; _risk=(price-_stop)/price*100 if price else 99
-            _why=('مفيش تأكيد أخضر: آخر شمعة ساعة مش خضرا او السعر مش فوق قفلة 4 ساعات فاتت' if not _early_confirm else
+            _why=('مفيش تأكيد دخول: شمعة خضرا/فوق 4س او RSI<=68 او فوليوم 6س/24س>=1.0x' if not _early_confirm else
                   f'الوقف بعيد {_risk:.1f}% اكتر من 4.5%' if _risk>4.5 else
                   'وصلنا حد 2 دخول Money Flow' if len(entries)>=2 else 'اتبعتت قبل كده في اخر 4 ساعات او اتلغت بفلتر الشارت')
             if base==best_sym: best_reason=f'متبعتتش ENTRY عشان {_why}'
@@ -968,10 +969,38 @@ def main():
     _proof_tag='إجماع 5/5' if PROOF.get('ok') else 'إجماع ناقص'
     report+=f"خلاصة: {_verdict} ({_proof_tag}) | أقرب: {_shot_near or '-'} | منع: {_veto_brief}\n"
     report+=f"تتبع: {_tracker_line}\n"
-    ranked_entries=sorted(ENTRY_RECORDS, key=lambda x: (-x.get('score',0.0), x.get('sym','')))
+    def _adj_score(rec):
+        msg=rec.get('msg',''); adj=rec.get('score',0.0); notes=[]
+        me=re.search(r'دخول:\s*([0-9.]+)',msg); ms=re.search(r'تحت\s*([0-9.]+)',msg)
+        if me and ms and float(me.group(1)):
+            risk=(float(me.group(1))-float(ms.group(1)))/float(me.group(1))*100
+            if risk>4: adj-=1.5; notes.append(f'وقف واسع {risk:.1f}%')
+            elif risk>3.5: adj-=0.8; notes.append(f'وقف {risk:.1f}%')
+            elif risk<2: adj+=0.5; notes.append(f'وقف ضيق {risk:.1f}%')
+        mr=re.search(r'RSI\s*([0-9.]+)',msg)
+        if mr:
+            r=float(mr.group(1))
+            if r>=70: adj-=1.5; notes.append(f'RSI سخن {r:.0f}')
+            elif r>=65: adj-=0.7; notes.append(f'RSI {r:.0f}')
+            elif 48<=r<=60: adj+=0.4; notes.append(f'RSI مظبوط {r:.0f}')
+        mv=re.search(r'فوليوم (?:6س/24س|بيصحى)\s*([0-9.]+)x',msg)
+        if mv:
+            v=float(mv.group(1))
+            if v<0.8: adj-=2.0; notes.append(f'فوليوم ميت {v:.1f}x')
+            elif v<1.1: adj-=0.8; notes.append(f'فوليوم ضعيف {v:.1f}x')
+            elif v>=1.5: adj+=0.5; notes.append(f'فوليوم {v:.1f}x')
+        mrun=re.search(r'فوق قاع 4 ايام\s*([0-9.]+)%',msg)
+        if mrun:
+            run=float(mrun.group(1))
+            if run>10: adj-=1.5; notes.append(f'طلعت {run:.1f}% من القاع')
+            elif run>7: adj-=0.7; notes.append(f'فوق القاع {run:.1f}%')
+            elif run<=4: adj+=0.4; notes.append(f'لسه بدري {run:.1f}%')
+        rec['adj']=round(adj,1); rec['rank_notes']=' + '.join(notes)
+        return rec['adj']
+    ranked_entries=sorted(ENTRY_RECORDS, key=lambda x: (-_adj_score(x), x.get('sym','')))
     delivered_entries=[]
     for idx, rec in enumerate(ranked_entries, start=1):
-        emsg=f"🏅 ترتيب الدخول: #{idx} من {len(ranked_entries)} (التقييم {rec.get('score',0.0):.1f}/10)\n" + rec['msg']
+        emsg=f"🏅 ترتيب الدخول: #{idx} من {len(ranked_entries)} (تقييم {rec.get('score',0.0):.1f} | ترتيب فعلي {rec.get('adj',0):.1f} | {rec.get('rank_notes','')})\n" + rec['msg']
         if _deliver_telegram(emsg):
             delivered_entries.append(rec)
             if rec.get('key'):
@@ -982,7 +1011,7 @@ def main():
         save_state()
     if ranked_entries:
         rank_lines="\n".join(
-            f"{i}. {r['sym']} — {r['score']:.1f}/10 ({r['strat']})"
+            f"{i}. {r['sym']} — فعلي {r.get('adj',0):.1f} (خام {r['score']:.1f}) {r.get('rank_notes','')} ({r['strat']})"
             for i, r in enumerate(ranked_entries, start=1)
         )
         report+=f"ترتيب الدخول (الأفضل للأسوأ):\n{rank_lines}\n"
