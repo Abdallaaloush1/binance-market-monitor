@@ -8,6 +8,7 @@ FIAT={'BRL','TRY','EUR','GBP','JPY','AUD','CAD','CHF','INR','IDR','NGN','ARS','M
 STOCKS={'IBM','SPCX','OPENAI','ANTHROPIC','NVDA','GOOGL','GOOG','AAPL','MSFT','AMZN','META','TSLA','AMD','QQQ','SPY','SNDK','MSTR','COIN','HOOD'}
 SENT=set(); VETO_SEEN=set(); STATS={'entries':[],'watchlist':[],'blocked':[],'vetoed':[],'last_reason':''}; ENTRY_COUNT=[0]
 ENTRY_RECORDS = []
+VETOED_SYMS=set()
 def _deliver_telegram(msg):
     if not TOKEN or not CHAT:
         print('[TG-SKIP] missing TOKEN/CHAT', flush=True)
@@ -278,9 +279,7 @@ def load_tracker():
         if _os.path.exists(TRACKER_FILE):
             data=_json.load(open(TRACKER_FILE,'r',encoding='utf-8'))
             if isinstance(data,dict):
-                _now_t = int(time.time())
-                _v_raw = [x for x in data.get('vetoes',[]) if (_now_t - int(float(x.get('ts',0) or 0))) <= 24*3600][-120:]
-                TRACKER={'entries':data.get('entries',[]),'watches':data.get('watches',[]),'vetoes':_v_raw}
+                TRACKER={'entries':data.get('entries',[]),'watches':data.get('watches',[]),'vetoes':[x for x in data.get('vetoes',[]) if (time.time()-x.get('ts',0))<=24*3600]}
     except Exception as e:
         print('[TRACKER-LOAD]',e,flush=True)
 def save_tracker():
@@ -382,64 +381,36 @@ def update_and_summarize_tracker(uni):
         if s and s not in uniq_w: uniq_w.append(s)
     closed = tp1_cnt + sl_cnt
     win_rate = f"{(tp1_cnt/closed)*100:.0f}%" if closed > 0 else "—"
-    _v_24h = [x for x in TRACKER.get('vetoes', []) if (now - int(x.get('ts', now) or 0)) <= 24*3600]
-    if len(_v_24h) != len(TRACKER.get('vetoes', [])):
-        TRACKER['vetoes'] = _v_24h[-120:]
-        save_tracker()
-    veto_cnt = len(_v_24h)
-
-    def _clean_sym(val):
-        s = re.sub(r'[^A-Z0-9]', '', str(val or '').upper())
-        return s if (2 <= len(s) <= 10 and s not in {'S', 'U', 'US', 'USD', 'USDT'}) else ''
-
-    latest_status_by_sym = {}
-    for r in TRACKER.get('entries', []):
-        s = _clean_sym(r.get('sym'))
-        if not s:
-            continue
-        ts_val = int(float(r.get('closed_ts') or r.get('ts') or 0) or 0)
-        prev = latest_status_by_sym.get(s)
-        if prev is None or ts_val >= prev[0]:
-            latest_status_by_sym[s] = (ts_val, r.get('status', 'OPEN'))
-
-    def _syms_for(statuses):
-        items = [
-            (s, ts_val)
-            for s, (ts_val, st_val) in latest_status_by_sym.items()
-            if st_val in statuses
-        ]
-        items.sort(key=lambda x: -x[1])
-        return [s for s, _ in items]
-
-    tp_syms = _syms_for({'TP1', 'TP2', 'TP3'})
-    sl_syms = _syms_for({'SL'})
-    open_syms = _syms_for({'OPEN'})
-    exp_syms = _syms_for({'EXPIRED'})
-
-    veto_syms = []
-    for vx in reversed(_v_24h):
-        vs = _clean_sym(vx.get('sym'))
-        if vs and vs not in veto_syms:
-            veto_syms.append(vs)
-
-    tracker_msg = (
-        f"📊 [تقرير التتبع المفصل - آخر 48س/24س]\n"
-        f"الإجمالي: {len(TRACKER['entries'])} | مفتوح: {open_cnt} | أهداف: {tp1_cnt} | وقف: {sl_cnt} | منتهي: {exp_cnt} | نسبة نجاح: {win_rate}\n"
-        f"✅ ضربت هدف (نجحت): {', '.join(tp_syms) if tp_syms else 'لا يوجد'}\n"
-        f"🛑 ضربت وقف (فشلت): {', '.join(sl_syms) if sl_syms else 'لا يوجد'}\n"
-        f"⏳ مفتوحة حالياً: {', '.join(open_syms[:15]) if open_syms else 'لا يوجد'}\n"
-        f"⌛ منتهية: {', '.join(exp_syms[:10]) if exp_syms else 'لا يوجد'}\n"
-        f"👀 WATCH آخر 6س: {', '.join(uniq_w[:10]) if uniq_w else 'لا يوجد'} | 🚫 ملغاة 24س: {veto_cnt}"
-        + (f" ({', '.join(veto_syms[:6])})" if veto_syms else "")
-    )
-    _deliver_telegram(tracker_msg)
-    time.sleep(0.4)
-
+    veto_cnt = len([x for x in TRACKER.get('vetoes', []) if (now - x.get('ts', now)) <= 24*3600])
     return (
         f"ENTRY محفوظة: {len(TRACKER['entries'])} (مفتوح {open_cnt} | أهداف {tp1_cnt} | وقف {sl_cnt} | منتهي {exp_cnt} | نسبة نجاح {win_rate}) | "
         f"WATCH آخر 6س: {', '.join(uniq_w[:8]) if uniq_w else 'لا يوجد'} | ملغاة 24س: {veto_cnt}"
     )
 
+
+def send_tracking_message(uni):
+    now=int(time.time())
+    groups={'OPEN':[],'TP':[],'SL':[],'EXPIRED':[]}
+    for rec in TRACKER['entries']:
+        st=rec.get('status','OPEN'); sym=rec.get('sym','?')
+        entry=float(rec.get('entry') or 0)
+        info=uni.get(sym); px=float(info.get('price') or 0) if info else float(rec.get('exit_price') or 0)
+        pnl=((px-entry)/entry*100) if entry and px else 0.0
+        line=f"{sym} ({rec.get('strat','')}) دخول {fmt(entry)} | دلوقتي {fmt(px) if px else '?'} | {pnl:+.1f}%"
+        if st=='OPEN': groups['OPEN'].append(line)
+        elif st.startswith('TP'): groups['TP'].append(f"{st} "+line)
+        elif st=='SL': groups['SL'].append(line)
+        elif st=='EXPIRED': groups['EXPIRED'].append(line)
+    veto_cnt=len([x for x in TRACKER.get('vetoes',[]) if (now-x.get('ts',now))<=24*3600])
+    closed=len(groups['TP'])+len(groups['SL'])
+    win=f"{len(groups['TP'])/closed*100:.0f}%" if closed else '—'
+    parts=[f"📋 تتبع الإشارات بالأسماء | محفوظة {len(TRACKER['entries'])} | نسبة نجاح {win} | ملغاة 24س {veto_cnt}"]
+    for title,key in [('🟢 مفتوحة','OPEN'),('✅ ضربت هدف','TP'),('🛑 ضربت وقف','SL'),('⌛ منتهية','EXPIRED')]:
+        parts.append(f"\n{title} ({len(groups[key])}):")
+        parts.extend(groups[key][-40:] if groups[key] else ['لا يوجد'])
+    msg='\n'.join(parts)
+    for i in range(0,len(msg),3500):
+        _deliver_telegram(msg[i:i+3500]); time.sleep(0.5)
 
 def send(msg, is_report=False):
     if not is_report and is_blocked(msg): STATS['blocked'].append(msg[:60]); print(f'[BLOCKED] {msg[:80]}',flush=True); return False
@@ -459,16 +430,14 @@ def send(msg, is_report=False):
         if kind=='ENTRY' and m:
             _veto=final_chart_filter(m.group(1),msg)
             if _veto:
+                VETOED_SYMS.add(m.group(1)); ENTRY_RECORDS[:]=[r for r in ENTRY_RECORDS if r.get('sym')!=m.group(1)]; STATS['entries']=[e for e in STATS['entries'] if (m.group(1)+'/USDT') not in e]
                 _strat=_head[:60]
                 _vkey=(m.group(1),_strat,_veto.split(' اتلمست ')[0])
                 if _vkey not in VETO_SEEN:
                     VETO_SEEN.add(_vkey)
                     STATS['vetoed'].append(f"{m.group(1)}/USDT اتلغت [{_strat}]: {_veto}")
-                    _now_ts = int(time.time())
-                    _vlist = [x for x in TRACKER.setdefault('vetoes', []) if (_now_ts - int(x.get('ts', 0) or 0)) <= 24*3600]
-                    if not any(x.get('sym') == m.group(1) and (_now_ts - int(x.get('ts', 0) or 0)) < 6*3600 for x in _vlist):
-                        _vlist.append({'sym': m.group(1), 'reason': _veto, 'ts': _now_ts})
-                    TRACKER['vetoes'] = _vlist[-120:]
+                    TRACKER.setdefault('vetoes', []).append({'sym': m.group(1), 'reason': _veto, 'ts': int(time.time())})
+                    TRACKER['vetoes']=[x for x in TRACKER['vetoes'] if (time.time()-x.get('ts',0))<=24*3600]
                     save_tracker()
                 STATS['last_reason']='اتلغت بفلتر الشارت الأخير: '+_veto
                 print(f'[VETO] {m.group(1)} {_veto}',flush=True); return False
@@ -488,12 +457,7 @@ def send(msg, is_report=False):
     if not is_report and 'BTC/USDT' not in msg:
         msg=msg+f"\nBTC دلوقتي: {BTC_STATE[0]}"
     if not is_report and kind=='ENTRY':
-        _sym_gate = m.group(1) if m else _extract_entry_sym(msg)
-        _veto_gate = final_chart_filter(_sym_gate, msg) if _sym_gate and _sym_gate != 'UNKNOWN' else None
-        if _veto_gate:
-            STATS['vetoed'].append(f"{_sym_gate}/USDT اتلغت [{_head[:60]}]: {_veto_gate}")
-            print(f'[VETO-GATE] {_sym_gate} {_veto_gate}', flush=True)
-            return False
+        if m and m.group(1) in VETOED_SYMS: STATS['last_reason']='اتلغت بفلتر الشارت الأخير في نفس التشغيلة'; return False
         rec={
             'sym': _extract_entry_sym(msg),
             'strat': _extract_entry_strat(msg),
@@ -640,7 +604,7 @@ def run_early_trend(uni):
     print(f'ET DONE checked={checked} filtered={filtered} entries={len(entries)}', flush=True)
     return {'checked':checked,'analyzed':analyzed,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0,'best':f'{best_sym} {best}/6','best_reason':best_reason}
 def run_money_flow(uni):
-    checked=0; analyzed=0; filtered=0; watch=[]; entries=[]; best=0; best_sym=''; best_reason=''; grad_checked=0; grad_near=''; grad_near_score=-1
+    checked=0; analyzed=0; filtered=0; watch=[]; entries=[]; best=0; best_sym=''; best_reason=''; grad_checked=0; grad_near=''; grad_near_score=-1; grad_near_sym=''
     cands,filtered=ranked(uni,250000,200)
     for base,info in cands:
         checked+=1
@@ -661,7 +625,7 @@ def run_money_flow(uni):
                 _hl15=sum(1 for i in range(1,len(_sw)) if _sw[i]>_sw[i-1])
                 _vr=(sum(_v15[12:])/12)/((sum(_v15[:12])/12)+1e-9)
                 _gscore=sum([2.0<=_chg15<=5.0,_big<=_chg15*0.5,_hl15>=3,1.1<=_vr<=2.0])
-                if _gscore>grad_near_score: grad_near_score=_gscore; grad_near=f"{base} {_gscore}/4 صعود6س {_chg15:.1f}% قيعان {_hl15} فوليوم {_vr:.1f}x اكبر شمعة {_big:.1f}%"
+                if _gscore>grad_near_score: grad_near_score=_gscore; grad_near_sym=base; grad_near=f"{base} {_gscore}/4 صعود6س {_chg15:.1f}% قيعان {_hl15} فوليوم {_vr:.1f}x اكبر شمعة {_big:.1f}%"
                 if _gscore==4:
                     _cstop=min(_l15[-12:])*0.995; _crisk=price-_cstop
                     if 0<_crisk/price<=0.045 and len(entries)<20:
@@ -670,9 +634,9 @@ def run_money_flow(uni):
                         if _csent: entries.append(base+'/USDT')
                         else:
                             _gr=' | متبعتتش ENTRY عشان '+(STATS.get('last_reason') or 'سبب مش متسجل')
-                            if _gr not in grad_near and grad_near.count("متبعتتش ENTRY") < 1: grad_near+=_gr
+                            if base==grad_near_sym and _gr not in grad_near and grad_near.count("متبعتتش ENTRY") < 1: grad_near+=_gr
                     else:
-                        grad_near+=f" | متبعتتش ENTRY عشان الوقف بعيد {_crisk/price*100:.1f}% او وصلنا حد دخول Money Flow"
+                        if base==grad_near_sym: grad_near+=f" | متبعتتش ENTRY عشان الوقف بعيد {_crisk/price*100:.1f}% او وصلنا حد دخول Money Flow"
                         send(f"👀 [زحف بدري - WATCH] {base}/USDT | mexc\nالتقييم: 7/10 | السعر: {fmt(price)} - زحف كامل 4/4 بس الوقف بعيد {_crisk/price*100:.1f}% او وصلنا حد الدخول\nالمعنى: مراقبة بس، متدخلش") and watch.append(base+'/USDT')
         r=rsi(closes); r_prev=rsi(closes[:-1]); e20=ema(closes,20); e20_prev=ema(closes[:-1],20); e50=ema(closes,50); e50_prev=ema(closes[:-1],50)
         # --- صفر: بداية التجميع فعلا - قبل الطلعة مش بعدها ---
@@ -934,7 +898,7 @@ def get_macro():
     except: fng_s='Fear & Greed غير متاح'
     try:
         d=requests.get('https://api.coingecko.com/api/v3/global',timeout=8).json().get('data',{}).get('market_cap_percentage',{})
-        dom_s=f"BTC Dominance {float(d.get('btc',0)):.1f}% محايد"
+        _dom=float(d.get('btc',0) or 0); dom_s=f"BTC Dominance {_dom:.1f}% محايد" if _dom>0 else 'BTC Dominance غير متاح'
     except: dom_s='BTC Dominance غير متاح'
     return f"{fng_s} | {dom_s} | ETF:N/A | Liq:N/A"
 def btc_analyze():
@@ -966,7 +930,7 @@ def btc_analyze():
 
 def main():
     print('START SCAN SINGLE-FILE - NO IMPORTS - OLD FILES IGNORED', flush=True)
-    t0=time.time(); load_tracker(); SENT.clear(); VETO_SEEN.clear(); STATS.clear(); STATS.update({'entries':[],'watchlist':[],'blocked':[],'vetoed':[]}); ENTRY_COUNT[0]=0; ENTRY_RECORDS.clear()
+    t0=time.time(); load_tracker(); SENT.clear(); VETO_SEEN.clear(); VETOED_SYMS.clear(); STATS.clear(); STATS.update({'entries':[],'watchlist':[],'blocked':[],'vetoed':[]}); ENTRY_COUNT[0]=0; ENTRY_RECORDS.clear()
     fetch_proof_prices()
     uni=get_tickers(); UNI_CHG.clear(); UNI_CHG.update({k:v.get('chg',0) for k,v in uni.items()})
     _btc_cs=get_klines('BTCUSDT','60m',30)
@@ -1013,7 +977,7 @@ def main():
         if _s in ('BTC/USDT', 'ETH/USDT'): continue
         if _s not in _w_syms: _w_syms.append(_s)
     report+="WATCH: "+(', '.join(_w_syms) if _w_syms else 'لا يوجد')+"\n"
-    _en=STATS.get('entries',[])
+    _en=[e for e in STATS.get('entries',[]) if not any((s+'/USDT') in e for s in VETOED_SYMS)]
     report+="ENTRY: "+(', '.join(_en) if _en else 'لا يوجد')+"\n"
     _vt=STATS.get('vetoed',[])
     _v_syms=[]
@@ -1024,35 +988,27 @@ def main():
     report+="VETO: "+(f"{len(_vt)} (" + ', '.join(_v_syms) + ")" if _vt else "0")+"\n"
     _tracker_line=update_and_summarize_tracker(uni)
     _veto_top=STATS.get('vetoed',[])[:3]
-    def _short_veto(txt):
-        s = txt.split(']: ', 1)[-1]
-        s = re.sub(r'(مقاومة قديمة [0-9.]+) اتلمست \d+ مرات فوق السعر ([0-9.]+%) ولسه متكسرتش بقفلة ساعة', r'\1 (\2)', s)
-        return s
-    _veto_items = []
-    for _vx in _veto_top:
-        _sv = _short_veto(_vx)
-        if _sv not in _veto_items:
-            _veto_items.append(_sv)
-    _veto_brief = ' | '.join(_veto_items) if _veto_items else 'لا يوجد إلغاء'
+    _vb=[]
+    for x in _veto_top:
+        _r=x.split(']: ',1)[-1]
+        _r=re.sub(r'مقاومة قديمة ([0-9.]+) اتلمست (\d+) مرات فوق السعر ([0-9.]+)% ولسه متكسرتش بقفلة ساعة',r'مقاومة \1 (+\3%، \2 لمسات)',_r)
+        if _r not in _vb: _vb.append(_r)
+    _veto_brief=' | '.join(_vb) if _vb else 'لا يوجد إلغاء'
     _shot_near=', '.join(x for x in [et.get('best','').strip(), mf.get('base_near','').split(' ناقص')[0].strip(), cat.get('best','').strip()] if x and not x.startswith('-'))
     _entry_cnt=len(STATS.get('entries',[]))
     _watch_cnt=len(STATS.get('watchlist',[]))
     _verdict=('مراقبة فقط' if (_entry_cnt==0 and _watch_cnt>=5) else ('انتظار/حذر' if _entry_cnt==0 else f'مراجعة {_entry_cnt} دخول'))
     _proof_tag='إجماع 5/5' if PROOF.get('ok') else 'إجماع ناقص'
-    _btc_warn=(f" | ⚠️ تحذير: BTC سخن RSI15={BTC_RSI15[0]:.1f}" if (BTC_RSI15[0] is not None and BTC_RSI15[0]>=80) else "")
-    report+=f"خلاصة: {_verdict} ({_proof_tag}){_btc_warn} | أقرب: {_shot_near or '-'} | منع: {_veto_brief}\n"
-    report+=f"تتبع: {_tracker_line}\n"
+    report+=f"خلاصة: {_verdict} ({_proof_tag}) | أقرب: {_shot_near or '-'} | منع: {_veto_brief}\n"
     def _adj_score(rec):
-        msg=rec.get('msg',''); adj=rec.get('score',0.0); notes=[]
+        msg=rec.get('msg','').split('BTC دلوقتي')[0]; adj=rec.get('score',0.0); notes=[]
         me=re.search(r'دخول:\s*([0-9.]+)',msg); ms=re.search(r'تحت\s*([0-9.]+)',msg)
         if me and ms and float(me.group(1)):
             risk=(float(me.group(1))-float(ms.group(1)))/float(me.group(1))*100
             if risk>4: adj-=1.5; notes.append(f'وقف واسع {risk:.1f}%')
             elif risk>3.5: adj-=0.8; notes.append(f'وقف {risk:.1f}%')
             elif risk<2: adj+=0.5; notes.append(f'وقف ضيق {risk:.1f}%')
-        coin_part=msg.split('BTC دلوقتي:')[0]
-        m_det=re.search(r'التفاصيل:[^\n]*', coin_part)
-        mr=re.search(r'RSI[^0-9]{0,10}([0-9]+(?:\.[0-9]+)?)', m_det.group(0) if m_det else coin_part)
+        mr=re.search(r'RSI\s*(?:برد\s*)?([0-9.]+)',msg)
         if mr:
             r=float(mr.group(1))
             if r>=70: adj-=1.5; notes.append(f'RSI سخن {r:.0f}')
@@ -1072,17 +1028,8 @@ def main():
             elif run<=4: adj+=0.4; notes.append(f'لسه بدري {run:.1f}%')
         rec['adj']=round(adj,1); rec['rank_notes']=' + '.join(notes)
         return rec['adj']
-    ranked_entries=sorted(ENTRY_RECORDS, key=lambda x: (-_adj_score(x), x.get('sym','')))
+    ranked_entries=sorted([r for r in ENTRY_RECORDS if r.get('sym') not in VETOED_SYMS], key=lambda x: (-_adj_score(x), x.get('sym','')))
     delivered_entries=[]
-    verified_entries=[]
-    for rec in ranked_entries:
-        _vsym = rec.get('sym')
-        _vcheck = final_chart_filter(_vsym, rec.get('msg','')) if _vsym and _vsym != 'UNKNOWN' else None
-        if _vcheck:
-            print(f'[VETO-FINAL-RANK] {_vsym} {_vcheck}', flush=True)
-            continue
-        verified_entries.append(rec)
-    ranked_entries = verified_entries
     for idx, rec in enumerate(ranked_entries, start=1):
         emsg=f"🏅 ترتيب الدخول: #{idx} من {len(ranked_entries)} (تقييم {rec.get('score',0.0):.1f} | ترتيب فعلي {rec.get('adj',0):.1f} | {rec.get('rank_notes','')})\n" + rec['msg']
         if _deliver_telegram(emsg):
@@ -1101,6 +1048,7 @@ def main():
         report+=f"ترتيب الدخول (الأفضل للأسوأ):\n{rank_lines}\n"
     if total<90: report+=f"⚠️ تحذير: الفحص خلص في {total:.0f}ث بس - المفروض 180-450ث.\n"
     send(report, is_report=True)
+    send_tracking_message(uni)
     if total<90:
         print(f'FAIL-FAST: total {total:.0f}s < 90s', flush=True); raise SystemExit(1)
 if __name__=='__main__': main()
