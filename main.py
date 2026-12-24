@@ -278,7 +278,9 @@ def load_tracker():
         if _os.path.exists(TRACKER_FILE):
             data=_json.load(open(TRACKER_FILE,'r',encoding='utf-8'))
             if isinstance(data,dict):
-                TRACKER={'entries':data.get('entries',[]),'watches':data.get('watches',[]),'vetoes':data.get('vetoes',[])}
+                _now_t = int(time.time())
+                _v_raw = [x for x in data.get('vetoes',[]) if (_now_t - int(x.get('ts',0) or 0)) <= 24*3600][-120:]
+                TRACKER={'entries':data.get('entries',[]),'watches':data.get('watches',[]),'vetoes':_v_raw}
     except Exception as e:
         print('[TRACKER-LOAD]',e,flush=True)
 def save_tracker():
@@ -380,7 +382,38 @@ def update_and_summarize_tracker(uni):
         if s and s not in uniq_w: uniq_w.append(s)
     closed = tp1_cnt + sl_cnt
     win_rate = f"{(tp1_cnt/closed)*100:.0f}%" if closed > 0 else "—"
-    veto_cnt = len([x for x in TRACKER.get('vetoes', []) if (now - x.get('ts', now)) <= 24*3600])
+    _v_24h = [x for x in TRACKER.get('vetoes', []) if (now - int(x.get('ts', now) or 0)) <= 24*3600]
+    if len(_v_24h) != len(TRACKER.get('vetoes', [])):
+        TRACKER['vetoes'] = _v_24h[-120:]
+        save_tracker()
+    veto_cnt = len(_v_24h)
+
+    def _uniq_syms(rows, statuses):
+        out = []
+        for r in reversed(rows):
+            if r.get('status') in statuses:
+                s = r.get('sym')
+                if s and s not in out:
+                    out.append(s)
+        return out
+
+    tp_syms = _uniq_syms(TRACKER['entries'], {'TP1', 'TP2', 'TP3'})
+    sl_syms = _uniq_syms(TRACKER['entries'], {'SL'})
+    open_syms = _uniq_syms(TRACKER['entries'], {'OPEN'})
+    exp_syms = _uniq_syms(TRACKER['entries'], {'EXPIRED'})
+
+    tracker_msg = (
+        f"📊 [تقرير التتبع المفصل - آخر 48س/24س]\n"
+        f"الإجمالي: {len(TRACKER['entries'])} | مفتوح: {open_cnt} | أهداف: {tp1_cnt} | وقف: {sl_cnt} | منتهي: {exp_cnt} | نسبة نجاح: {win_rate}\n"
+        f"✅ ضربت هدف (نجحت): {', '.join(tp_syms) if tp_syms else 'لا يوجد'}\n"
+        f"🛑 ضربت وقف (فشلت): {', '.join(sl_syms) if sl_syms else 'لا يوجد'}\n"
+        f"⏳ مفتوحة حالياً: {', '.join(open_syms[:15]) if open_syms else 'لا يوجد'}\n"
+        f"⌛ منتهية: {', '.join(exp_syms[:10]) if exp_syms else 'لا يوجد'}\n"
+        f"👀 WATCH آخر 6س: {', '.join(uniq_w[:10]) if uniq_w else 'لا يوجد'} | 🚫 ملغاة 24س: {veto_cnt}"
+    )
+    _deliver_telegram(tracker_msg)
+    time.sleep(0.4)
+
     return (
         f"ENTRY محفوظة: {len(TRACKER['entries'])} (مفتوح {open_cnt} | أهداف {tp1_cnt} | وقف {sl_cnt} | منتهي {exp_cnt} | نسبة نجاح {win_rate}) | "
         f"WATCH آخر 6س: {', '.join(uniq_w[:8]) if uniq_w else 'لا يوجد'} | ملغاة 24س: {veto_cnt}"
@@ -410,12 +443,12 @@ def send(msg, is_report=False):
                 if _vkey not in VETO_SEEN:
                     VETO_SEEN.add(_vkey)
                     STATS['vetoed'].append(f"{m.group(1)}/USDT اتلغت [{_strat}]: {_veto}")
-                    _vlist = TRACKER.setdefault('vetoes', [])
                     _now_ts = int(time.time())
-                    if not any(x.get('sym') == m.group(1) and (_now_ts - x.get('ts', 0)) < 6*3600 for x in _vlist):
+                    _vlist = [x for x in TRACKER.setdefault('vetoes', []) if (_now_ts - int(x.get('ts', 0) or 0)) <= 24*3600]
+                    if not any(x.get('sym') == m.group(1) and (_now_ts - int(x.get('ts', 0) or 0)) < 6*3600 for x in _vlist):
                         _vlist.append({'sym': m.group(1), 'reason': _veto, 'ts': _now_ts})
-                        TRACKER['vetoes'] = _vlist[-120:]
-                        save_tracker()
+                    TRACKER['vetoes'] = _vlist[-120:]
+                    save_tracker()
                 STATS['last_reason']='اتلغت بفلتر الشارت الأخير: '+_veto
                 print(f'[VETO] {m.group(1)} {_veto}',flush=True); return False
         # BTC معلومة تحت الإشارة بس - لا يمنع ENTRY ولا يغير التقييم
@@ -434,6 +467,12 @@ def send(msg, is_report=False):
     if not is_report and 'BTC/USDT' not in msg:
         msg=msg+f"\nBTC دلوقتي: {BTC_STATE[0]}"
     if not is_report and kind=='ENTRY':
+        _sym_gate = m.group(1) if m else _extract_entry_sym(msg)
+        _veto_gate = final_chart_filter(_sym_gate, msg) if _sym_gate and _sym_gate != 'UNKNOWN' else None
+        if _veto_gate:
+            STATS['vetoed'].append(f"{_sym_gate}/USDT اتلغت [{_head[:60]}]: {_veto_gate}")
+            print(f'[VETO-GATE] {_sym_gate} {_veto_gate}', flush=True)
+            return False
         rec={
             'sym': _extract_entry_sym(msg),
             'strat': _extract_entry_strat(msg),
@@ -964,7 +1003,16 @@ def main():
     report+="VETO: "+(f"{len(_vt)} (" + ', '.join(_v_syms) + ")" if _vt else "0")+"\n"
     _tracker_line=update_and_summarize_tracker(uni)
     _veto_top=STATS.get('vetoed',[])[:3]
-    _veto_brief=' | '.join(x.split(']: ',1)[-1] for x in _veto_top) if _veto_top else 'لا يوجد إلغاء'
+    def _short_veto(txt):
+        s = txt.split(']: ', 1)[-1]
+        s = re.sub(r'(مقاومة قديمة [0-9.]+) اتلمست \d+ مرات فوق السعر ([0-9.]+%) ولسه متكسرتش بقفلة ساعة', r'\1 (\2)', s)
+        return s
+    _veto_items = []
+    for _vx in _veto_top:
+        _sv = _short_veto(_vx)
+        if _sv not in _veto_items:
+            _veto_items.append(_sv)
+    _veto_brief = ' | '.join(_veto_items) if _veto_items else 'لا يوجد إلغاء'
     _shot_near=', '.join(x for x in [et.get('best','').strip(), mf.get('base_near','').split(' ناقص')[0].strip(), cat.get('best','').strip()] if x and not x.startswith('-'))
     _entry_cnt=len(STATS.get('entries',[]))
     _watch_cnt=len(STATS.get('watchlist',[]))
@@ -1005,6 +1053,15 @@ def main():
         return rec['adj']
     ranked_entries=sorted(ENTRY_RECORDS, key=lambda x: (-_adj_score(x), x.get('sym','')))
     delivered_entries=[]
+    verified_entries=[]
+    for rec in ranked_entries:
+        _vsym = rec.get('sym')
+        _vcheck = final_chart_filter(_vsym, rec.get('msg','')) if _vsym and _vsym != 'UNKNOWN' else None
+        if _vcheck:
+            print(f'[VETO-FINAL-RANK] {_vsym} {_vcheck}', flush=True)
+            continue
+        verified_entries.append(rec)
+    ranked_entries = verified_entries
     for idx, rec in enumerate(ranked_entries, start=1):
         emsg=f"🏅 ترتيب الدخول: #{idx} من {len(ranked_entries)} (تقييم {rec.get('score',0.0):.1f} | ترتيب فعلي {rec.get('adj',0):.1f} | {rec.get('rank_notes','')})\n" + rec['msg']
         if _deliver_telegram(emsg):
