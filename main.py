@@ -21,19 +21,27 @@ def _deliver_telegram(msg):
     if not TOKEN or not CHAT:
         print('[TG-SKIP] missing TOKEN/CHAT', flush=True)
         return False
-    try:
-        r = requests.post(
-            f'https://api.telegram.org/bot{TOKEN}/sendMessage',
-            json={'chat_id': CHAT, 'text': msg[:4000]},
-            timeout=12,
-        )
-        ok = r.status_code == 200
-        if not ok:
-            print(f'[TG-ERR] {r.status_code} {r.text[:160]}', flush=True)
-        return ok
-    except Exception as e:
-        print(f'[TG-EXC] {e}', flush=True)
-        return False
+    for _try in range(3):
+        try:
+            r = requests.post(
+                f'https://api.telegram.org/bot{TOKEN}/sendMessage',
+                json={'chat_id': CHAT, 'text': msg[:4000]},
+                timeout=12,
+            )
+            if r.status_code == 200:
+                return True
+            print(f'[TG-ERR] {r.status_code} {r.text[:160]} try={_try+1}', flush=True)
+            if r.status_code == 429:
+                try: _wait = int(r.json().get('parameters', {}).get('retry_after', 3))
+                except Exception: _wait = 3
+                time.sleep(min(_wait, 20) + 1); continue
+            if r.status_code >= 500:
+                time.sleep(2); continue
+            return False
+        except Exception as e:
+            print(f'[TG-EXC] {e} try={_try+1}', flush=True)
+            time.sleep(2)
+    return False
 
 def _extract_entry_sym(msg):
     m = re.search(r'\b([A-Z0-9]{1,10})/USDT\b', msg or '')
@@ -493,8 +501,11 @@ def send_tracking_message(uni):
     # v11.2: all records shown, same basis as report line; duplicates marked, never hidden
     groups = {'OPEN': [], 'TP': [], 'SL': [], 'EXPIRED': []}
     sym_count = {}
+    open_count = {}
     for rec in TRACKER['entries']:
         sym_count[rec.get('sym', '?')] = sym_count.get(rec.get('sym', '?'), 0) + 1
+        if rec.get('status', 'OPEN') == 'OPEN':
+            open_count[rec.get('sym', '?')] = open_count.get(rec.get('sym', '?'), 0) + 1
     for rec in TRACKER['entries']:
         sym = rec.get('sym', '?'); st = rec.get('status', 'OPEN')
         entry = float(rec.get('entry') or 0)
@@ -502,7 +513,7 @@ def send_tracking_message(uni):
         closed = st != 'OPEN'; xp = float(rec.get('exit_price') or 0)
         show = xp if (closed and xp) else px
         pnl = ((show - entry) / entry * 100.0) if entry and show else 0.0
-        dup = f" ⚠️مكررة×{sym_count[sym]}" if sym_count[sym] > 1 else ""
+        dup = f" ⚠️مكررة×{open_count[sym]}" if st == 'OPEN' and open_count.get(sym, 0) > 1 else ""
         line = f"{sym} ({rec.get('strat', '')}) دخول {fmt(entry)} | {'خروج' if closed and xp else 'دلوقتي'} {fmt(show) if show else '?'} | {pnl:+.1f}%{dup}"
         if st == 'OPEN': groups['OPEN'].append(line)
         elif st.startswith('TP'): groups['TP'].append(f"{st} " + line)
@@ -1188,7 +1199,15 @@ def main():
         report += f"ترتيب الدخول (الأفضل للأسوأ):\n{rank_lines}\n"
     if total < 90:
         report += f"⚠️ تحذير: الفحص خلص في {total:.0f}ث بس - المفروض 180-450ث.\n"
-    send(report, is_report=True)
+    _chunk = ''
+    for _ln in report.splitlines():
+        if _chunk and len(_chunk) + len(_ln) + 1 > 3500:
+            print('[REPORT-SENT]', _deliver_telegram(_chunk), flush=True); time.sleep(0.5); _chunk = _ln
+        else:
+            _chunk = (_chunk + '\n' + _ln) if _chunk else _ln
+    if _chunk:
+        print('[REPORT-SENT]', _deliver_telegram(_chunk), flush=True)
+    time.sleep(0.5)
     send_tracking_message(uni)
     if total < 90:
         print(f'FAIL-FAST: total {total:.0f}s < 90s', flush=True)
