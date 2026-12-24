@@ -36,6 +36,9 @@ jobs:
           restore-keys: |
             monitor-state-
 
+      - name: Clean tracker
+        run: python clean_tracker.py --file signal_tracker.json
+        
       - name: Run monitor
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
