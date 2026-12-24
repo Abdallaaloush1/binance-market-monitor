@@ -230,7 +230,7 @@ def is_blocked(msg):
     return False
 BTC_OK=[True]; BTC_STATE=['غير معروف']; UNI_CHG={}
 def final_chart_filter(base,msg):
-    # بوابة أخيرة: الاستراتيجية تقترح والشارت يحكم - لو الشارت بيقول هبوط تتلغي
+    # بوابة أخيرة: الاستراتيجية تقترح والشارت يحكم - لو الشارت بيقول هبوط أو نهاية موجة تتلغي
     try:
         head=msg.splitlines()[0] if msg else ''
         is_rev='REVERSAL' in head
@@ -239,16 +239,23 @@ def final_chart_filter(base,msg):
         price=c1[-1][3]
         cl1=[c[3] for c in c1]; cl4=[c[3] for c in c4]; cl15=[c[3] for c in c15]
         r1=rsi(cl1); r15=rsi(cl15)
-        # مقاومة قريبة فوق السعر لسه متكسرتش
-        # المقاومة القديمة بس: نستبعد آخر 3 شموع ساعة عشان قمة الكسر نفسه متلغيش الكسر
+        # مقاومة قديمة قريبة فوق السعر لسه متكسرتش
         hi24=max(c[1] for c in c1[-24:-3])
         broke=max(c[3] for c in c1[-3:])>hi24
-        # ذيل واحد مش مقاومة: لازم السعر يكون لمس المستوى ده في ساعتين مختلفتين على الاقل واترفض
         touches=sum(1 for c in c1[-24:-3] if c[1]>=hi24*0.998)
         if not broke and touches>=2 and price<hi24 and (hi24/price-1)*100<0.8:
             return f'مقاومة قديمة {fmt(hi24)} اتلمست {touches} مرات فوق السعر {(hi24/price-1)*100:.1f}% ولسه متكسرتش بقفلة ساعة'
-        if r1>78: return f'RSI ساعة {r1} تشبع شراء - الشارت بيقول ترييحة جاية'
-        if r15>85 and price>ema(cl15,25)*1.03: return f'RSI ربع ساعة {r15} والسعر ممتد فوق EMA25 - انفجار خلص مش بداية'
+        # تشديد تشبع الساعة لمنع الدخول في نهاية الموجة
+        if r1>73 and not is_rev:
+            return f'RSI ساعة {r1} قرب التشبع الشرائي - الشارت بيقول ترييحة جاية'
+        # تشديد الامتداد على 15 دقيقة
+        e25_15=ema(cl15,25)
+        if r15>76 and price>e25_15*1.02 and not is_rev:
+            return f'RSI ربع ساعة {r15} والسعر ممتد فوق EMA25 - موجة صعود متأخرة'
+        # رفض من قمة حديثة على 15 دقيقة (سحب من القمة بوضوح)
+        hi15_6=max(c[1] for c in c15[-6:])
+        if hi15_6>0 and (hi15_6-price)/hi15_6*100>=1.2 and r15>=65 and not is_rev:
+            return f'رفض من قمة 15د {fmt(hi15_6)} والسعر تراجع {(hi15_6-price)/hi15_6*100:.1f}% مع RSI {r15}'
         # اتجاه هابط على الساعة والاربع ساعات مع بعض (الريفيرسال مستثنى لانه بيشتري التشبع)
         down1=price<ema(cl1,25) and ema(cl1,7)<ema(cl1,25)
         down4=price<ema(cl4,25) and ema(cl4,7)<ema(cl4,25)
@@ -815,7 +822,9 @@ def run_catalyst(uni):
         avg_vol=sum(vols[-31:-7])/24; spike=vols[-1]/avg_vol if avg_vol>0 else 0
         r=rsi(closes); e25=ema(closes,25)
         _chg1h=(closes[-1]-closes[-2])/closes[-2]*100 if closes[-2] else 0
+        _chg4h=(closes[-1]/closes[-5]-1)*100 if len(closes)>=5 and closes[-5] else 0
         prior_hi=max(c[1] for c in cs[-25:-1])
+        prev_close=closes[-2] if len(closes)>=2 else 0
         if spike>=1.5:
             _cs15=get_klines(base+'USDT','15m',32); fresh+=1 if len(_cs15)>=24 else 0
         if spike>best:
@@ -823,23 +832,25 @@ def run_catalyst(uni):
             _why=[]
             if spike<2.0: _why.append(f"فوليوم {spike:.1f}x اقل من 2x للمراقبة")
             if _chg1h>=2.0: _why.append(f"السعر اتحرك {_chg1h:.1f}% في ساعة - مش تجميع هادي")
+            if _chg4h>6.0: _why.append(f"صعود 4س {_chg4h:.1f}% - موجة متأخرة")
             if price<prior_hi*0.98: _why.append(f"السعر {fmt(price)} لسه بعيد تحت قمة 24س {fmt(prior_hi)}")
             if r>68: _why.append(f"RSI {r} عالي")
             if price<=prior_hi: _why.append("لسه مكسرش قمة 24س عشان ENTRY")
             if danger(cs): _why.append("خطر امتداد/ذيل رفض")
-            if price>e25*1.08: _why.append("ممتد فوق EMA25 اكتر من 8%")
+            if price>e25*1.05: _why.append("ممتد فوق EMA25 اكتر من 5%")
             best_reason="متبعتتش عشان: "+" + ".join(_why) if _why else "كانت مؤهلة واتبعتت او اتمنعت بالتكرار"
         if spike>=2.0 and _chg1h<2.0 and prior_hi*0.98<=price<=prior_hi and r<=68 and len(watch)<3:
             send(f"📰 [CATALYST - WATCH] {base}/USDT | mexc\nالتقييم: 7/10 | السعر: {fmt(price)} - فوليوم {spike:.1f}x والسعر لسه تحت قمة 24 ساعة {fmt(prior_hi)}\nالمعنى: في حد بيجمع قبل الكسر، مستني إغلاق فوق {fmt(prior_hi)} - متدخلش دلوقتي") and watch.append(base+'/USDT')
             continue
         if spike<1.5 or _chg1h<1.0: continue
         bad=danger(cs)
-        clean=(not bad and price>prior_hi and r<=70 and price<=e25*1.08)
+        clean=(not bad and price>prior_hi and r<=68 and price<=e25*1.05 and _chg4h<=6.0)
         if clean and len(entries)<20:
             _gate=None
             if not PROOF.get('ok'): _gate='داتا الأسعار مفيهاش إجماع التشغيلة دي'
             elif BTC_RSI15[0] is not None and BTC_RSI15[0]>=72: _gate=f"BTC سخن RSI {BTC_RSI15[0]} على 15د - مطاردة كسر خطرة"
-            elif spike<3.0 and r>=65: _gate=f'فوليوم {spike:.1f}x بس و RSI {r} - استنى إعادة اختبار {fmt(prior_hi)}'
+            elif spike<3.0 and r>=64: _gate=f'فوليوم {spike:.1f}x بس و RSI {r} - استنى إعادة اختبار {fmt(prior_hi)}'
+            elif prev_close<=prior_hi*0.998: _gate=f'أول شمعة كسر بس لسه من غير تثبيت فوق {fmt(prior_hi)}'
             if _gate:
                 send(f"📰 [CATALYST - WATCH] {base}/USDT | okx\nالتقييم: 7/10 | السعر: {fmt(price)} - اتنزلت من ENTRY: {_gate}\nالتفاصيل: كسر قمة 24 ساعة {fmt(prior_hi)} + فوليوم {spike:.1f}x + RSI {r} - متدخلش دلوقتي") and watch.append(base+'/USDT')
                 continue
@@ -847,7 +858,7 @@ def run_catalyst(uni):
             stop=min(c[2] for c in cs[-4:])*0.997; risk=price-stop
             if risk<=0 or risk/price>0.06: continue
             t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5
-            send(f"📰 [CATALYST - ENTRY] {base}/USDT | mexc\nالتقييم: {score}/10 | استراتيجية: Catalyst - كسر نضيف\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: كسر قمة 24 ساعة {fmt(prior_hi)} بإغلاق + فوليوم {spike:.1f}x + سعر اتحرك {_chg1h:.1f}% في ساعة + RSI {r} + مش ممتد\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم") and entries.append(base+'/USDT')
+            send(f"📰 [CATALYST - ENTRY] {base}/USDT | mexc\nالتقييم: {score}/10 | استراتيجية: Catalyst - كسر نضيف\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: كسر قمة 24 ساعة {fmt(prior_hi)} بإغلاق مؤكد + فوليوم {spike:.1f}x + 4h +{_chg4h:.1f}% + RSI {r} + مش ممتد\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم") and entries.append(base+'/USDT')
     print(f'CAT DONE checked={checked} filtered={filtered} entries={len(entries)} watch={len(watch)}', flush=True)
     return {'checked':checked,'analyzed':analyzed,'filtered':filtered,'watchlist':watch,'entries':entries,'errors':0,'best':f'{best_sym} فوليوم {best:.1f}x','best_reason':best_reason,'fresh':fresh}
 
