@@ -186,9 +186,9 @@ def get_tickers():
                 if s.endswith('USDT'):
                     base = s[:-4]
                     add(base, float(t.get('lastPrice') or 0), float(t.get('quoteVolume') or 0))
-                    # v11.1 FIX: MEXC priceChangePercent is already a percentage (e.g. 3.5 not 0.035)
+                    # v11.2 FIX: MEXC priceChangePercent is already a percentage (e.g. 3.5 not 0.035)
                     raw_chg = float(t.get('priceChangePercent') or 0)
-                    uni[base]['chg'] = raw_chg * 100.0 if abs(raw_chg) < 1.0 else raw_chg
+                    uni[base]['chg'] = raw_chg * 100.0  # MEXC fraction: 0.004=0.4%, 1.5=150%
     except Exception as e:
         print(f'ticker mexc {e}')
     try:
@@ -269,7 +269,7 @@ def btc_note():
     try:
         d = requests.get('https://api.mexc.com/api/v3/ticker/24hr', params={'symbol': 'BTCUSDT'}, timeout=8).json()
         raw = float(d.get('priceChangePercent') or 0)
-        chg = raw * 100.0 if abs(raw) < 1.0 else raw
+        chg = raw * 100.0
         return f"BTC {chg:.2f}% (معلومة بس)"
     except Exception:
         return 'BTC غير متاح'
@@ -348,7 +348,7 @@ def save_tracker():
         print('[TRACKER-SAVE]', e, flush=True)
 
 def _dedup_vetoes_24h(now):
-    # v11.1 FIX: count unique (sym, short_reason) in the last 24h
+    # v11.2 FIX: count unique (sym, short_reason) in the last 24h
     seen = set()
     uniq = []
     for x in TRACKER.get('vetoes', []):
@@ -416,6 +416,11 @@ def update_and_summarize_tracker(uni):
     open_cnt = 0; tp1_cnt = 0; sl_cnt = 0; exp_cnt = 0
     events = []
     for rec in TRACKER['entries']:
+        if rec.get('status') == 'SL':
+            _e = float(rec.get('entry') or 0); _s = float(rec.get('stop') or 0); _x = float(rec.get('exit_price') or 0)
+            if not (0 < _s < _e) or (_x and _x > _s):
+                rec['status'] = 'OPEN'; rec.pop('closed_ts', None); rec.pop('exit_price', None); changed = True
+                print(f"[SL-INVALID-REOPEN] {rec.get('sym')} entry={_e} stop={_s} exit={_x}", flush=True)
         st = rec.get('status', 'OPEN')
         if st == 'OPEN':
             sym = rec.get('sym'); info = uni.get(sym)
@@ -427,12 +432,13 @@ def update_and_summarize_tracker(uni):
                 if t3 and px >= t3: new_st = 'TP3'
                 elif t2 and px >= t2: new_st = 'TP2'
                 elif t1 and px >= t1: new_st = 'TP1'
-                # v11.1 FIX: strict guard on SL — only trigger SL if stop < entry_px and px <= stop
+                # v11.2 FIX: strict guard on SL — only trigger SL if stop < entry_px and px <= stop
                 elif sl and 0 < sl < entry_px and px <= sl: new_st = 'SL'
                 if new_st:
                     rec['status'] = new_st
                     rec['closed_ts'] = now
                     rec['exit_price'] = px
+                    rec['close_reason'] = f'{new_st} px={px} stop={sl} t1={t1}'
                     changed = True
                     pnl_pct = (px - entry_px) / entry_px * 100.0
                     events.append((new_st, sym, rec.get('strat', 'ENTRY'), entry_px, px, pnl_pct))
@@ -485,38 +491,39 @@ def update_and_summarize_tracker(uni):
 
 def send_tracking_message(uni):
     now = int(time.time())
-    # v11.1 FIX: keep latest record per symbol for clean non-duplicated display
-    latest_by_sym = {}
-    for rec in TRACKER['entries']:
-        sym = rec.get('sym', '?')
-        prev = latest_by_sym.get(sym)
-        if not prev or rec.get('ts', 0) >= prev.get('ts', 0):
-            latest_by_sym[sym] = rec
-
+    # v11.2: all records shown, same basis as report line; duplicates marked, never hidden
     groups = {'OPEN': [], 'TP': [], 'SL': [], 'EXPIRED': []}
-    for sym, rec in latest_by_sym.items():
-        st = rec.get('status', 'OPEN')
+    sym_count = {}
+    for rec in TRACKER['entries']:
+        sym_count[rec.get('sym', '?')] = sym_count.get(rec.get('sym', '?'), 0) + 1
+    for rec in TRACKER['entries']:
+        sym = rec.get('sym', '?'); st = rec.get('status', 'OPEN')
         entry = float(rec.get('entry') or 0)
-        info = uni.get(sym)
-        px = float(info.get('price') or 0) if info else float(rec.get('exit_price') or 0)
-        pnl = ((px - entry) / entry * 100.0) if entry and px else 0.0
-        line = f"{sym} ({rec.get('strat', '')}) دخول {fmt(entry)} | دلوقتي {fmt(px) if px else '?'} | {pnl:+.1f}%"
+        info = uni.get(sym); px = float(info.get('price') or 0) if info else 0.0
+        closed = st != 'OPEN'; xp = float(rec.get('exit_price') or 0)
+        show = xp if (closed and xp) else px
+        pnl = ((show - entry) / entry * 100.0) if entry and show else 0.0
+        dup = f" ⚠️مكررة×{sym_count[sym]}" if sym_count[sym] > 1 else ""
+        line = f"{sym} ({rec.get('strat', '')}) دخول {fmt(entry)} | {'خروج' if closed and xp else 'دلوقتي'} {fmt(show) if show else '?'} | {pnl:+.1f}%{dup}"
         if st == 'OPEN': groups['OPEN'].append(line)
         elif st.startswith('TP'): groups['TP'].append(f"{st} " + line)
         elif st == 'SL': groups['SL'].append(line)
         elif st == 'EXPIRED': groups['EXPIRED'].append(line)
-
     veto_cnt = len(_dedup_vetoes_24h(now))
-    closed = len(groups['TP']) + len(groups['SL'])
-    win = f"{len(groups['TP']) / closed * 100:.0f}%" if closed else '—'
-    parts = [f"📋 تتبع الإشارات (أحدث حالة لكل عملة) | عملات {len(latest_by_sym)} | نسبة نجاح {win} | ملغاة 24س (فريدة) {veto_cnt}"]
+    closed_n = len(groups['TP']) + len(groups['SL'])
+    win = f"{len(groups['TP']) / closed_n * 100:.0f}%" if closed_n else '—'
+    parts = [f"📋 تتبع الإشارات بالأسماء | {len(TRACKER['entries'])} سجل / {len(sym_count)} عملة | نسبة نجاح {win} (نفس أساس التقرير) | ملغاة 24س (فريدة) {veto_cnt}"]
     for title, key in [('🟢 مفتوحة', 'OPEN'), ('✅ ضربت هدف', 'TP'), ('🛑 ضربت وقف', 'SL'), ('⌛ منتهية', 'EXPIRED')]:
-        parts.append(f"\n{title} ({len(groups[key])}):")
-        parts.extend(groups[key][-40:] if groups[key] else ['لا يوجد'])
-    msg = '\n'.join(parts)
-    for i in range(0, len(msg), 3500):
-        _deliver_telegram(msg[i:i + 3500])
-        time.sleep(0.5)
+        _syms = [ln.split(' ')[1] if key == 'TP' else ln.split(' ')[0] for ln in groups[key]]
+        parts.append(f"\n{title} ({len(groups[key])} سجل / {len(set(_syms))} عملة):")
+        parts.extend(groups[key] if groups[key] else ['لا يوجد'])
+    chunk = ''
+    for ln in parts:
+        if chunk and len(chunk) + len(ln) + 1 > 3500:
+            _deliver_telegram(chunk); time.sleep(0.5); chunk = ln
+        else:
+            chunk = (chunk + '\n' + ln) if chunk else ln
+    if chunk: _deliver_telegram(chunk)
 
 def send(msg, is_report=False):
     if not is_report and is_blocked(msg):
@@ -732,7 +739,7 @@ def run_money_flow(uni):
     checked = 0; analyzed = 0; filtered = 0; watch = []; entries = []; best = 0; best_sym = ''; best_reason = ''; grad_checked = 0; grad_near = ''; grad_near_score = -1; grad_near_sym = ''
     cands, filtered = ranked(uni, 250000, 200)
     for base, info in cands:
-        # v11.1 FIX: exclude BTC/ETH from Early Money Flow altcoin accumulation scan
+        # v11.2 FIX: exclude BTC/ETH from Early Money Flow altcoin accumulation scan
         if base in ('BTC', 'ETH'):
             continue
         checked += 1
@@ -1053,7 +1060,7 @@ def btc_analyze():
     return f"عرضي {price:.0f}، قاعدة {b_lo:.0f}-{b_hi:.0f}، RSI {r}", None
 
 def main():
-    print('START SCAN v11.1 SINGLE-FILE', flush=True)
+    print('START SCAN v11.2 SINGLE-FILE', flush=True)
     t0 = time.time(); load_tracker(); SENT.clear(); VETO_SEEN.clear(); VETOED_SYMS.clear()
     STATS.clear(); STATS.update({'entries': [], 'watchlist': [], 'blocked': [], 'vetoed': []})
     ENTRY_COUNT[0] = 0; ENTRY_RECORDS.clear()
@@ -1129,7 +1136,7 @@ def main():
     rev = results.get('REV', {}); et = results.get('ET', {}); mf = results.get('MF', {}); pp = results.get('PRE', {}); cat = results.get('CAT', {})
     gain = results.get('GAIN', {})
     total = time.time() - t0
-    report = f"⏱️ مدة الفحص الكلي: {total:.0f} ثانية - v11.1 (Pre-Pump 5 فريمات)\n\nتقرير تشخيص شموع OKX (احتياطي KuCoin/Bitget/MEXC) + تيكرز MEXC/Bitget - ملف واحد\n\n"
+    report = f"⏱️ مدة الفحص الكلي: {total:.0f} ثانية - v11.2 (Pre-Pump 5 فريمات)\n\nتقرير تشخيص شموع OKX (احتياطي KuCoin/Bitget/MEXC) + تيكرز MEXC/Bitget - ملف واحد\n\n"
     report += f"--- REVERSAL | كما هو دون تغيير ---\nمرشحة للفحص: {rev.get('checked',0)} | اتحلل فعلا بشموع كاملة: {rev.get('analyzed',0)} | المدة: {rev.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {rev.get('filtered',0)}\nمفيش نمط سويب + رفض 1H: {rev.get('fail_1h',0)} من اللي اتحلل (طبيعي - النمط نادر) | مفيش شموع كفاية: {rev.get('no_data',0)}\nدخول ENTRY: {len(rev.get('entries',[]))} | مراقبة WATCH: {len(rev.get('watchlist',[]))}" + (f"\n⚠️ خطأ: {rev['error']}" if rev.get('error') else '') + "\n\n"
     report += f"--- EARLY TREND | مستقل ---\nمرشحة للفحص: {et.get('checked',0)} | اتحلل فعلا: {et.get('analyzed',0)} | المدة: {et.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {et.get('filtered',0)}\nأخطاء: {et.get('errors',0)}\nمراقبة جديدة WATCH: {len(et.get('watchlist',[]))}\nدخول جديد ENTRY: {len(et.get('entries',[]))} | اقرب عملة: {et.get('best','-')} {et.get('best_reason','')}\n\n"
     report += f"WATCH أسماؤها بتظهر في آخر التقرير للتأكيد - من غير رسالة لوحدها\n\n--- EARLY MONEY FLOW | مستقل (بدون BTC/ETH) ---\nمرشحة للفحص: {mf.get('checked',0)} | اتحلل فعلا: {mf.get('analyzed',0)} | المدة: {mf.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {mf.get('filtered',0)}\nدخول جديد ENTRY: {len(mf.get('entries',[]))}\nمراقبة WATCH جديدة: {len(mf.get('watchlist',[]))} | اقرب بداية تجميع: {mf.get('best','-')} {mf.get('best_reason','')}\nزحف بدري: اتفحص 15د {mf.get('grad_checked',0)} عملة | اقرب زحف: {mf.get('grad_near','مفيش مرشح زحف')}\nقاعدة LIGHT: اتفحص {mf.get('base_checked',0)} عملة بره الكبار | اقرب قاعدة: {mf.get('base_near') or 'مفيش'}\n\n"
