@@ -410,9 +410,12 @@ def send(msg, is_report=False):
                 if _vkey not in VETO_SEEN:
                     VETO_SEEN.add(_vkey)
                     STATS['vetoed'].append(f"{m.group(1)}/USDT اتلغت [{_strat}]: {_veto}")
-                    TRACKER.setdefault('vetoes', []).append({'sym': m.group(1), 'reason': _veto, 'ts': int(time.time())})
-                    TRACKER['vetoes'] = TRACKER['vetoes'][-120:]
-                    save_tracker()
+                    _vlist = TRACKER.setdefault('vetoes', [])
+                    _now_ts = int(time.time())
+                    if not any(x.get('sym') == m.group(1) and (_now_ts - x.get('ts', 0)) < 6*3600 for x in _vlist):
+                        _vlist.append({'sym': m.group(1), 'reason': _veto, 'ts': _now_ts})
+                        TRACKER['vetoes'] = _vlist[-120:]
+                        save_tracker()
                 STATS['last_reason']='اتلغت بفلتر الشارت الأخير: '+_veto
                 print(f'[VETO] {m.group(1)} {_veto}',flush=True); return False
         # BTC معلومة تحت الإشارة بس - لا يمنع ENTRY ولا يغير التقييم
@@ -967,7 +970,8 @@ def main():
     _watch_cnt=len(STATS.get('watchlist',[]))
     _verdict=('مراقبة فقط' if (_entry_cnt==0 and _watch_cnt>=5) else ('انتظار/حذر' if _entry_cnt==0 else f'مراجعة {_entry_cnt} دخول'))
     _proof_tag='إجماع 5/5' if PROOF.get('ok') else 'إجماع ناقص'
-    report+=f"خلاصة: {_verdict} ({_proof_tag}) | أقرب: {_shot_near or '-'} | منع: {_veto_brief}\n"
+    _btc_warn=(f" | ⚠️ تحذير: BTC سخن RSI15={BTC_RSI15[0]:.1f}" if (BTC_RSI15[0] is not None and BTC_RSI15[0]>=80) else "")
+    report+=f"خلاصة: {_verdict} ({_proof_tag}){_btc_warn} | أقرب: {_shot_near or '-'} | منع: {_veto_brief}\n"
     report+=f"تتبع: {_tracker_line}\n"
     def _adj_score(rec):
         msg=rec.get('msg',''); adj=rec.get('score',0.0); notes=[]
@@ -977,7 +981,9 @@ def main():
             if risk>4: adj-=1.5; notes.append(f'وقف واسع {risk:.1f}%')
             elif risk>3.5: adj-=0.8; notes.append(f'وقف {risk:.1f}%')
             elif risk<2: adj+=0.5; notes.append(f'وقف ضيق {risk:.1f}%')
-        mr=re.search(r'RSI\s*([0-9.]+)',msg)
+        coin_part=msg.split('BTC دلوقتي:')[0]
+        m_det=re.search(r'التفاصيل:[^\n]*', coin_part)
+        mr=re.search(r'RSI[^0-9]{0,10}([0-9]+(?:\.[0-9]+)?)', m_det.group(0) if m_det else coin_part)
         if mr:
             r=float(mr.group(1))
             if r>=70: adj-=1.5; notes.append(f'RSI سخن {r:.0f}')
