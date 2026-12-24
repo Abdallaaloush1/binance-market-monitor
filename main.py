@@ -7,6 +7,37 @@ FAN={'PORTO','CITY','JUV','BAR','ATM','ACM','PSG','LAZIO','SANTOS','ALPINE','GAL
 FIAT={'BRL','TRY','EUR','GBP','JPY','AUD','CAD','CHF','INR','IDR','NGN','ARS','MXN','ZAR','PLN','UAH','RUB','KRW','VND','PHP','THB','MYR','SGD','HKD','TWD','PKR','BDT','KES','GHS','COP','PEN','CLP','EGP','AED','SAR','QAR','KWD'}
 STOCKS={'IBM','SPCX','OPENAI','ANTHROPIC','NVDA','GOOGL','GOOG','AAPL','MSFT','AMZN','META','TSLA','AMD','QQQ','SPY','SNDK','MSTR','COIN','HOOD'}
 SENT=set(); VETO_SEEN=set(); STATS={'entries':[],'watchlist':[],'blocked':[],'vetoed':[],'last_reason':''}; ENTRY_COUNT=[0]
+ENTRY_RECORDS = []
+def _deliver_telegram(msg):
+    if not TOKEN or not CHAT:
+        print('[TG-SKIP] missing TOKEN/CHAT', flush=True)
+        return False
+    try:
+        r = requests.post(
+            f'https://api.telegram.org/bot{TOKEN}/sendMessage',
+            json={'chat_id': CHAT, 'text': msg[:4000]},
+            timeout=12,
+        )
+        ok = r.status_code == 200
+        if not ok:
+            print(f'[TG-ERR] {r.status_code} {r.text[:160]}', flush=True)
+        return ok
+    except Exception as e:
+        print(f'[TG-EXC] {e}', flush=True)
+        return False
+def _extract_entry_sym(msg):
+    m = re.search(r'\b([A-Z0-9]{1,10})/USDT\b', msg or '')
+    return m.group(1) if m else 'UNKNOWN'
+def _extract_entry_strat(msg):
+    first = (msg or '').splitlines()[0] if msg else ''
+    m = re.search(r'\[(.*?)\]', first)
+    return m.group(1).strip() if m else 'ENTRY'
+def _extract_entry_score(msg):
+    m = re.search(r'التقييم:\s*([0-9]+(?:\.[0-9]+)?)\s*/\s*10', msg or '')
+    try:
+        return float(m.group(1)) if m else 0.0
+    except Exception:
+        return 0.0
 import json as _json, os as _os
 STATE={}
 try:
