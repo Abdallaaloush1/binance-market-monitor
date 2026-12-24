@@ -281,25 +281,61 @@ def record_tracked_signal(kind,msg):
 def update_and_summarize_tracker(uni):
     now=int(time.time()); changed=False
     open_cnt=0; tp1_cnt=0; sl_cnt=0; exp_cnt=0
+    events=[]
     for rec in TRACKER['entries']:
         st=rec.get('status','OPEN')
         if st=='OPEN':
             sym=rec.get('sym'); info=uni.get(sym)
             px=float(info.get('price') or 0) if info else 0.0
+            entry_px=float(rec.get('entry') or 0)
             if px>0:
                 t3=rec.get('t3'); t2=rec.get('t2'); t1=rec.get('t1'); sl=rec.get('stop')
-                if t3 and px>=t3: rec['status']='TP3'; changed=True
-                elif t2 and px>=t2: rec['status']='TP2'; changed=True
-                elif t1 and px>=t1: rec['status']='TP1'; changed=True
-                elif sl and px<=sl: rec['status']='SL'; changed=True
+                new_st=None
+                if t3 and px>=t3: new_st='TP3'
+                elif t2 and px>=t2: new_st='TP2'
+                elif t1 and px>=t1: new_st='TP1'
+                elif sl and px<=sl: new_st='SL'
+                if new_st:
+                    rec['status']=new_st
+                    rec['closed_ts']=now
+                    rec['exit_price']=px
+                    changed=True
+                    pnl_pct=((px-entry_px)/entry_px*100) if entry_px>0 else 0.0
+                    events.append((new_st, sym, rec.get('strat','ENTRY'), entry_px, px, pnl_pct))
             if rec.get('status')=='OPEN' and (now-rec.get('ts',now))>48*3600:
-                rec['status']='EXPIRED'; changed=True
+                rec['status']='EXPIRED'
+                rec['closed_ts']=now
+                changed=True
+                events.append(('EXPIRED', sym, rec.get('strat','ENTRY'), entry_px, px, 0.0))
         st=rec.get('status','OPEN')
         if st=='OPEN': open_cnt+=1
         elif st.startswith('TP'): tp1_cnt+=1
         elif st=='SL': sl_cnt+=1
         elif st=='EXPIRED': exp_cnt+=1
     if changed: save_tracker()
+    for ev_st, sym, strat, entry_px, px, pnl_pct in events:
+        if ev_st.startswith('TP'):
+            msg=(
+                f"✅ [صفقة نجحت - {ev_st}] {sym}/USDT\n"
+                f"الاستراتيجية: {strat}\n"
+                f"الدخول: {fmt(entry_px)} | السعر الحالي: {fmt(px)} | الربح: +{pnl_pct:.2f}%\n"
+                f"الحالة: ضربت {ev_st} — التزم بإدارة الأرباح ونقل الوقف"
+            )
+        elif ev_st=='SL':
+            msg=(
+                f"🛑 [صفقة ضربت وقف - SL] {sym}/USDT\n"
+                f"الاستراتيجية: {strat}\n"
+                f"الدخول: {fmt(entry_px)} | السعر الحالي: {fmt(px)} | الخسارة: {pnl_pct:.2f}%\n"
+                f"الحالة: خرجت على الوقف — راجع حد الخسارة اليومي"
+            )
+        else:
+            msg=(
+                f"⌛ [صفقة منتهية - 48h] {sym}/USDT\n"
+                f"الاستراتيجية: {strat}\n"
+                f"الدخول: {fmt(entry_px)} | انتهت صلاحية التتبع بعد 48 ساعة"
+            )
+        _deliver_telegram(msg)
+        time.sleep(0.5)
     recent_w=[x.get('sym') for x in TRACKER['watches'] if (now-x.get('ts',now))<=6*3600]
     uniq_w=[]
     for s in recent_w:
@@ -311,6 +347,7 @@ def update_and_summarize_tracker(uni):
         f"ENTRY محفوظة: {len(TRACKER['entries'])} (مفتوح {open_cnt} | أهداف {tp1_cnt} | وقف {sl_cnt} | منتهي {exp_cnt} | نسبة نجاح {win_rate}) | "
         f"WATCH آخر 6س: {', '.join(uniq_w[:8]) if uniq_w else 'لا يوجد'} | ملغاة 24س: {veto_cnt}"
     )
+
 
 def send(msg, is_report=False):
     if not is_report and is_blocked(msg): STATS['blocked'].append(msg[:60]); print(f'[BLOCKED] {msg[:80]}',flush=True); return False
@@ -349,23 +386,28 @@ def send(msg, is_report=False):
                 STATS['last_reason']=f'اتبعتت من {_age/60:.0f} دقيقة ولسه في حارس 4 ساعات'; print(f'[DEDUP-4H] {key}',flush=True); return False
             SENT.add(key)
         if kind=='ENTRY':
-            if ENTRY_COUNT[0]>=3: STATS['last_reason']='وصلنا حد 3 ENTRY في التشغيلة'; return False
             ENTRY_COUNT[0]+=1; STATS['entries'].append(msg.splitlines()[0][:80] if msg.splitlines() else msg[:60])
         if kind=='WATCH':
             if len(STATS['watchlist'])>=10: print(f'[CAP] WATCH وصل 10، الرسالة دي متبعتتش: {msg[:80]}',flush=True); return False
             STATS['watchlist'].append(msg.splitlines()[0][:80] if msg.splitlines() else msg[:60])
     if not is_report and 'BTC/USDT' not in msg:
         msg=msg+f"\nBTC دلوقتي: {BTC_STATE[0]}"
-    print(f'[SEND] {msg[:120]}', flush=True)
-    if not TOKEN or not CHAT: print('[TELEGRAM] مفيش TOKEN/CHAT - الرسالة متبعتتش',flush=True); return False
-    try:
-        _r=requests.post(f'https://api.telegram.org/bot{TOKEN}/sendMessage', json={'chat_id':CHAT,'text':msg}, timeout=15)
-        if _r.status_code!=200: print(f'[TELEGRAM FAIL] {_r.status_code} {_r.text[:200]}',flush=True); return False
-    except Exception as e: print(f'[TELEGRAM FAIL] {e}',flush=True); return False
-    if not is_report and m:
+    if not is_report and kind=='ENTRY':
+        rec={
+            'sym': _extract_entry_sym(msg),
+            'strat': _extract_entry_strat(msg),
+            'score': _extract_entry_score(msg),
+            'head': msg.splitlines()[0][:80] if msg.splitlines() else msg[:60],
+            'msg': msg,
+            'key': (m.group(1)+':'+kind) if m else None,
+        }
+        ENTRY_RECORDS.append(rec)
+        print(f"[ENTRY-QUEUED] {rec['sym']} score={rec['score']} strat={rec['strat']}", flush=True)
+        return True
+    ok=_deliver_telegram(msg)
+    if ok and not is_report and m:
         STATE[m.group(1)+':'+kind]=time.time(); save_state()
-        if kind=='ENTRY': record_tracked_signal('ENTRY',msg)
-    return True
+    return ok
 def analyze_tf(cs):
     if not cs or len(cs)<25: return None
     closes=[c[3] for c in cs]; last=cs[-1]; o,h,l,cl,v=last; rng=(h-l) or 1
@@ -421,7 +463,7 @@ def run_reversal(uni):
             if len(_cs4)>=30:
                 _cl4=[c[3] for c in _cs4]
                 if _cl4[-1]<ema(_cl4,50) and rsi(_cl4)<42: _rev_ok=False  # نزول 4 ساعات لسه شغال، السويب سكينة
-        if passed>=4 and sweep and reject and vol_ok and _near_sweep and _not_chasing and _rev_ok and len(entries)<2:
+        if passed>=4 and sweep and reject and vol_ok and _near_sweep and _not_chasing and _rev_ok and len(entries)<20:
             trs=[]
             for i in range(1,len(cs)): trs.append(max(cs[i][1]-cs[i][2],abs(cs[i][1]-cs[i-1][3]),abs(cs[i][2]-cs[i-1][3])))
             a=sum(trs[-14:])/14 if len(trs)>=14 else 0
@@ -474,7 +516,7 @@ def run_early_trend(uni):
                 _cl4=[c[3] for c in _c4]
                 if price<ema(_cl4,25) and rsi(_cl4)<45: _et_ok=False
         if passed>=5 and not _et_ok and base==best_sym: best_reason='متبعتتش ENTRY عشان 4 ساعات نازل تحت EMA25 وRSI ضعيف - ترييحة في نزول مش بداية'
-        if passed>=5 and _et_ok and len(entries)<2:
+        if passed>=5 and _et_ok and len(entries)<20:
             stop=low20*0.995; risk=price-stop
             if risk>price*0.045:
                 if base==best_sym: best_reason=f'متبعتتش ENTRY عشان الوقف بعيد {risk/price*100:.1f}% عن الدخول - مخاطرة مرفوضة'
@@ -521,7 +563,7 @@ def run_money_flow(uni):
                 if _gscore>grad_near_score: grad_near_score=_gscore; grad_near=f"{base} {_gscore}/4 صعود6س {_chg15:.1f}% قيعان {_hl15} فوليوم {_vr:.1f}x اكبر شمعة {_big:.1f}%"
                 if _gscore==4:
                     _cstop=min(_l15[-12:])*0.995; _crisk=price-_cstop
-                    if 0<_crisk/price<=0.045 and len(entries)<2:
+                    if 0<_crisk/price<=0.045 and len(entries)<20:
                         _ct1=price+_crisk*1.5; _ct2=price+_crisk*3; _ct3=price+_crisk*5
                         _csent=send(f"🐢 [زحف بدري - ENTRY] {base}/USDT | mexc\nالتقييم: 8/10 | استراتيجية: زحف كامل 4/4 - صعود هادي قبل الطيران\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(_cstop)}\nهدف 1: {fmt(_ct1)} | هدف 2: {fmt(_ct2)} | هدف 3: {fmt(_ct3)}\nالتفاصيل: طلعت {_chg15:.1f}% في 6 ساعات على الهادي + قيعان أعلى {_hl15} مرات على 15 دقيقة + فوليوم بيزيد على الهادي {_vr:.1f}x + اكبر شمعة {_big:.1f}% بس مفيش شمعة واحدة طيرتها\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم")
                         if _csent: entries.append(base+'/USDT')
@@ -552,7 +594,7 @@ def run_money_flow(uni):
         _early_pts=sum([_run96<=16,_chg4d<=6,_rng24<=6.5,_compress,_vol_pick,_buy12,_obv>0,_no_new_low and _hl,_rsi_turn,_ema_flat and _upper24])
         if _early_pts>best: best=_early_pts; best_sym=base
         _early_confirm=cs[-1][3]>cs[-1][0] and price>closes[-4]
-        if _early_pts>=8 and _early_confirm and _run96<=16 and len(entries)<2:
+        if _early_pts>=8 and _early_confirm and _run96<=16 and len(entries)<20:
             stop=_lo24*0.995; risk=price-stop
             if 0<risk/price<=0.045:
                 t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5
@@ -593,7 +635,7 @@ def run_money_flow(uni):
         _prior_run=(price/_prior_low-1)*100 if _prior_low else 0
         _not_after_pump=_prior_run<=18  # قاعدة بعد صعود كبير = توزيع محتمل مش تجميع TAO
         _tao=_not_after_pump and _rng<=0.035 and _grad>=1.3 and 50<=r<=68 and _higher_lows and _upper_base and _buy_vol and _trend and _confirm and _not_extended
-        if _tao and not _was and len(entries)<2:
+        if _tao and not _was and len(entries)<20:
             stop=base_lo*0.995; risk=price-stop
             if risk<=0 or risk/price>0.04: continue
             t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5; _score=7+(1 if _grad>=1.8 else 0)+(1 if _rng<=0.02 and _green_vol>_red_vol*1.6 else 0)
@@ -617,7 +659,7 @@ def run_money_flow(uni):
             continue
         prior_hi=max(c[1] for c in cs[-27:-3])
         score=7+(1 if crash>=50 else 0)+(1 if vx>=1.6 else 0)
-        if price>prior_hi*1.005 and vx>=1.4 and len(entries)<2 and not danger(cs):
+        if price>prior_hi*1.005 and vx>=1.4 and len(entries)<20 and not danger(cs):
             stop=min(c[2] for c in cs[-6:])*0.997; risk=price-stop
             if risk<=0 or risk/price>0.06: continue
             t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5
@@ -627,7 +669,7 @@ def run_money_flow(uni):
     # --- قاعدة LIGHT: قاعدة ايام هادية بره الكبار، كسر سقفها بفوليوم بيصحى ---
     _seen={b for b,_ in cands}; _extra,_=ranked(uni,50000,400); _base_checked=0; _base_near=''; _base_near_score=-1
     for base,info in _extra:
-        if base in _seen or len(entries)>=2: continue
+        if base in _seen: continue
         if not (-3<=info.get('chg',0)<=9): continue
         cs=get_klines(base+'USDT','60m',120)
         if len(cs)<96: continue
@@ -671,7 +713,7 @@ def run_pre_pump(uni):
         _d_lo=min(c[2] for c in csD[-14:]); _d_run=(price/_d_lo-1)*100 if _d_lo else 99
         if _d_run>20: passed=min(passed,2)  # طلعت 20%+ من قاع اسبوعين، دي مش بداية، دي بعد الطلعة
         if passed==3: near.append(f'{base}:{passed}')
-        if passed>=4 and not danger(cs1) and len(entries)<2:
+        if passed>=4 and not danger(cs1) and len(entries)<20:
             low1=min(c[2] for c in cs1[-6:]); stop=low1*0.995; risk=price-stop
             if risk<=0 or risk/price<0.003 or risk/price>0.04: continue
             _gates=[n for n,ok in [('5m تجميع',g5),('15m ترند بدأ',g15),('1h مشترين',g1),('4h اتجاه معانا',g4),('1D مش قمة',gD)] if ok]
@@ -695,7 +737,7 @@ def run_gainers(uni):
         closes=[c[3] for c in cs]; price=closes[-1]; e20=ema(closes,20); r=rsi(closes)
         # ترييحة: السعر قرب EMA20 بعد صعود، و RSI برد
         _near=(e20*0.98<=price<=e20*1.005) if e20 else False  # ترييحة حقيقية: عند EMA20 او تحتها بحاجة بسيطة، مش فوقها
-        if _near and 45<=r<=65 and not danger(cs) and len(entries)<2:
+        if _near and 45<=r<=65 and not danger(cs) and len(entries)<20:
             stop=e20*0.985; risk=price-stop
             if risk<=0: continue
             t1=price+risk*1.5; t2=price+risk*3; t3=price+risk*5; _score=7+(1 if e20>ema(closes[:-1],20) else 0)+(1 if cs[-1][3]>cs[-1][0] and 50<=r<=60 else 0)
@@ -737,7 +779,7 @@ def run_catalyst(uni):
         if spike<1.5 or _chg1h<1.0: continue
         bad=danger(cs)
         clean=(not bad and price>prior_hi and r<=70 and price<=e25*1.08)
-        if clean and len(entries)<2:
+        if clean and len(entries)<20:
             _gate=None
             if not PROOF.get('ok'): _gate='داتا الأسعار مفيهاش إجماع التشغيلة دي'
             elif BTC_RSI15[0] is not None and BTC_RSI15[0]>=72: _gate=f"BTC سخن RSI {BTC_RSI15[0]} على 15د - مطاردة كسر خطرة"
@@ -793,7 +835,7 @@ def btc_analyze():
 
 def main():
     print('START SCAN SINGLE-FILE - NO IMPORTS - OLD FILES IGNORED', flush=True)
-    t0=time.time(); load_tracker(); SENT.clear(); VETO_SEEN.clear(); STATS.clear(); STATS.update({'entries':[],'watchlist':[],'blocked':[],'vetoed':[]}); ENTRY_COUNT[0]=0
+    t0=time.time(); load_tracker(); SENT.clear(); VETO_SEEN.clear(); STATS.clear(); STATS.update({'entries':[],'watchlist':[],'blocked':[],'vetoed':[]}); ENTRY_COUNT[0]=0; ENTRY_RECORDS.clear()
     fetch_proof_prices()
     uni=get_tickers(); UNI_CHG.clear(); UNI_CHG.update({k:v.get('chg',0) for k,v in uni.items()})
     _btc_cs=get_klines('BTCUSDT','60m',30)
@@ -823,7 +865,7 @@ def main():
     report=f"⏱️ مدة الفحص الكلي: {total:.0f} ثانية - الطبيعي حسب عدد المرشحين (Pre-Pump 5 فريمات)\n\nتقرير تشخيص شموع OKX (احتياطي KuCoin/Bitget/MEXC) + تيكرز MEXC/Bitget - ملف واحد\n\n"
     report+=f"--- REVERSAL | كما هو دون تغيير ---\nمرشحة للفحص: {rev.get('checked',0)} | اتحلل فعلا بشموع كاملة: {rev.get('analyzed',0)} | المدة: {rev.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {rev.get('filtered',0)}\nمفيش نمط سويب + رفض 1H: {rev.get('fail_1h',0)} من اللي اتحلل (طبيعي - النمط نادر) | مفيش شموع كفاية: {rev.get('no_data',0)}\nدخول ENTRY: {len(rev.get('entries',[]))} | مراقبة WATCH: {len(rev.get('watchlist',[]))}" + (f"\n⚠️ خطأ: {rev['error']}" if rev.get('error') else '') + "\n\n"
     report+=f"--- EARLY TREND | مستقل ---\nمرشحة للفحص: {et.get('checked',0)} | اتحلل فعلا: {et.get('analyzed',0)} | المدة: {et.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {et.get('filtered',0)}\nأخطاء: {et.get('errors',0)}\nمراقبة جديدة WATCH: {len(et.get('watchlist',[]))}\nدخول جديد ENTRY: {len(et.get('entries',[]))} | اقرب عملة: {et.get('best','-')} {et.get('best_reason','')}\n\n"
-    report+=f"WATCH أسماؤها بتظهر في آخر التقرير للتأكيد - من غير رسالة لوحدها\n\n--- EARLY MONEY FLOW | مستقل ---\nمرشحة للفحص: {mf.get('checked',0)} | اتحلل فعلا: {mf.get('analyzed',0)} | المدة: {mf.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {mf.get('filtered',0)}\nدخول جديد ENTRY: {len(mf.get('entries',[]))}\nمراقبة WATCH جديدة: {len(mf.get('watchlist',[]))} | اقرب بداية تجميع: {mf.get('best','-')} {mf.get('best_reason','')}\nزحف بدري: اتفحص 15د {mf.get('grad_checked',0)} عملة | اقرب زحف: {mf.get('grad_near','مفيش مرشح زحف')}\nقاعدة LIGHT: اتفحص {mf.get('base_checked',0)} عملة بره الكبار | اقرب قاعدة: {mf.get('base_near') or ('متفحصتش عشان حد 2 دخول Money Flow اكتمل قبلها' if len(mf.get('entries',[]))>=2 else 'مفيش')}\n\n"
+    report+=f"WATCH أسماؤها بتظهر في آخر التقرير للتأكيد - من غير رسالة لوحدها\n\n--- EARLY MONEY FLOW | مستقل ---\nمرشحة للفحص: {mf.get('checked',0)} | اتحلل فعلا: {mf.get('analyzed',0)} | المدة: {mf.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {mf.get('filtered',0)}\nدخول جديد ENTRY: {len(mf.get('entries',[]))}\nمراقبة WATCH جديدة: {len(mf.get('watchlist',[]))} | اقرب بداية تجميع: {mf.get('best','-')} {mf.get('best_reason','')}\nزحف بدري: اتفحص 15د {mf.get('grad_checked',0)} عملة | اقرب زحف: {mf.get('grad_near','مفيش مرشح زحف')}\nقاعدة LIGHT: اتفحص {mf.get('base_checked',0)} عملة بره الكبار | اقرب قاعدة: {mf.get('base_near') or 'مفيش'}\n\n"
     report+=f"--- PRE-PUMP | مستقل - تحليل 5 فريمات مش نسبة ---\nمرشحة للفحص: {pp.get('checked',0)} | اتحلل فعلا: {pp.get('analyzed',0)} | المدة: {pp.get('duration_s','?')}ث\nاتخطى قبل الفحص (مش عملات/فوليوم قليل): {pp.get('filtered',0)}\nدخول جديد ENTRY: {len(pp.get('entries',[]))} | مراقبة WATCH: {len(pp.get('watchlist',[]))}\n\n"
     report+=f"--- CATALYST | مستقل ---\nمرشحة للفحص: {cat.get('checked',0)} | اتحلل فعلا: {cat.get('analyzed',0)} | المدة: {cat.get('duration_s','?')}ث\nاتخطى قبل الفحص (مش عملات/فوليوم قليل): {cat.get('filtered',0)}\nدخول جديد ENTRY: {len(cat.get('entries',[]))} | مراقبة WATCH: {len(cat.get('watchlist',[]))} | اعلى فوليوم مفاجئ: {cat.get('best','-')} {cat.get('best_reason','')} | اتفحص 15د فريش {cat.get('fresh',0)} عملة فوليومها عالي\n\n"
     gain=results.get('GAIN',{}); _maxchg=max([v.get('chg',0) for k,v in uni.items() if not is_bad(k) and v['vol']>=250000],default=0); report+=f"--- GAINERS | مستقل - طلعت وبتعمل ترييحة ---\nمرشحة للفحص: {gain.get('checked',0)} | اتحلل فعلا: {gain.get('analyzed',0)} | دخول جديد ENTRY: {len(gain.get('entries',[]))} | مراقبة WATCH: {len(gain.get('watchlist',[]))} | اعلى صعود 24h بفوليوم كفاية: {_maxchg:.1f}%\n\n"
@@ -859,6 +901,24 @@ def main():
     _proof_tag='إجماع 5/5' if PROOF.get('ok') else 'إجماع ناقص'
     report+=f"خلاصة: {_verdict} ({_proof_tag}) | أقرب: {_shot_near or '-'} | منع: {_veto_brief}\n"
     report+=f"تتبع: {_tracker_line}\n"
+    ranked_entries=sorted(ENTRY_RECORDS, key=lambda x: (-x.get('score',0.0), x.get('sym','')))
+    delivered_entries=[]
+    for idx, rec in enumerate(ranked_entries, start=1):
+        emsg=f"🏅 ترتيب الدخول: #{idx} من {len(ranked_entries)} (التقييم {rec.get('score',0.0):.1f}/10)\n" + rec['msg']
+        if _deliver_telegram(emsg):
+            delivered_entries.append(rec)
+            if rec.get('key'):
+                STATE[rec['key']]=time.time()
+            record_tracked_signal('ENTRY', rec['msg'])
+            time.sleep(0.6)
+    if delivered_entries:
+        save_state()
+    if ranked_entries:
+        rank_lines="\n".join(
+            f"{i}. {r['sym']} — {r['score']:.1f}/10 ({r['strat']})"
+            for i, r in enumerate(ranked_entries, start=1)
+        )
+        report+=f"ترتيب الدخول (الأفضل للأسوأ):\n{rank_lines}\n"
     if total<90: report+=f"⚠️ تحذير: الفحص خلص في {total:.0f}ث بس - المفروض 180-450ث.\n"
     send(report, is_report=True)
     if total<90:
