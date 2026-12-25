@@ -468,6 +468,7 @@ def _fmt_duration(start_ts, end_ts):
 def update_and_summarize_tracker(uni):
     now = int(time.time()); changed = False
     # تنضيف مرة واحدة: سجلات S وRBN القديمة (قبل 25-12-2026) تتشال من التتبع، الجديد بعد كده عادي
+    update_shadow(uni)
     _before = len(TRACKER['entries'])
     TRACKER['entries'] = [r for r in TRACKER['entries'] if not (str(r.get('sym', '')).upper() in ('S', 'RBN') and int(r.get('ts') or 0) < 1798203600)]
     if len(TRACKER['entries']) != _before:
@@ -1153,6 +1154,63 @@ def run_catalyst(uni):
     return {'checked': checked, 'analyzed': analyzed, 'filtered': filtered, 'watchlist': watch, 'entries': entries, 'errors': 0, 'best': f'{best_sym} فوليوم {best:.1f}x', 'best_reason': best_reason, 'fresh': fresh}
 
 
+
+def register_shadow(strat, sym, price, inval, target):
+    # تتبع ظل لاستراتيجيات الرصد: نسجل المراقبة ونتابع نتيجتها من غير دخول حقيقي
+    try:
+        sh = TRACKER.setdefault('shadow', [])
+        if any(x.get('sym') == sym and x.get('strat') == strat and x.get('status') == 'OPEN' for x in sh):
+            return
+        sh.append({'sym': sym, 'strat': strat, 'ts': int(time.time()), 'price': float(price),
+                   'inval': float(inval), 'target': float(target), 'status': 'OPEN',
+                   'mfe': 0.0, 'mae': 0.0, 'last_check_ts': int(time.time())})
+        TRACKER['shadow'] = sh[-120:]
+        save_tracker()
+    except Exception:
+        pass
+
+def update_shadow(uni):
+    sh = TRACKER.get('shadow', [])
+    if not sh: return
+    now = int(time.time()); changed = False
+    for rec in sh:
+        if rec.get('status') != 'OPEN': continue
+        sym = rec.get('sym'); entry = float(rec.get('price') or 0)
+        inval = float(rec.get('inval') or 0); target = float(rec.get('target') or 0)
+        _since = int(rec.get('last_check_ts') or rec.get('ts') or now)
+        _n = min(192, max(5, (now - _since) // 900 + 2))
+        cs = get_klines(str(sym) + 'USDT', '15m', int(_n)) if sym else []
+        rec['last_check_ts'] = now; changed = True
+        for o, h, l, c, v in cs:
+            if entry > 0:
+                rec['mfe'] = max(float(rec.get('mfe') or 0), (h / entry - 1) * 100)
+                rec['mae'] = min(float(rec.get('mae') or 0), (l / entry - 1) * 100)
+            if target and h >= target:
+                rec['status'] = 'WIN'; rec['closed_ts'] = now; break
+            if inval and l <= inval:
+                rec['status'] = 'LOSS'; rec['closed_ts'] = now; break
+        if rec.get('status') == 'OPEN' and now - int(rec.get('ts') or now) > 48 * 3600:
+            rec['status'] = 'EXPIRED'; rec['closed_ts'] = now
+    if changed: save_tracker()
+
+def shadow_summary():
+    sh = TRACKER.get('shadow', [])
+    if not sh: return 'تتبع ظل الرصد: لسه مفيش حالات'
+    parts = []
+    for strat in ('SMC', 'WYCKOFF'):
+        rows = [x for x in sh if x.get('strat') == strat]
+        if not rows: continue
+        win = sum(1 for x in rows if x.get('status') == 'WIN')
+        loss = sum(1 for x in rows if x.get('status') == 'LOSS')
+        exp = sum(1 for x in rows if x.get('status') == 'EXPIRED')
+        opn = sum(1 for x in rows if x.get('status') == 'OPEN')
+        closed = win + loss
+        rate = f"{win / closed * 100:.0f}%" if closed else 'لسه'
+        _mfe = [float(x.get('mfe') or 0) for x in rows if x.get('status') != 'OPEN']
+        _avg = f" | متوسط اعلى صعود {sum(_mfe) / len(_mfe):+.1f}%" if _mfe else ''
+        parts.append(f"{strat}: {len(rows)} حالة (نجحت {win} | فشلت {loss} | انتهت {exp} | شغالة {opn} | نسبة {rate}{_avg})")
+    return 'تتبع ظل الرصد: ' + ' | '.join(parts) if parts else 'تتبع ظل الرصد: لسه مفيش حالات'
+
 def run_smc(uni):
     # SMC مرحلة 1: رصد فقط. سويب قاع + استرجاع + CHoCH على 15د = WATCH صامتة، مفيش ENTRY
     checked = 0; analyzed = 0; watch = []; entries = []
@@ -1219,7 +1277,7 @@ def run_smc(uni):
         _zone_s = f'{fmt(_zone[0])}-{fmt(_zone[1])}' if _zone else 'مش واضحة'
         _zone_name = 'FVG' if _fvg else 'Order Block'
         if len(watch) < 5:
-            send(f"🧩 [SMC - WATCH] {base}/USDT | mexc\nالتقييم: {score}/10 | السعر: {fmt(price)} - سويب قاع {fmt(_sw_low)} واسترجاع + CHoCH فوق {fmt(_minor_hi)} على 15د\nمنطقة الرجوع ({_zone_name}): {_zone_s} | الابطال: قفلة 15د تحت {fmt(_sw_low)}\nالتفاصيل: شمعة كسر جسم {_body:.2f}% وفوليوم {_vx:.1f}x + RSI {r} + فوق قاع السويب {_ext:.1f}% بس\nالمعنى: مرحلة رصد بس، مستني رجوع للمنطقة وتأكيد - متدخلش دلوقتي") and watch.append(base + '/USDT')
+            send(f"🧩 [SMC - WATCH] {base}/USDT | mexc\nالتقييم: {score}/10 | السعر: {fmt(price)} - سويب قاع {fmt(_sw_low)} واسترجاع + CHoCH فوق {fmt(_minor_hi)} على 15د\nمنطقة الرجوع ({_zone_name}): {_zone_s} | الابطال: قفلة 15د تحت {fmt(_sw_low)}\nالتفاصيل: شمعة كسر جسم {_body:.2f}% وفوليوم {_vx:.1f}x + RSI {r} + فوق قاع السويب {_ext:.1f}% بس\nالمعنى: مرحلة رصد بس، مستني رجوع للمنطقة وتأكيد - متدخلش دلوقتي") and (watch.append(base + '/USDT'), register_shadow('SMC', base, price, _sw_low, price + 2 * (price - _sw_low)))
     print(f'SMC DONE checked={checked} analyzed={analyzed} watch={len(watch)}', flush=True)
     return {'checked': checked, 'analyzed': analyzed, 'filtered': filtered, 'watchlist': watch, 'entries': entries, 'errors': 0, 'best': best, 'best_reason': best_reason}
 
@@ -1277,7 +1335,7 @@ def run_wyckoff(uni):
         if _touches >= 3: score += 1
         if r <= 58: score += 1
         if len(watch) < 5:
-            send(f"🌊 [WYCKOFF SPRING - WATCH] {base}/USDT | mexc\nالتقييم: {score}/10 | السعر: {fmt(price)} - قاعدة { _width:.1f}% دعم {fmt(_sup)} اتلمس {_touches} مرات وسقف {fmt(_res)}\nSpring: كسر كاذب لقاع {fmt(_sp_low)} واسترجاع فوق الدعم + {'SOS فوق نص القاعدة ' + fmt(_mid) if _sos else 'اختبار ثانوي بقاع اعلى'}\nالتفاصيل: فوليوم {_vx:.1f}x + RSI {r} + فوق الدعم {_ext:.1f}% بس | الابطال: قفلة ساعة تحت {fmt(_sp_low)}\nالمعنى: مرحلة رصد بس، مستني تأكيد وكسر السقف - متدخلش دلوقتي") and watch.append(base + '/USDT')
+            send(f"🌊 [WYCKOFF SPRING - WATCH] {base}/USDT | mexc\nالتقييم: {score}/10 | السعر: {fmt(price)} - قاعدة { _width:.1f}% دعم {fmt(_sup)} اتلمس {_touches} مرات وسقف {fmt(_res)}\nSpring: كسر كاذب لقاع {fmt(_sp_low)} واسترجاع فوق الدعم + {'SOS فوق نص القاعدة ' + fmt(_mid) if _sos else 'اختبار ثانوي بقاع اعلى'}\nالتفاصيل: فوليوم {_vx:.1f}x + RSI {r} + فوق الدعم {_ext:.1f}% بس | الابطال: قفلة ساعة تحت {fmt(_sp_low)}\nالمعنى: مرحلة رصد بس، مستني تأكيد وكسر السقف - متدخلش دلوقتي") and (watch.append(base + '/USDT'), register_shadow('WYCKOFF', base, price, _sp_low, _res))
     print(f'WYCKOFF DONE checked={checked} analyzed={analyzed} watch={len(watch)}', flush=True)
     return {'checked': checked, 'analyzed': analyzed, 'filtered': filtered, 'watchlist': watch, 'entries': entries, 'errors': 0, 'best': best, 'best_reason': best_reason}
 
@@ -1408,6 +1466,7 @@ def main():
     report += f"--- GAINERS | مستقل - بداية انطلاق + تأكيد سيولة وفوليوم ---\nمرشحة للفحص: {gain.get('checked',0)} | اتحلل فعلا: {gain.get('analyzed',0)} | دخول جديد ENTRY: {len(gain.get('entries',[]))} | مراقبة WATCH: {len(gain.get('watchlist',[]))} | اعلى صعود 24h بفوليوم كفاية: {_maxchg:.1f}%\n\n"
     report += f"--- SMC | مرحلة 1 رصد فقط - سويب + CHoCH على 15د، مفيش ENTRY ---\nمرشحة للفحص: {smc.get('checked',0)} | اتحلل فعلا: {smc.get('analyzed',0)} | المدة: {smc.get('duration_s','?')}ث\nمراقبة WATCH جديدة: {len(smc.get('watchlist',[]))} | اقرب حالة: {smc.get('best') or 'لا يوجد'} {smc.get('best_reason','')}\n\n"
     report += f"--- WYCKOFF | رصد فقط - Spring + SOS على ساعة، مفيش ENTRY ---\nمرشحة للفحص: {wyk.get('checked',0)} | اتحلل فعلا: {wyk.get('analyzed',0)} | المدة: {wyk.get('duration_s','?')}ث\nمراقبة WATCH جديدة: {len(wyk.get('watchlist',[]))} | اقرب حالة: {wyk.get('best') or 'لا يوجد'} {wyk.get('best_reason','')}\n\n"
+    report += shadow_summary() + "\n\n"
     report += f"MACRO: BTC {BTC_STATE[0]} | {get_macro()}\n"
     _wn = STATS.get('watchlist', [])
     _w_syms = []
