@@ -41,7 +41,7 @@ jobs:
         run: |
           if [ -f signal_tracker.json ]; then
             cp signal_tracker.json signal_tracker.json.bak || true
-            python clean_tracker.py --file signal_tracker.json --max-age-hours 48 || true
+            python clean_tracker.py --file signal_tracker.json --max-age-hours 87600 || true
           fi
 
       - name: Run monitor
