@@ -429,26 +429,37 @@ def update_and_summarize_tracker(uni):
                 rec['status'] = 'OPEN'; rec.pop('closed_ts', None); rec.pop('exit_price', None); changed = True
                 print(f"[SL-INVALID-REOPEN] {rec.get('sym')} entry={_e} stop={_s} exit={_x}", flush=True)
         st = rec.get('status', 'OPEN')
-        if st == 'OPEN':
+        if st in ('OPEN', 'TP1', 'TP2'):
             sym = rec.get('sym'); info = uni.get(sym)
             px = float(info.get('price') or 0) if info else 0.0
             entry_px = float(rec.get('entry') or 0)
+            # أعلى سعر بين التشغيلتين من شموع 15د المقفولة، مش سعر لحظة الفحص بس
+            _since = int(rec.get('last_check_ts') or rec.get('ts') or now)
+            _n15 = min(192, max(5, (now - _since) // 900 + 2))
+            _cs15 = get_klines(str(sym) + 'USDT', '15m', int(_n15)) if sym else []
+            hi = max([px] + [c[1] for c in _cs15 if c[1] > 0]) if _cs15 else px
+            if not px and _cs15: px = _cs15[-1][3]
+            rec['last_check_ts'] = now; changed = True
             if px > 0 and entry_px > 0:
                 t3 = rec.get('t3'); t2 = rec.get('t2'); t1 = rec.get('t1'); sl = rec.get('stop')
                 new_st = None
-                if t3 and px >= t3: new_st = 'TP3'
-                elif t2 and px >= t2: new_st = 'TP2'
-                elif t1 and px >= t1: new_st = 'TP1'
+                _rank = {'OPEN': 0, 'TP1': 1, 'TP2': 2, 'TP3': 3}
+                if t3 and hi >= t3: new_st = 'TP3'
+                elif t2 and hi >= t2: new_st = 'TP2'
+                elif t1 and hi >= t1: new_st = 'TP1'
                 # v11.2 FIX: strict guard on SL — only trigger SL if stop < entry_px and px <= stop
-                elif sl and 0 < sl < entry_px and px <= sl: new_st = 'SL'
+                elif st == 'OPEN' and sl and 0 < sl < entry_px and px <= sl: new_st = 'SL'
+                if new_st and new_st.startswith('TP') and _rank.get(new_st, 0) <= _rank.get(st, 0):
+                    new_st = None  # already recorded this level; keep monitoring for the next
                 if new_st:
                     rec['status'] = new_st
                     rec['closed_ts'] = now
-                    rec['exit_price'] = px
-                    rec['close_reason'] = f'{new_st} px={px} stop={sl} t1={t1}'
+                    _hit_px = hi if new_st.startswith('TP') else px
+                    rec['exit_price'] = _hit_px
+                    rec['close_reason'] = f'{new_st} px={px} hi15={hi} stop={sl} t1={t1}'
                     changed = True
-                    pnl_pct = (px - entry_px) / entry_px * 100.0
-                    events.append((new_st, sym, rec.get('strat', 'ENTRY'), entry_px, px, pnl_pct))
+                    pnl_pct = (_hit_px - entry_px) / entry_px * 100.0
+                    events.append((new_st, sym, rec.get('strat', 'ENTRY'), entry_px, _hit_px, pnl_pct))
             if rec.get('status') == 'OPEN' and (now - rec.get('ts', now)) > 48 * 3600:
                 rec['status'] = 'EXPIRED'
                 rec['closed_ts'] = now
