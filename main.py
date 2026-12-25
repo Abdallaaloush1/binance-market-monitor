@@ -231,20 +231,20 @@ _BG_GRAN = {'5m': '5min', '15m': '15min', '60m': '1h', '4h': '4h', '1d': '1day'}
 def _kl_okx(sym, interval, fetch):
     base = sym[:-4] if sym.endswith('USDT') else sym
     d = requests.get('https://www.okx.com/api/v5/market/candles', params={'instId': base + '-USDT', 'bar': _OKX_BAR[interval], 'limit': min(fetch + 1, 300)}, timeout=8).json()
-    rows = [x for x in d.get('data', []) if len(x) >= 9 and str(x[8]) == '1']
+    rows = [x for x in (d.get('data') or []) if len(x) >= 9 and str(x[8]) == '1']
     rows.reverse()
     return [[float(x[1]), float(x[2]), float(x[3]), float(x[4]), float(x[5])] for x in rows]
 
 def _kl_kucoin(sym, interval, fetch):
     base = sym[:-4] if sym.endswith('USDT') else sym
     d = requests.get('https://api.kucoin.com/api/v1/market/candles', params={'symbol': base + '-USDT', 'type': _KC_TYPE[interval]}, timeout=8).json()
-    rows = d.get('data', [])[1:]
+    rows = (d.get('data') or [])[1:]
     rows = list(reversed(rows))[-fetch:]
     return [[float(x[1]), float(x[3]), float(x[4]), float(x[2]), float(x[5])] for x in rows]
 
 def _kl_bitget(sym, interval, fetch):
     d = requests.get('https://api.bitget.com/api/v2/spot/market/candles', params={'symbol': sym, 'granularity': _BG_GRAN[interval], 'limit': min(fetch + 1, 1000)}, timeout=8).json()
-    rows = d.get('data', [])[:-1]
+    rows = (d.get('data') or [])[:-1]
     return [[float(x[1]), float(x[2]), float(x[3]), float(x[4]), float(x[5])] for x in rows]
 
 def _kl_mexc(sym, interval, fetch):
