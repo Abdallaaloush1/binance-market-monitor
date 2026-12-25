@@ -527,11 +527,7 @@ def update_and_summarize_tracker(uni):
                 rec['done_reason'] = ('جابت هدف وارتدت للدخول' if _lvl == 1 else 'جابت هدفين وارتدت للدخول')
                 rec['closed_ts'] = now; changed = True
                 events.append((f'DONE{_lvl}', sym, rec.get('strat', 'ENTRY'), entry_px, px, 0.0, dict(rec)))
-            if rec.get('status') == 'OPEN' and (now - rec.get('ts', now)) > 48 * 3600:
-                rec['status'] = 'EXPIRED'
-                rec['closed_ts'] = now
-                changed = True
-                events.append(('EXPIRED', sym, rec.get('strat', 'ENTRY'), entry_px, px, 0.0, dict(rec)))
+            # مفيش قفل بالوقت: الصفقة تفضل مفتوحة لحد ما تضرب هدف او وقف مهما طالت
         st = rec.get('status', 'OPEN')
         if st == 'OPEN': open_cnt += 1
         elif st.startswith('TP'): tp1_cnt += 1
