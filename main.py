@@ -3,6 +3,8 @@ import json as _json, os as _os
 
 TOKEN = os.environ.get('TELEGRAM_TOKEN', '') or os.environ.get('TELEGRAM_BOT_TOKEN', '')
 CHAT = os.environ.get('TELEGRAM_CHAT_ID', '')
+CHANNEL = os.environ.get('TELEGRAM_CHANNEL_ID', '')
+CHATS = [c for c in dict.fromkeys([CHAT, CHANNEL]) if c]
 
 REAL_R = {'RAY','RUNE','RENDER','ROSE','RVN','RLC','RPL','RSR','REI','RON','RNDR','REQ','REEF','RAD','RARE','RBN','RBTC','RIO','RIF','RLM','RPK','RST','RMRK','RACA','RAIN','RATS','REGEN','REVO','RUSH'}
 STABLES = {'USDT','USDC','USDE','DAI','FDUSD','TUSD','USDP','PYUSD','USDG','USDF','USD1','USD0','USDD','USDB','EURC'}
@@ -18,14 +20,20 @@ ENTRY_RECORDS = []
 VETOED_SYMS = set()
 
 def _deliver_telegram(msg):
-    if not TOKEN or not CHAT:
+    if not TOKEN or not CHATS:
         print('[TG-SKIP] missing TOKEN/CHAT', flush=True)
         return False
+    _any_ok = False
+    for _chat in CHATS:
+        if _deliver_one(msg, _chat): _any_ok = True
+    return _any_ok
+
+def _deliver_one(msg, _chat):
     for _try in range(3):
         try:
             r = requests.post(
                 f'https://api.telegram.org/bot{TOKEN}/sendMessage',
-                json={'chat_id': CHAT, 'text': msg[:4000]},
+                json={'chat_id': _chat, 'text': msg[:4000]},
                 timeout=12,
             )
             if r.status_code == 200:
