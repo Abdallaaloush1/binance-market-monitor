@@ -19,12 +19,14 @@ ENTRY_COUNT = [0]
 ENTRY_RECORDS = []
 VETOED_SYMS = set()
 
-def _deliver_telegram(msg):
-    if not TOKEN or not CHATS:
+def _deliver_telegram(msg, to_channel=False):
+    # الافتراضي خاص بس (تقرير/تتبع). القناة للدخول والهدف والوقف
+    _targets = CHATS if to_channel else ([CHAT] if CHAT else [])
+    if not TOKEN or not _targets:
         print('[TG-SKIP] missing TOKEN/CHAT', flush=True)
         return False
     _any_ok = False
-    for _chat in CHATS:
+    for _chat in _targets:
         if _deliver_one(msg, _chat): _any_ok = True
     return _any_ok
 
@@ -554,7 +556,7 @@ def update_and_summarize_tracker(uni):
                 f"{_times}\n"
                 f"الحالة: انتهت صلاحية التتبع بعد 48 ساعة"
             )
-        _deliver_telegram(msg)
+        _deliver_telegram(msg, to_channel=(ev_st.startswith('TP') or ev_st == 'SL'))
         time.sleep(0.5)
     recent_w = [x.get('sym') for x in TRACKER['watches'] if (now - x.get('ts', now)) <= 6 * 3600]
     uniq_w = []
@@ -1280,7 +1282,7 @@ def main():
     delivered_entries = []
     for idx, rec in enumerate(ranked_entries, start=1):
         emsg = f"🏅 ترتيب الدخول: #{idx} من {len(ranked_entries)} (تقييم {rec.get('score',0.0):.1f} | ترتيب فعلي {rec.get('adj',0):.1f} | {rec.get('rank_notes','')})\n" + rec['msg']
-        if _deliver_telegram(emsg):
+        if _deliver_telegram(emsg, to_channel=True):
             delivered_entries.append(rec)
             ENTRY_COUNT[0] += 1
             STATS['entries'].append(rec['head'])
