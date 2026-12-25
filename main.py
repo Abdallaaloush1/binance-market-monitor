@@ -618,21 +618,33 @@ def send_tracking_message(uni):
         closed = st != 'OPEN'; xp = float(rec.get('exit_price') or 0)
         show = xp if (closed and xp) else px
         pnl = ((show - entry) / entry * 100.0) if entry and show else 0.0
-        dup = f" ⚠️مكررة×{open_count[sym]}" if st == 'OPEN' and open_count.get(sym, 0) > 1 else ""
-        line = f"{sym} ({rec.get('strat', '')}) دخول {fmt(entry)} | {'خروج' if closed and xp else 'دلوقتي'} {fmt(show) if show else '?'} | {pnl:+.1f}%{dup}"
-        if st == 'OPEN': groups['OPEN'].append(line)
-        elif st.startswith('TP'): groups['TP'].append(f"{st} " + line)
-        elif st == 'DONE': groups['DONE'].append(f"TP{rec.get('final_tp', 3)} " + line + f" | {rec.get('done_reason', 'مقفولة')}")
-        elif st == 'SL': groups['SL'].append(line)
-        elif st == 'EXPIRED': groups['EXPIRED'].append(line)
+        dup = f" ⚠️×{open_count[sym]}" if st == 'OPEN' and open_count.get(sym, 0) > 1 else ""
+        _strat = str(rec.get('strat', '')).replace(' - ENTRY', '')
+        _strat = {'EARLY TREND': 'ترند بدري', 'MONEY FLOW': 'تدفق', 'PRE-PUMP': 'بري بامب',
+                  'CATALYST': 'كاتاليست', 'GAINERS': 'جينرز', 'BASE BREAKOUT': 'قاعدة',
+                  'زحف بدري': 'زحف'}.get(_strat, _strat)
+        if st == 'OPEN': groups['OPEN'].append(f"{sym} {_strat} {fmt(entry)}{dup}")
+        elif st.startswith('TP'): groups['TP'].append(f"{sym} {st} {pnl:+.1f}%")
+        elif st == 'DONE': groups['DONE'].append(f"{sym} TP{rec.get('final_tp', 3)} {pnl:+.1f}%")
+        elif st == 'SL': groups['SL'].append(f"{sym} {_strat} ضربت وقف")
+        elif st == 'EXPIRED': groups['EXPIRED'].append(f"{sym} {_strat}")
     veto_cnt = len(_dedup_vetoes_24h(now))
     closed_n = len(groups['TP']) + len(groups['DONE']) + len(groups['SL'])
     win = f"{(len(groups['TP']) + len(groups['DONE'])) / closed_n * 100:.0f}%" if closed_n else '—'
     parts = [f"📋 تتبع الإشارات بالأسماء | {len(TRACKER['entries'])} سجل / {len(sym_count)} عملة | نسبة نجاح {win} (نفس أساس التقرير) | ملغاة 24س (فريدة) {veto_cnt}"]
     for title, key in [('🟢 مفتوحة', 'OPEN'), ('✅ ضربت هدف ولسه شغالة', 'TP'), ('🏁 مقفولة خلصت', 'DONE'), ('🛑 ضربت وقف', 'SL'), ('⌛ منتهية', 'EXPIRED')]:
-        _syms = [ln.split(' ')[1] if key in ('TP', 'DONE') else ln.split(' ')[0] for ln in groups[key]]
+        _syms = [ln.split(' ')[0] for ln in groups[key]]
         parts.append(f"\n{title} ({len(groups[key])} سجل / {len(set(_syms))} عملة):")
-        parts.extend(groups[key] if groups[key] else ['لا يوجد'])
+        if not groups[key]:
+            parts.append('لا يوجد')
+        else:
+            _row = ''
+            for _item in groups[key]:
+                if _row and len(_row) + len(_item) + 3 > 95:
+                    parts.append(_row); _row = _item
+                else:
+                    _row = (_row + ' | ' + _item) if _row else _item
+            if _row: parts.append(_row)
     chunk = ''
     for ln in parts:
         if chunk and len(chunk) + len(ln) + 1 > 3500:
