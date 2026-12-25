@@ -394,17 +394,32 @@ def _parse_entry_fields(msg):
         'status': 'OPEN'
     }
 
+def _has_active_conflict(sym, now_ts=None):
+    sym_u = str(sym or '').strip().upper()
+    if not sym_u:
+        return False
+    now_ts = int(now_ts or time.time())
+    for x in TRACKER.get('entries', []):
+        if str(x.get('sym', '')).strip().upper() != sym_u:
+            continue
+        st = str(x.get('status', 'OPEN')).upper()
+        ts = int(x.get('ts') or 0)
+        if st == 'OPEN':  # مفتوحة = ممنوعة مهما عدى وقت، لحد ما تتحسم هدف/وقف/انتهاء
+            return True
+        if st == 'SL':
+            _e = float(x.get('entry') or 0)
+            _s = float(x.get('stop') or 0)
+            _px = float(x.get('exit_price') or 0)
+            if not (0 < _s < _e) or (_px and _px > _s):
+                return True
+    return False
+
 def record_tracked_signal(kind, msg):
     if kind == 'ENTRY':
         rec = _parse_entry_fields(msg)
         if rec and rec['entry']:
-            # FIX dedup: عملة مفتوحة من أي استراتيجية = مش صفقة جديدة، مهما عدى وقت
-            dup = any(
-                x.get('sym') == rec['sym']
-                and x.get('status') == 'OPEN'
-                for x in TRACKER['entries']
-            )
-            if not dup:
+            rec['sym'] = str(rec['sym']).strip().upper()
+            if not _has_active_conflict(rec['sym']):
                 TRACKER['entries'].append(rec)
                 TRACKER['entries'] = TRACKER['entries'][-80:]
                 save_tracker()
@@ -568,10 +583,10 @@ def send(msg, is_report=False):
             print(f'[WATCH-STORED] {msg[:80]}', flush=True)
             return True
         if kind == 'ENTRY' and m:
-            # FIX dedup: لو العملة مفتوحة أصلاً في التتبع (أي استراتيجية) ما تتبعتش ENTRY تاني
-            if any(x.get('sym') == m.group(1) and x.get('status') == 'OPEN' for x in TRACKER.get('entries', [])):
-                STATS['last_reason'] = 'مفتوحة أصلاً في التتبع - مش صفقة جديدة'
-                print(f"[DEDUP-OPEN] {m.group(1)}", flush=True)
+            _sym_u = m.group(1).strip().upper()
+            if _has_active_conflict(_sym_u):
+                STATS['last_reason'] = 'لها سجل مفتوح أو متعارض في التتبع - مش صفقة جديدة'
+                print(f"[DEDUP-CONFLICT] {_sym_u}", flush=True)
                 return False
             _veto = final_chart_filter(m.group(1), msg)
             if _veto:
@@ -1086,7 +1101,7 @@ def btc_analyze():
     return f"عرضي {price:.0f}، قاعدة {b_lo:.0f}-{b_hi:.0f}، RSI {r}", None
 
 def main():
-    print('START SCAN v11.2 SINGLE-FILE', flush=True)
+    print('START SCAN v11.3 FINAL SINGLE-FILE', flush=True)
     t0 = time.time(); load_tracker(); SENT.clear(); VETO_SEEN.clear(); VETOED_SYMS.clear()
     STATS.clear(); STATS.update({'entries': [], 'watchlist': [], 'blocked': [], 'vetoed': []})
     ENTRY_COUNT[0] = 0; ENTRY_RECORDS.clear()
@@ -1162,7 +1177,7 @@ def main():
     rev = results.get('REV', {}); et = results.get('ET', {}); mf = results.get('MF', {}); pp = results.get('PRE', {}); cat = results.get('CAT', {})
     gain = results.get('GAIN', {})
     total = time.time() - t0
-    report = f"⏱️ مدة الفحص الكلي: {total:.0f} ثانية - v11.2 (Pre-Pump 5 فريمات)\n\nتقرير تشخيص شموع OKX (احتياطي KuCoin/Bitget/MEXC) + تيكرز MEXC/Bitget - ملف واحد\n\n"
+    report = f"⏱️ مدة الفحص الكلي: {total:.0f} ثانية - v11.3 FINAL (Pre-Pump 5 فريمات)\n\nتقرير تشخيص شموع OKX (احتياطي KuCoin/Bitget/MEXC) + تيكرز MEXC/Bitget - ملف واحد\n\n"
     report += f"--- REVERSAL | كما هو دون تغيير ---\nمرشحة للفحص: {rev.get('checked',0)} | اتحلل فعلا بشموع كاملة: {rev.get('analyzed',0)} | المدة: {rev.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {rev.get('filtered',0)}\nمفيش نمط سويب + رفض 1H: {rev.get('fail_1h',0)} من اللي اتحلل (طبيعي - النمط نادر) | مفيش شموع كفاية: {rev.get('no_data',0)}\nدخول ENTRY: {len(rev.get('entries',[]))} | مراقبة WATCH: {len(rev.get('watchlist',[]))}" + (f"\n⚠️ خطأ: {rev['error']}" if rev.get('error') else '') + "\n\n"
     report += f"--- EARLY TREND | مستقل ---\nمرشحة للفحص: {et.get('checked',0)} | اتحلل فعلا: {et.get('analyzed',0)} | المدة: {et.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {et.get('filtered',0)}\nأخطاء: {et.get('errors',0)}\nمراقبة جديدة WATCH: {len(et.get('watchlist',[]))}\nدخول جديد ENTRY: {len(et.get('entries',[]))} | اقرب عملة: {et.get('best','-')} {et.get('best_reason','')}\n\n"
     report += f"WATCH أسماؤها بتظهر في آخر التقرير للتأكيد - من غير رسالة لوحدها\n\n--- EARLY MONEY FLOW | مستقل (بدون BTC/ETH) ---\nمرشحة للفحص: {mf.get('checked',0)} | اتحلل فعلا: {mf.get('analyzed',0)} | المدة: {mf.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {mf.get('filtered',0)}\nدخول جديد ENTRY: {len(mf.get('entries',[]))}\nمراقبة WATCH جديدة: {len(mf.get('watchlist',[]))} | اقرب بداية تجميع: {mf.get('best','-')} {mf.get('best_reason','')}\nزحف بدري: اتفحص 15د {mf.get('grad_checked',0)} عملة | اقرب زحف: {mf.get('grad_near','مفيش مرشح زحف')}\nقاعدة LIGHT: اتفحص {mf.get('base_checked',0)} عملة بره الكبار | اقرب قاعدة: {mf.get('base_near') or 'مفيش'}\n\n"
@@ -1186,7 +1201,7 @@ def main():
         _vm = re.search(r'\b([A-Z0-9]{1,10})/USDT\b', _vx)
         _vs = _vm.group(1) if _vm else _vx.split('/')[0]
         if _vs not in _v_syms: _v_syms.append(_vs)
-    report += "VETO: " + (f"{len(_vt)} (" + ', '.join(_v_syms) + ")" if _vt else "0") + "\n"
+    report += "VETO: " + (f"{len(_v_syms)} (" + ', '.join(_v_syms) + ")" if _v_syms else "0") + "\n"
     _tracker_line = update_and_summarize_tracker(uni)
     _veto_top = STATS.get('vetoed', [])[:3]
     _vb = []
