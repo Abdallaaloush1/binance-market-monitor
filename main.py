@@ -414,7 +414,7 @@ def _has_active_conflict(sym, now_ts=None):
             continue
         st = str(x.get('status', 'OPEN')).upper()
         ts = int(x.get('ts') or 0)
-        if st == 'OPEN':  # مفتوحة = ممنوعة مهما عدى وقت، لحد ما تتحسم هدف/وقف/انتهاء
+        if st in ('OPEN', 'TP1', 'TP2'):  # شغالة أو ضربت هدف ولسه شغالة = ممنوعة، مفيش صفقات مكررة على نفس العملة
             return True
         if st == 'SL':
             _e = float(x.get('entry') or 0)
