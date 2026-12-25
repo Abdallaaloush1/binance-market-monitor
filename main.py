@@ -1098,6 +1098,77 @@ def run_catalyst(uni):
     print(f'CAT DONE checked={checked} filtered={filtered} entries={len(entries)} watch={len(watch)}', flush=True)
     return {'checked': checked, 'analyzed': analyzed, 'filtered': filtered, 'watchlist': watch, 'entries': entries, 'errors': 0, 'best': f'{best_sym} فوليوم {best:.1f}x', 'best_reason': best_reason, 'fresh': fresh}
 
+
+def run_smc(uni):
+    # SMC مرحلة 1: رصد فقط. سويب قاع + استرجاع + CHoCH على 15د = WATCH صامتة، مفيش ENTRY
+    checked = 0; analyzed = 0; watch = []; entries = []
+    best = ''; best_reason = 'مفيش سويب قاع مسترجع في المرشحين'
+    cands, filtered = ranked(uni, 250000, 71)
+    for base, info in cands:
+        if not (-10.0 <= info.get('chg', 0) <= 4.0):
+            continue  # SMC انعكاس: عملة نازلة او هادية، مش مطاردة صاعدة
+        checked += 1
+        cs = get_klines(base + 'USDT', '15m', 96)
+        if len(cs) < 64: continue
+        analyzed += 1
+        closes = [c[3] for c in cs]; price = closes[-1]
+        if price <= 0: continue
+        # قاع السيولة: اقل قاع قبل آخر 8 شموع (ساعتين)
+        _prior = cs[-40:-8]
+        _plow = min(c[2] for c in _prior)
+        # شمعة السويب: نزلت تحت القاع وقفلت فوقه (استرجاع)
+        _sw = None
+        for i in range(len(cs) - 8, len(cs)):
+            o, h, l, c, v = cs[i]
+            rng = h - l
+            if l < _plow * 0.999 and c > _plow and rng > 0 and (min(o, c) - l) / rng >= 0.35:
+                _sw = i
+        if _sw is None: continue
+        _sw_low = cs[_sw][2]
+        # اخر قمة صغيرة قبل السويب: كسرها لفوق = CHoCH
+        _minor_hi = max(c[1] for c in cs[max(0, _sw - 6):_sw + 1])
+        _choch = None
+        for i in range(_sw + 1, len(cs)):
+            o, h, l, c, v = cs[i]
+            if c > _minor_hi and c > o and (c - o) / o * 100 >= 0.30:
+                _choch = i; break
+        if _choch is None:
+            if not best:
+                best = base; best_reason = f'سويب قاع {fmt(_sw_low)} واسترجاع، لسه مفيش CHoCH فوق {fmt(_minor_hi)}'
+            continue
+        # Displacement: جسم وفوليوم شمعة الكسر
+        o, h, l, c, v = cs[_choch]
+        _avg_v = sum(x[4] for x in cs[_choch - 20:_choch]) / 20 if _choch >= 20 else v
+        _vx = v / _avg_v if _avg_v > 0 else 0
+        _body = (c - o) / o * 100
+        # Order Block: اخر شمعة هابطة قبل شمعة الكسر
+        _ob = None
+        for i in range(_choch - 1, max(0, _choch - 6) - 1, -1):
+            if cs[i][3] < cs[i][0]:
+                _ob = (cs[i][2], cs[i][1]); break
+        # FVG: فجوة بين قمة الشمعة اللي قبل الكسر وقاع اللي بعدها
+        _fvg = None
+        if _choch + 1 < len(cs) and cs[_choch - 1][1] < cs[_choch + 1][2]:
+            _fvg = (cs[_choch - 1][1], cs[_choch + 1][2])
+        r = rsi(closes[:_choch])  # RSI قبل الكسر، بعده بيبقى سخن طبيعي
+        _ext = (price / _sw_low - 1) * 100 if _sw_low else 99
+        score = 6
+        if _vx >= 1.5: score += 1
+        if _body >= 0.6: score += 1
+        if _fvg: score += 1
+        if r <= 60: score += 1
+        if r > 72 or _ext > 4.0:
+            if not best:
+                best = base; best_reason = f'CHoCH حصل بس ممتد {_ext:.1f}% فوق قاع السويب وRSI {r} - مطاردة'
+            continue
+        _zone = _fvg or _ob
+        _zone_s = f'{fmt(_zone[0])}-{fmt(_zone[1])}' if _zone else 'مش واضحة'
+        _zone_name = 'FVG' if _fvg else 'Order Block'
+        if len(watch) < 5:
+            send(f"🧩 [SMC - WATCH] {base}/USDT | mexc\nالتقييم: {score}/10 | السعر: {fmt(price)} - سويب قاع {fmt(_sw_low)} واسترجاع + CHoCH فوق {fmt(_minor_hi)} على 15د\nمنطقة الرجوع ({_zone_name}): {_zone_s} | الابطال: قفلة 15د تحت {fmt(_sw_low)}\nالتفاصيل: شمعة كسر جسم {_body:.2f}% وفوليوم {_vx:.1f}x + RSI {r} + فوق قاع السويب {_ext:.1f}% بس\nالمعنى: مرحلة رصد بس، مستني رجوع للمنطقة وتأكيد - متدخلش دلوقتي") and watch.append(base + '/USDT')
+    print(f'SMC DONE checked={checked} analyzed={analyzed} watch={len(watch)}', flush=True)
+    return {'checked': checked, 'analyzed': analyzed, 'filtered': filtered, 'watchlist': watch, 'entries': entries, 'errors': 0, 'best': best, 'best_reason': best_reason}
+
 def get_macro():
     try:
         d = requests.get('https://api.alternative.me/fng/?limit=1', timeout=8).json().get('data', [{}])[0]
@@ -1156,7 +1227,7 @@ def main():
     _bs, _balert = btc_analyze(); BTC_STATE[0] = _bs
     if _balert: send(_balert[1])
     results = {}
-    for name, fn in [('REV', run_reversal), ('ET', run_early_trend), ('MF', run_money_flow), ('PRE', run_pre_pump), ('CAT', run_catalyst), ('GAIN', run_gainers)]:
+    for name, fn in [('REV', run_reversal), ('ET', run_early_trend), ('MF', run_money_flow), ('PRE', run_pre_pump), ('CAT', run_catalyst), ('SMC', run_smc), ('GAIN', run_gainers)]:
         ts = time.time()
         try:
             res = fn(uni) or {}; res['duration_s'] = round(time.time() - ts, 1); results[name] = res
@@ -1213,7 +1284,7 @@ def main():
         save_state()
 
     rev = results.get('REV', {}); et = results.get('ET', {}); mf = results.get('MF', {}); pp = results.get('PRE', {}); cat = results.get('CAT', {})
-    gain = results.get('GAIN', {})
+    gain = results.get('GAIN', {}); smc = results.get('SMC', {})
     total = time.time() - t0
     report = f"⏱️ مدة الفحص الكلي: {total:.0f} ثانية - v11.3 FINAL (Pre-Pump 5 فريمات)\n\nتقرير تشخيص شموع OKX (احتياطي KuCoin/Bitget/MEXC) + تيكرز MEXC/Bitget - ملف واحد\n\n"
     report += f"--- REVERSAL | كما هو دون تغيير ---\nمرشحة للفحص: {rev.get('checked',0)} | اتحلل فعلا بشموع كاملة: {rev.get('analyzed',0)} | المدة: {rev.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {rev.get('filtered',0)}\nمفيش نمط سويب + رفض 1H: {rev.get('fail_1h',0)} من اللي اتحلل (طبيعي - النمط نادر) | مفيش شموع كفاية: {rev.get('no_data',0)}\nدخول ENTRY: {len(rev.get('entries',[]))} | مراقبة WATCH: {len(rev.get('watchlist',[]))}" + (f"\n⚠️ خطأ: {rev['error']}" if rev.get('error') else '') + "\n\n"
@@ -1223,6 +1294,7 @@ def main():
     report += f"--- CATALYST | مستقل ---\nمرشحة للفحص: {cat.get('checked',0)} | اتحلل فعلا: {cat.get('analyzed',0)} | المدة: {cat.get('duration_s','?')}ث\nاتخطى قبل الفحص (مش عملات/فوليوم قليل): {cat.get('filtered',0)}\nدخول جديد ENTRY: {len(cat.get('entries',[]))} | مراقبة WATCH: {len(cat.get('watchlist',[]))} | اعلى فوليوم مفاجئ: {cat.get('best','-')} {cat.get('best_reason','')} | اتفحص 15د فريش {cat.get('fresh',0)} عملة فوليومها عالي\n\n"
     _maxchg = max([v.get('chg', 0) for k, v in uni.items() if not is_bad(k) and v['vol'] >= 250000], default=0)
     report += f"--- GAINERS | مستقل - بداية انطلاق + تأكيد سيولة وفوليوم ---\nمرشحة للفحص: {gain.get('checked',0)} | اتحلل فعلا: {gain.get('analyzed',0)} | دخول جديد ENTRY: {len(gain.get('entries',[]))} | مراقبة WATCH: {len(gain.get('watchlist',[]))} | اعلى صعود 24h بفوليوم كفاية: {_maxchg:.1f}%\n\n"
+    report += f"--- SMC | مرحلة 1 رصد فقط - سويب + CHoCH على 15د، مفيش ENTRY ---\nمرشحة للفحص: {smc.get('checked',0)} | اتحلل فعلا: {smc.get('analyzed',0)} | المدة: {smc.get('duration_s','?')}ث\nمراقبة WATCH جديدة: {len(smc.get('watchlist',[]))} | اقرب حالة: {smc.get('best') or 'لا يوجد'} {smc.get('best_reason','')}\n\n"
     report += f"MACRO: BTC {BTC_STATE[0]} | {get_macro()}\n"
     _wn = STATS.get('watchlist', [])
     _w_syms = []
