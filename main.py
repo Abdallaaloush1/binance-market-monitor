@@ -436,6 +436,25 @@ def record_tracked_signal(kind, msg):
                 TRACKER['watches'] = TRACKER['watches'][-80:]
                 save_tracker()
 
+
+def _fmt_ts(ts):
+    try:
+        return time.strftime('%Y-%m-%d %I:%M %p', time.gmtime(int(ts) + 2 * 3600)) + ' (مصر)'
+    except Exception:
+        return 'مش معروف'
+
+def _fmt_duration(start_ts, end_ts):
+    try:
+        sec = max(0, int(end_ts) - int(start_ts))
+    except Exception:
+        return 'مش معروف'
+    d, sec = divmod(sec, 86400); h, sec = divmod(sec, 3600); m = sec // 60
+    parts = []
+    if d: parts.append(f'{d} يوم')
+    if h: parts.append(f'{h} ساعة')
+    if m or not parts: parts.append(f'{m} دقيقة')
+    return ' و'.join(parts)
+
 def update_and_summarize_tracker(uni):
     now = int(time.time()); changed = False
     open_cnt = 0; tp1_cnt = 0; sl_cnt = 0; exp_cnt = 0
@@ -477,12 +496,12 @@ def update_and_summarize_tracker(uni):
                     rec['close_reason'] = f'{new_st} px={px} hi15={hi} stop={sl} t1={t1}'
                     changed = True
                     pnl_pct = (_hit_px - entry_px) / entry_px * 100.0
-                    events.append((new_st, sym, rec.get('strat', 'ENTRY'), entry_px, _hit_px, pnl_pct))
+                    events.append((new_st, sym, rec.get('strat', 'ENTRY'), entry_px, _hit_px, pnl_pct, dict(rec)))
             if rec.get('status') == 'OPEN' and (now - rec.get('ts', now)) > 48 * 3600:
                 rec['status'] = 'EXPIRED'
                 rec['closed_ts'] = now
                 changed = True
-                events.append(('EXPIRED', sym, rec.get('strat', 'ENTRY'), entry_px, px, 0.0))
+                events.append(('EXPIRED', sym, rec.get('strat', 'ENTRY'), entry_px, px, 0.0, dict(rec)))
         st = rec.get('status', 'OPEN')
         if st == 'OPEN': open_cnt += 1
         elif st.startswith('TP'): tp1_cnt += 1
@@ -490,26 +509,42 @@ def update_and_summarize_tracker(uni):
         elif st == 'EXPIRED': exp_cnt += 1
     if changed:
         save_tracker()
-    for ev_st, sym, strat, entry_px, px, pnl_pct in events:
+    for ev_st, sym, strat, entry_px, px, pnl_pct, _rec in events:
+        _t1 = _rec.get('t1'); _t2 = _rec.get('t2'); _t3 = _rec.get('t3'); _sl = _rec.get('stop')
+        _hit = int(ev_st[2:]) if ev_st.startswith('TP') else 0
+        _targets = '\n'.join([f"{'✅' if i <= _hit else '⬜'} هدف {i}: {fmt(v)}" for i, v in ((1, _t1), (2, _t2), (3, _t3)) if v])
+        _times = (f"وقت الدخول: {_fmt_ts(_rec.get('ts'))}\n"
+                  f"وقت الحسم: {_fmt_ts(_rec.get('closed_ts') or now)}\n"
+                  f"قعدت شغالة: {_fmt_duration(_rec.get('ts'), _rec.get('closed_ts') or now)}")
         if ev_st.startswith('TP'):
             msg = (
                 f"✅ [صفقة نجحت - {ev_st}] {sym}/USDT\n"
                 f"الاستراتيجية: {strat}\n"
-                f"الدخول: {fmt(entry_px)} | السعر الحالي: {fmt(px)} | الربح: +{pnl_pct:.2f}%\n"
+                f"دخول: {fmt(entry_px)}\n"
+                f"وقف: قفلة ساعة تحت {fmt(_sl)}\n"
+                f"{_targets}\n"
+                f"سعر الوصول: {fmt(px)} | الربح: +{pnl_pct:.2f}%\n"
+                f"{_times}\n"
                 f"الحالة: ضربت {ev_st} — التزم بإدارة الأرباح ونقل الوقف"
             )
         elif ev_st == 'SL':
             msg = (
                 f"🛑 [صفقة ضربت وقف - SL] {sym}/USDT\n"
                 f"الاستراتيجية: {strat}\n"
-                f"الدخول: {fmt(entry_px)} | السعر الحالي: {fmt(px)} | الخسارة: {pnl_pct:.2f}%\n"
+                f"دخول: {fmt(entry_px)}\n"
+                f"وقف: قفلة ساعة تحت {fmt(_sl)}\n"
+                f"{_targets}\n"
+                f"سعر الخروج: {fmt(px)} | الخسارة: {pnl_pct:.2f}%\n"
+                f"{_times}\n"
                 f"الحالة: خرجت على الوقف — راجع حد الخسارة اليومي"
             )
         else:
             msg = (
                 f"⌛ [صفقة منتهية - 48h] {sym}/USDT\n"
                 f"الاستراتيجية: {strat}\n"
-                f"الدخول: {fmt(entry_px)} | انتهت صلاحية التتبع بعد 48 ساعة"
+                f"دخول: {fmt(entry_px)}\n"
+                f"{_times}\n"
+                f"الحالة: انتهت صلاحية التتبع بعد 48 ساعة"
             )
         _deliver_telegram(msg)
         time.sleep(0.5)
