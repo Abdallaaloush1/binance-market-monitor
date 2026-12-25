@@ -467,7 +467,13 @@ def _fmt_duration(start_ts, end_ts):
 
 def update_and_summarize_tracker(uni):
     now = int(time.time()); changed = False
-    open_cnt = 0; tp1_cnt = 0; sl_cnt = 0; exp_cnt = 0
+    # تنضيف مرة واحدة: سجلات S وRBN القديمة (قبل 25-12-2026) تتشال من التتبع، الجديد بعد كده عادي
+    _before = len(TRACKER['entries'])
+    TRACKER['entries'] = [r for r in TRACKER['entries'] if not (str(r.get('sym', '')).upper() in ('S', 'RBN') and int(r.get('ts') or 0) < 1798203600)]
+    if len(TRACKER['entries']) != _before:
+        changed = True
+        print(f"[PURGE] removed {_before - len(TRACKER['entries'])} old S/RBN records", flush=True)
+    open_cnt = 0; tp1_cnt = 0; sl_cnt = 0; exp_cnt = 0; done_cnt = 0
     events = []
     for rec in TRACKER['entries']:
         if rec.get('status') == 'SL':
@@ -475,6 +481,9 @@ def update_and_summarize_tracker(uni):
             if not (0 < _s < _e) or (_x and _x > _s):
                 rec['status'] = 'OPEN'; rec.pop('closed_ts', None); rec.pop('exit_price', None); changed = True
                 print(f"[SL-INVALID-REOPEN] {rec.get('sym')} entry={_e} stop={_s} exit={_x}", flush=True)
+        if rec.get('status') == 'TP3':
+            rec['status'] = 'DONE'; rec['final_tp'] = 3; rec['done_reason'] = 'جابت أهدافها كاملة'
+            changed = True
         st = rec.get('status', 'OPEN')
         if st in ('OPEN', 'TP1', 'TP2'):
             sym = rec.get('sym'); info = uni.get(sym)
@@ -485,6 +494,7 @@ def update_and_summarize_tracker(uni):
             _n15 = min(192, max(5, (now - _since) // 900 + 2))
             _cs15 = get_klines(str(sym) + 'USDT', '15m', int(_n15)) if sym else []
             hi = max([px] + [c[1] for c in _cs15 if c[1] > 0]) if _cs15 else px
+            lo = min([px] + [c[2] for c in _cs15 if c[2] > 0]) if _cs15 else px
             if not px and _cs15: px = _cs15[-1][3]
             rec['last_check_ts'] = now; changed = True
             if px > 0 and entry_px > 0:
@@ -499,7 +509,9 @@ def update_and_summarize_tracker(uni):
                 if new_st and new_st.startswith('TP') and _rank.get(new_st, 0) <= _rank.get(st, 0):
                     new_st = None  # already recorded this level; keep monitoring for the next
                 if new_st:
-                    rec['status'] = new_st
+                    rec['status'] = 'DONE' if new_st == 'TP3' else new_st
+                    if new_st == 'TP3':
+                        rec['final_tp'] = 3; rec['done_reason'] = 'جابت أهدافها كاملة'
                     rec['closed_ts'] = now
                     _hit_px = hi if new_st.startswith('TP') else px
                     rec['exit_price'] = _hit_px
@@ -507,6 +519,13 @@ def update_and_summarize_tracker(uni):
                     changed = True
                     pnl_pct = (_hit_px - entry_px) / entry_px * 100.0
                     events.append((new_st, sym, rec.get('strat', 'ENTRY'), entry_px, _hit_px, pnl_pct, dict(rec)))
+            if rec.get('status') in ('TP1', 'TP2') and entry_px > 0 and 0 < lo <= entry_px:
+                # جابت هدف أو هدفين والسعر ارتد للدخول (الوقف اتنقل للدخول): الصفقة خلصت ناجحة
+                _lvl = int(rec['status'][2:])
+                rec['status'] = 'DONE'; rec['final_tp'] = _lvl
+                rec['done_reason'] = ('جابت هدف وارتدت للدخول' if _lvl == 1 else 'جابت هدفين وارتدت للدخول')
+                rec['closed_ts'] = now; changed = True
+                events.append((f'DONE{_lvl}', sym, rec.get('strat', 'ENTRY'), entry_px, px, 0.0, dict(rec)))
             if rec.get('status') == 'OPEN' and (now - rec.get('ts', now)) > 48 * 3600:
                 rec['status'] = 'EXPIRED'
                 rec['closed_ts'] = now
@@ -515,13 +534,14 @@ def update_and_summarize_tracker(uni):
         st = rec.get('status', 'OPEN')
         if st == 'OPEN': open_cnt += 1
         elif st.startswith('TP'): tp1_cnt += 1
+        elif st == 'DONE': tp1_cnt += 1; done_cnt += 1
         elif st == 'SL': sl_cnt += 1
         elif st == 'EXPIRED': exp_cnt += 1
     if changed:
         save_tracker()
     for ev_st, sym, strat, entry_px, px, pnl_pct, _rec in events:
         _t1 = _rec.get('t1'); _t2 = _rec.get('t2'); _t3 = _rec.get('t3'); _sl = _rec.get('stop')
-        _hit = int(ev_st[2:]) if ev_st.startswith('TP') else 0
+        _hit = int(ev_st[2:]) if ev_st.startswith('TP') else (int(ev_st[4:]) if ev_st.startswith('DONE') else 0)
         _targets = '\n'.join([f"{'✅' if i <= _hit else '⬜'} هدف {i}: {fmt(v)}" for i, v in ((1, _t1), (2, _t2), (3, _t3)) if v])
         _times = (f"وقت الدخول: {_fmt_ts(_rec.get('ts'))}\n"
                   f"وقت الحسم: {_fmt_ts(_rec.get('closed_ts') or now)}\n"
@@ -548,6 +568,17 @@ def update_and_summarize_tracker(uni):
                 f"{_times}\n"
                 f"الحالة: خرجت على الوقف — راجع حد الخسارة اليومي"
             )
+        elif ev_st.startswith('DONE'):
+            _lvl_txt = 'هدف وارتداد للدخول' if ev_st == 'DONE1' else 'هدفين وارتداد للدخول'
+            _done_txt = 'جابت هدف' if ev_st == 'DONE1' else 'جابت هدفين'
+            msg = (
+                f"🏁 [صفقة اتقفلت - {_lvl_txt}] {sym}/USDT\n"
+                f"الاستراتيجية: {strat}\n"
+                f"دخول: {fmt(entry_px)}\n"
+                f"{_targets}\n"
+                f"{_times}\n"
+                f"الحالة: {_done_txt} والسعر رجع للدخول (الوقف كان اتنقل للدخول)، الصفقة ناجحة ومنتهية وخرجت من المراقبة"
+            )
         else:
             msg = (
                 f"⌛ [صفقة منتهية - 48h] {sym}/USDT\n"
@@ -566,14 +597,14 @@ def update_and_summarize_tracker(uni):
     win_rate = f"{(tp1_cnt / closed) * 100:.0f}%" if closed > 0 else "—"
     veto_cnt = len(_dedup_vetoes_24h(now))
     return (
-        f"ENTRY محفوظة: {len(TRACKER['entries'])} (مفتوح {open_cnt} | أهداف {tp1_cnt} | وقف {sl_cnt} | منتهي {exp_cnt} | نسبة نجاح {win_rate}) | "
+        f"ENTRY محفوظة: {len(TRACKER['entries'])} (مفتوح {open_cnt} | أهداف {tp1_cnt} | وقف {sl_cnt} | مقفولة {done_cnt} | منتهي {exp_cnt} | نسبة نجاح {win_rate}) | "
         f"WATCH آخر 6س: {', '.join(uniq_w[:8]) if uniq_w else 'لا يوجد'} | ملغاة 24س (فريدة): {veto_cnt}"
     )
 
 def send_tracking_message(uni):
     now = int(time.time())
     # v11.2: all records shown, same basis as report line; duplicates marked, never hidden
-    groups = {'OPEN': [], 'TP': [], 'SL': [], 'EXPIRED': []}
+    groups = {'OPEN': [], 'TP': [], 'SL': [], 'DONE': [], 'EXPIRED': []}
     sym_count = {}
     open_count = {}
     for rec in TRACKER['entries']:
@@ -591,14 +622,15 @@ def send_tracking_message(uni):
         line = f"{sym} ({rec.get('strat', '')}) دخول {fmt(entry)} | {'خروج' if closed and xp else 'دلوقتي'} {fmt(show) if show else '?'} | {pnl:+.1f}%{dup}"
         if st == 'OPEN': groups['OPEN'].append(line)
         elif st.startswith('TP'): groups['TP'].append(f"{st} " + line)
+        elif st == 'DONE': groups['DONE'].append(f"TP{rec.get('final_tp', 3)} " + line + f" | {rec.get('done_reason', 'مقفولة')}")
         elif st == 'SL': groups['SL'].append(line)
         elif st == 'EXPIRED': groups['EXPIRED'].append(line)
     veto_cnt = len(_dedup_vetoes_24h(now))
-    closed_n = len(groups['TP']) + len(groups['SL'])
-    win = f"{len(groups['TP']) / closed_n * 100:.0f}%" if closed_n else '—'
+    closed_n = len(groups['TP']) + len(groups['DONE']) + len(groups['SL'])
+    win = f"{(len(groups['TP']) + len(groups['DONE'])) / closed_n * 100:.0f}%" if closed_n else '—'
     parts = [f"📋 تتبع الإشارات بالأسماء | {len(TRACKER['entries'])} سجل / {len(sym_count)} عملة | نسبة نجاح {win} (نفس أساس التقرير) | ملغاة 24س (فريدة) {veto_cnt}"]
-    for title, key in [('🟢 مفتوحة', 'OPEN'), ('✅ ضربت هدف', 'TP'), ('🛑 ضربت وقف', 'SL'), ('⌛ منتهية', 'EXPIRED')]:
-        _syms = [ln.split(' ')[1] if key == 'TP' else ln.split(' ')[0] for ln in groups[key]]
+    for title, key in [('🟢 مفتوحة', 'OPEN'), ('✅ ضربت هدف ولسه شغالة', 'TP'), ('🏁 مقفولة خلصت', 'DONE'), ('🛑 ضربت وقف', 'SL'), ('⌛ منتهية', 'EXPIRED')]:
+        _syms = [ln.split(' ')[1] if key in ('TP', 'DONE') else ln.split(' ')[0] for ln in groups[key]]
         parts.append(f"\n{title} ({len(groups[key])} سجل / {len(set(_syms))} عملة):")
         parts.extend(groups[key] if groups[key] else ['لا يوجد'])
     chunk = ''
