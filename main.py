@@ -1223,6 +1223,64 @@ def run_smc(uni):
     print(f'SMC DONE checked={checked} analyzed={analyzed} watch={len(watch)}', flush=True)
     return {'checked': checked, 'analyzed': analyzed, 'filtered': filtered, 'watchlist': watch, 'entries': entries, 'errors': 0, 'best': best, 'best_reason': best_reason}
 
+
+def run_wyckoff(uni):
+    # Wyckoff Spring رصد فقط: قاعدة ساعة + كسر كاذب تحت الدعم واسترجاع + SOS فوق نص القاعدة
+    checked = 0; analyzed = 0; watch = []; entries = []
+    best = ''; best_reason = 'مفيش Spring في المرشحين'
+    cands, filtered = ranked(uni, 250000, 71)
+    for base, info in cands:
+        if not (-8.0 <= info.get('chg', 0) <= 6.0):
+            continue
+        checked += 1
+        cs = get_klines(base + 'USDT', '60m', 84)
+        if len(cs) < 72: continue
+        analyzed += 1
+        closes = [c[3] for c in cs]; price = closes[-1]
+        if price <= 0: continue
+        _base_cs = cs[-60:-12]  # قاعدة 48 ساعة قبل آخر 12 ساعة
+        _sup = min(c[2] for c in _base_cs); _res = max(c[1] for c in _base_cs)
+        if _sup <= 0: continue
+        _width = (_res / _sup - 1) * 100
+        if not (4.0 <= _width <= 16.0): continue
+        _touches = sum(1 for c in _base_cs if c[2] <= _sup * 1.01)
+        if _touches < 2: continue
+        # Spring: قاع تحت الدعم 0.2-2.5% وقفلة راجعة فوق الدعم
+        _spring = None
+        for i in range(len(cs) - 12, len(cs)):
+            o, h, l, c, v = cs[i]
+            _dip = (_sup - l) / _sup * 100
+            if 0.2 <= _dip <= 2.5 and c > _sup:
+                _spring = i
+        if _spring is None: continue
+        _sp_low = cs[_spring][2]
+        _mid = (_sup + _res) / 2
+        # SOS: قفلة ساعة فوق نص القاعدة بعد الـSpring، أو اختبار ثانوي بقاع اعلى
+        _sos = any(cs[i][3] > _mid and cs[i][3] > cs[i][0] for i in range(_spring + 1, len(cs)))
+        _after = cs[_spring + 1:]
+        _retest = bool(_after) and min(c[2] for c in _after) > _sp_low and price > _sup
+        if not (_sos or _retest):
+            if not best:
+                best = base; best_reason = f'Spring تحت دعم {fmt(_sup)} واسترجاع، لسه مفيش SOS فوق {fmt(_mid)}'
+            continue
+        _avg_v = sum(x[4] for x in cs[-36:-12]) / 24
+        _vx = (sum(x[4] for x in cs[_spring:]) / max(1, len(cs) - _spring)) / _avg_v if _avg_v > 0 else 0
+        r = rsi(closes)
+        _ext = (price / _sup - 1) * 100
+        if r > 70 or _ext > 6.0 or price >= _res:
+            if not best:
+                best = base; best_reason = f'Spring حصل بس السعر ممتد {_ext:.1f}% فوق الدعم وRSI {r} - مطاردة'
+            continue
+        score = 6
+        if _sos: score += 1
+        if _vx >= 1.3: score += 1
+        if _touches >= 3: score += 1
+        if r <= 58: score += 1
+        if len(watch) < 5:
+            send(f"🌊 [WYCKOFF SPRING - WATCH] {base}/USDT | mexc\nالتقييم: {score}/10 | السعر: {fmt(price)} - قاعدة { _width:.1f}% دعم {fmt(_sup)} اتلمس {_touches} مرات وسقف {fmt(_res)}\nSpring: كسر كاذب لقاع {fmt(_sp_low)} واسترجاع فوق الدعم + {'SOS فوق نص القاعدة ' + fmt(_mid) if _sos else 'اختبار ثانوي بقاع اعلى'}\nالتفاصيل: فوليوم {_vx:.1f}x + RSI {r} + فوق الدعم {_ext:.1f}% بس | الابطال: قفلة ساعة تحت {fmt(_sp_low)}\nالمعنى: مرحلة رصد بس، مستني تأكيد وكسر السقف - متدخلش دلوقتي") and watch.append(base + '/USDT')
+    print(f'WYCKOFF DONE checked={checked} analyzed={analyzed} watch={len(watch)}', flush=True)
+    return {'checked': checked, 'analyzed': analyzed, 'filtered': filtered, 'watchlist': watch, 'entries': entries, 'errors': 0, 'best': best, 'best_reason': best_reason}
+
 def get_macro():
     try:
         d = requests.get('https://api.alternative.me/fng/?limit=1', timeout=8).json().get('data', [{}])[0]
@@ -1281,7 +1339,7 @@ def main():
     _bs, _balert = btc_analyze(); BTC_STATE[0] = _bs
     if _balert: send(_balert[1])
     results = {}
-    for name, fn in [('REV', run_reversal), ('ET', run_early_trend), ('MF', run_money_flow), ('PRE', run_pre_pump), ('CAT', run_catalyst), ('SMC', run_smc), ('GAIN', run_gainers)]:
+    for name, fn in [('REV', run_reversal), ('ET', run_early_trend), ('MF', run_money_flow), ('PRE', run_pre_pump), ('CAT', run_catalyst), ('SMC', run_smc), ('WYK', run_wyckoff), ('GAIN', run_gainers)]:
         ts = time.time()
         try:
             res = fn(uni) or {}; res['duration_s'] = round(time.time() - ts, 1); results[name] = res
@@ -1338,7 +1396,7 @@ def main():
         save_state()
 
     rev = results.get('REV', {}); et = results.get('ET', {}); mf = results.get('MF', {}); pp = results.get('PRE', {}); cat = results.get('CAT', {})
-    gain = results.get('GAIN', {}); smc = results.get('SMC', {})
+    gain = results.get('GAIN', {}); smc = results.get('SMC', {}); wyk = results.get('WYK', {})
     total = time.time() - t0
     report = f"⏱️ مدة الفحص الكلي: {total:.0f} ثانية - v11.3 FINAL (Pre-Pump 5 فريمات)\n\nتقرير تشخيص شموع OKX (احتياطي KuCoin/Bitget/MEXC) + تيكرز MEXC/Bitget - ملف واحد\n\n"
     report += f"--- REVERSAL | كما هو دون تغيير ---\nمرشحة للفحص: {rev.get('checked',0)} | اتحلل فعلا بشموع كاملة: {rev.get('analyzed',0)} | المدة: {rev.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {rev.get('filtered',0)}\nمفيش نمط سويب + رفض 1H: {rev.get('fail_1h',0)} من اللي اتحلل (طبيعي - النمط نادر) | مفيش شموع كفاية: {rev.get('no_data',0)}\nدخول ENTRY: {len(rev.get('entries',[]))} | مراقبة WATCH: {len(rev.get('watchlist',[]))}" + (f"\n⚠️ خطأ: {rev['error']}" if rev.get('error') else '') + "\n\n"
@@ -1349,6 +1407,7 @@ def main():
     _maxchg = max([v.get('chg', 0) for k, v in uni.items() if not is_bad(k) and v['vol'] >= 250000], default=0)
     report += f"--- GAINERS | مستقل - بداية انطلاق + تأكيد سيولة وفوليوم ---\nمرشحة للفحص: {gain.get('checked',0)} | اتحلل فعلا: {gain.get('analyzed',0)} | دخول جديد ENTRY: {len(gain.get('entries',[]))} | مراقبة WATCH: {len(gain.get('watchlist',[]))} | اعلى صعود 24h بفوليوم كفاية: {_maxchg:.1f}%\n\n"
     report += f"--- SMC | مرحلة 1 رصد فقط - سويب + CHoCH على 15د، مفيش ENTRY ---\nمرشحة للفحص: {smc.get('checked',0)} | اتحلل فعلا: {smc.get('analyzed',0)} | المدة: {smc.get('duration_s','?')}ث\nمراقبة WATCH جديدة: {len(smc.get('watchlist',[]))} | اقرب حالة: {smc.get('best') or 'لا يوجد'} {smc.get('best_reason','')}\n\n"
+    report += f"--- WYCKOFF | رصد فقط - Spring + SOS على ساعة، مفيش ENTRY ---\nمرشحة للفحص: {wyk.get('checked',0)} | اتحلل فعلا: {wyk.get('analyzed',0)} | المدة: {wyk.get('duration_s','?')}ث\nمراقبة WATCH جديدة: {len(wyk.get('watchlist',[]))} | اقرب حالة: {wyk.get('best') or 'لا يوجد'} {wyk.get('best_reason','')}\n\n"
     report += f"MACRO: BTC {BTC_STATE[0]} | {get_macro()}\n"
     _wn = STATS.get('watchlist', [])
     _w_syms = []
