@@ -32,13 +32,18 @@ jobs:
           path: |
             signal_tracker.json
             sent_state.json
-          key: monitor-state-${{ github.run_id }}
+          key: monitor-state-v1-${{ github.run_number }}
           restore-keys: |
+            monitor-state-v1-
             monitor-state-
 
       - name: Clean tracker
-        run: python clean_tracker.py --file signal_tracker.json
-        
+        run: |
+          if [ -f signal_tracker.json ]; then
+            cp signal_tracker.json signal_tracker.json.bak || true
+            python clean_tracker.py --file signal_tracker.json --max-age-hours 48 || true
+          fi
+
       - name: Run monitor
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
