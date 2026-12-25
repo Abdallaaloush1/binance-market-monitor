@@ -421,7 +421,10 @@ def record_tracked_signal(kind, msg):
             rec['sym'] = str(rec['sym']).strip().upper()
             if not _has_active_conflict(rec['sym']):
                 TRACKER['entries'].append(rec)
-                TRACKER['entries'] = TRACKER['entries'][-80:]
+                # ما نمسحش سجل لسه شغال (OPEN/TP1/TP2) مهما كبر العدد؛ نقص المقفول القديم بس
+                _act = [x for x in TRACKER['entries'] if str(x.get('status', 'OPEN')).upper() in ('OPEN', 'TP1', 'TP2')]
+                _closed = [x for x in TRACKER['entries'] if x not in _act]
+                TRACKER['entries'] = sorted(_act + _closed[-80:], key=lambda x: x.get('ts', 0))
                 save_tracker()
     elif kind == 'WATCH':
         m_sym = re.search(r'\b([A-Z0-9]{1,10})/USDT\b', msg)
