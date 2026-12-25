@@ -587,7 +587,7 @@ def update_and_summarize_tracker(uni):
                 f"{_times}\n"
                 f"الحالة: انتهت صلاحية التتبع بعد 48 ساعة"
             )
-        _deliver_telegram(msg, to_channel=(ev_st.startswith('TP') or ev_st == 'SL'))
+        _deliver_telegram(msg, to_channel=(ev_st.startswith('TP') or ev_st == 'SL' or ev_st.startswith('DONE')))
         time.sleep(0.5)
     recent_w = [x.get('sym') for x in TRACKER['watches'] if (now - x.get('ts', now)) <= 6 * 3600]
     uniq_w = []
