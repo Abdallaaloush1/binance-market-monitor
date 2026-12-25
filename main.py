@@ -506,7 +506,7 @@ def update_and_summarize_tracker(uni):
                 elif t2 and hi >= t2: new_st = 'TP2'
                 elif t1 and hi >= t1: new_st = 'TP1'
                 # v11.2 FIX: strict guard on SL — only trigger SL if stop < entry_px and px <= stop
-                elif st == 'OPEN' and sl and 0 < sl < entry_px and px <= sl: new_st = 'SL'
+                elif st == 'OPEN' and sl and 0 < sl < entry_px and px <= sl and (now - int(rec.get('ts') or now)) >= 55 * 60: new_st = 'SL'
                 if new_st and new_st.startswith('TP') and _rank.get(new_st, 0) <= _rank.get(st, 0):
                     new_st = None  # already recorded this level; keep monitoring for the next
                 if new_st:
@@ -1439,6 +1439,23 @@ def main():
         return rec['adj']
 
     ranked_entries = sorted([r for r in ENTRY_RECORDS if r.get('sym') not in VETOED_SYMS], key=lambda x: (-_adj_score(x), x.get('sym', '')))
+    # فحص حداثة قبل الارسال: الفحص بياخد دقايق، لو السعر نزل تحت الوقف او هبط 1.5% عن الدخول تتلغي
+    _fresh_entries = []
+    for _rec in ranked_entries:
+        _me = re.search(r'دخول:\s*([0-9.]+)', _rec.get('msg', ''))
+        _ms = re.search(r'تحت\s*([0-9.]+)', _rec.get('msg', ''))
+        _entry = float(_me.group(1)) if _me else 0
+        _stop = float(_ms.group(1)) if _ms else 0
+        _cs = get_klines(str(_rec.get('sym')) + 'USDT', '15m', 3)
+        _px = float(_cs[-1][3]) if _cs else 0
+        if _px > 0 and _entry > 0 and ((_stop and _px <= _stop * 1.002) or _px < _entry * 0.985):
+            _reason = f'السعر نزل لـ{fmt(_px)} قبل الارسال (دخول {fmt(_entry)} ووقف {fmt(_stop)}) - اشارة باظت اثناء الفحص'
+            STATS['vetoed'].append(f"{_rec.get('sym')}/USDT اتلغت [{_rec.get('strat', '')}]: {_reason}")
+            TRACKER.setdefault('vetoes', []).append({'sym': _rec.get('sym'), 'reason': _reason, 'ts': int(time.time())})
+            print(f"[FRESHNESS-VETO] {_rec.get('sym')} px={_px} entry={_entry} stop={_stop}", flush=True)
+            continue
+        _fresh_entries.append(_rec)
+    ranked_entries = _fresh_entries
     delivered_entries = []
     for idx, rec in enumerate(ranked_entries, start=1):
         emsg = f"🏅 ترتيب الدخول: #{idx} من {len(ranked_entries)} (تقييم {rec.get('score',0.0):.1f} | ترتيب فعلي {rec.get('adj',0):.1f} | {rec.get('rank_notes','')})\n" + rec['msg']
