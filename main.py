@@ -946,8 +946,10 @@ def run_money_flow(uni):
                     grad_near_score = _gscore; grad_near_sym = base
                     grad_near = f"{base} {_gscore}/4 صعود6س {_chg15:.1f}% قيعان {_hl15} فوليوم {_vr:.1f}x اكبر شمعة {_big:.1f}%"
                 if _gscore == 4:
+                    _lo48 = min(c[2] for c in cs[-48:]); _hi48 = max(c[1] for c in cs[-48:])
+                    _from_lo = (price / _lo48 - 1) * 100 if _lo48 else 99
                     _cstop = min(_l15[-12:]) * 0.995; _crisk = price - _cstop
-                    if 0 < _crisk / price <= 0.045 and len(entries) < 20:
+                    if 0 < _crisk / price <= 0.045 and len(entries) < 20 and _from_lo <= 8 and price <= _hi48 * 0.99:
                         _ct1 = price + _crisk * 1.5; _ct2 = price + _crisk * 3; _ct3 = price + _crisk * 5
                         _csent = send(f"🐢 [زحف بدري - ENTRY] {base}/USDT | mexc\nالتقييم: 8/10 | استراتيجية: زحف كامل 4/4 - صعود هادي قبل الطيران\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(_cstop)}\nهدف 1: {fmt(_ct1)} | هدف 2: {fmt(_ct2)} | هدف 3: {fmt(_ct3)}\nالتفاصيل: طلعت {_chg15:.1f}% في 6 ساعات على الهادي + قيعان أعلى {_hl15} مرات على 15 دقيقة + فوليوم بيزيد على الهادي {_vr:.1f}x + اكبر شمعة {_big:.1f}% بس مفيش شمعة واحدة طيرتها\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم")
                         if _csent: entries.append(base + '/USDT')
@@ -955,8 +957,8 @@ def run_money_flow(uni):
                             _gr = ' | متبعتتش ENTRY عشان ' + (STATS.get('last_reason') or 'سبب مش متسجل')
                             if base == grad_near_sym and _gr not in grad_near and grad_near.count("متبعتتش ENTRY") < 1: grad_near += _gr
                     else:
-                        if base == grad_near_sym: grad_near += f" | متبعتتش ENTRY عشان الوقف بعيد {_crisk/price*100:.1f}% او وصلنا حد دخول Money Flow"
-                        send(f"👀 [زحف بدري - WATCH] {base}/USDT | mexc\nالتقييم: 7/10 | السعر: {fmt(price)} - زحف كامل 4/4 بس الوقف بعيد {_crisk/price*100:.1f}% او وصلنا حد الدخول\nالمعنى: مراقبة بس، متدخلش") and watch.append(base + '/USDT')
+                        if base == grad_near_sym: grad_near += f" | متبعتتش ENTRY عشان الوقف بعيد {_crisk/price*100:.1f}% او طالعة {_from_lo:.1f}% من قاع 48س او لازقة في قمتها"
+                        send(f"👀 [زحف بدري - WATCH] {base}/USDT | mexc\nالتقييم: 7/10 | السعر: {fmt(price)} - زحف كامل 4/4 بس طالعة {_from_lo:.1f}% من قاع 48 ساعة او الوقف بعيد {_crisk/price*100:.1f}%\nالمعنى: مراقبة بس، متدخلش من قمة") and watch.append(base + '/USDT')
         r = rsi(closes); r_prev = rsi(closes[:-1]); e20 = ema(closes, 20); e20_prev = ema(closes[:-1], 20); e50 = ema(closes, 50); e50_prev = ema(closes[:-1], 50)
         _lo96 = min(c[2] for c in cs[-96:]); _hi24 = max(c[1] for c in cs[-24:]); _lo24 = min(c[2] for c in cs[-24:])
         _run96 = (price / _lo96 - 1) * 100 if _lo96 else 99
