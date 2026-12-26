@@ -354,7 +354,8 @@ def load_tracker():
                 TRACKER = {
                     'entries': data.get('entries', []),
                     'watches': data.get('watches', []),
-                    'vetoes': [x for x in data.get('vetoes', []) if (now - x.get('ts', 0)) <= 24 * 3600]
+                    'vetoes': [x for x in data.get('vetoes', []) if (now - x.get('ts', 0)) <= 24 * 3600],
+                    'shadow': data.get('shadow', []),
                 }
     except Exception as e:
         print('[TRACKER-LOAD]', e, flush=True)
