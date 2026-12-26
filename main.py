@@ -1113,14 +1113,16 @@ def run_pre_pump(uni):
     return {'checked': checked, 'analyzed': analyzed, 'filtered': filtered, 'watchlist': watch, 'entries': entries, 'errors': 0}
 
 def run_gainers(uni):
-    checked = 0; analyzed = 0; filtered = 0; watch = []; entries = []
-    cands, filtered = ranked(uni, 500000, 140)
+    checked = 0; analyzed = 0; filtered = 0; watch = []; entries = []; _over = 0; _under = 0; _liq = 0
+    # الاختيار بأول الحركة مش بأعلى سيولة: اللي بيبدأ يتحرك سيولته لسه قليلة
+    _pool = [(k, v) for k, v in uni.items() if not is_bad(k) and float(v.get('vol') or 0) >= 150000 and 2.0 <= v.get('chg', 0) <= 18.0]
+    _pool.sort(key=lambda x: -x[1].get('chg', 0))
+    filtered = len(uni) - len(_pool)
+    cands = _pool[:80]
     for base, info in cands:
         checked += 1
         chg = info.get('chg', 0)
         vol24 = float(info.get('vol') or 0)
-        if chg < 0.5 or chg > 18.0: continue
-        if vol24 < 500000: continue
         cs = get_klines(base + 'USDT', '60m', 50)
         if len(cs) < 30: continue
         analyzed += 1
@@ -1135,7 +1137,7 @@ def run_gainers(uni):
         chg_4h = (closes[-1] / closes[-5] - 1) * 100 if len(closes) >= 5 and closes[-5] else 0
         green_candle = cs[-1][3] > cs[-1][0]
         higher_lows = min(c[2] for c in cs[-6:-1]) >= min(c[2] for c in cs[-12:-6]) * 0.995
-        liq_ok = vol24 >= 500000
+        liq_ok = vol24 >= 150000
         vol_sustained = (vol_ratio >= 1.8 and (prev_vol_ratio >= 1.1 or vol_accel >= 1.25))
         vol_watch_ok = (vol_ratio >= 1.4 and vol_accel >= 1.15)
         breakout_now = liq_ok and vol_sustained and price >= prior_hi * 0.998 and green_candle and 52 <= r <= 73 and price > e20 and chg_4h >= 1.5
@@ -1153,7 +1155,7 @@ def run_gainers(uni):
             _sent = send(f"👀 [GAINERS - WATCH] {base}/USDT | mexc\nالتقييم: 6.5/10 | السعر: {fmt(price)} - 24h +{chg:.1f}% | سيولة ${vol24/1e6:.2f}M - قريب من قمة {fmt(prior_hi)} بفوليوم {vol_ratio:.1f}x (تسارع {vol_accel:.1f}x) - RSI {r}\nالمعنى: مرشح مبكر لدخول قائمة الرابحين بسيولة وفوليوم متصاعد، ننتظر إغلاق تأكيدي فوق القمة")
             if _sent: watch.append(base + '/USDT')
     print(f'GAINERS DONE checked={checked} entries={len(entries)} watch={len(watch)}', flush=True)
-    return {'checked': checked, 'analyzed': analyzed, 'filtered': filtered, 'watchlist': watch, 'entries': entries, 'errors': 0}
+    return {'checked': checked, 'analyzed': analyzed, 'filtered': filtered, 'watchlist': watch, 'entries': entries, 'errors': 0, 'over': _over, 'under': _under, 'liq': _liq}
 
 def run_catalyst(uni):
     checked = 0; analyzed = 0; filtered = 0; watch = []; entries = []; best = 0; best_sym = ''; best_reason = ''; fresh = 0
@@ -1537,7 +1539,7 @@ def main():
     report += f"--- PRE-PUMP | مستقل - تحليل 5 فريمات مش نسبة ---\nمرشحة للفحص: {pp.get('checked',0)} | اتحلل فعلا: {pp.get('analyzed',0)} | المدة: {pp.get('duration_s','?')}ث\nاتخطى قبل الفحص (مش عملات/فوليوم قليل): {pp.get('filtered',0)}\nدخول جديد ENTRY: {len(pp.get('entries',[]))} | مراقبة WATCH: {len(pp.get('watchlist',[]))}\n\n"
     report += f"--- CATALYST | مستقل ---\nمرشحة للفحص: {cat.get('checked',0)} | اتحلل فعلا: {cat.get('analyzed',0)} | المدة: {cat.get('duration_s','?')}ث\nاتخطى قبل الفحص (مش عملات/فوليوم قليل): {cat.get('filtered',0)}\nدخول جديد ENTRY: {len(cat.get('entries',[]))} | مراقبة WATCH: {len(cat.get('watchlist',[]))} | اعلى فوليوم مفاجئ: {cat.get('best','-')} {cat.get('best_reason','')} | اتفحص 15د فريش {cat.get('fresh',0)} عملة فوليومها عالي\n\n"
     _maxchg = max([v.get('chg', 0) for k, v in uni.items() if not is_bad(k) and v['vol'] >= 250000], default=0)
-    report += f"--- GAINERS | مستقل - بداية انطلاق + تأكيد سيولة وفوليوم ---\nمرشحة للفحص: {gain.get('checked',0)} | اتحلل فعلا: {gain.get('analyzed',0)} | دخول جديد ENTRY: {len(gain.get('entries',[]))} | مراقبة WATCH: {len(gain.get('watchlist',[]))} | اعلى صعود 24h بفوليوم كفاية: {_maxchg:.1f}%\n\n"
+    report += f"--- GAINERS | مستقل - بداية انطلاق + تأكيد سيولة وفوليوم ---\nفي نافذة البداية (صعود 2-18% وسيولة فوق 150 ألف): {gain.get('checked',0)} | اتحلل فعلا: {gain.get('analyzed',0)}\nدخول جديد ENTRY: {len(gain.get('entries',[]))} | مراقبة WATCH: {len(gain.get('watchlist',[]))} | اعلى صعود 24h بفوليوم كفاية: {_maxchg:.1f}%\n\n"
     report += f"--- SMC | مرحلة 1 رصد فقط - سويب + CHoCH على 15د، مفيش ENTRY ---\nمرشحة للفحص: {smc.get('checked',0)} | اتحلل فعلا: {smc.get('analyzed',0)} | المدة: {smc.get('duration_s','?')}ث\nمراقبة WATCH جديدة: {len(smc.get('watchlist',[]))} | اقرب حالة: {smc.get('best') or 'لا يوجد'} {smc.get('best_reason','')}\n\n"
     report += f"--- WYCKOFF | رصد فقط - Spring + SOS على ساعة، مفيش ENTRY ---\nمرشحة للفحص: {wyk.get('checked',0)} | اتحلل فعلا: {wyk.get('analyzed',0)} | المدة: {wyk.get('duration_s','?')}ث\nمراقبة WATCH جديدة: {len(wyk.get('watchlist',[]))} | اقرب حالة: {wyk.get('best') or 'لا يوجد'} {wyk.get('best_reason','')}\n\n"
     report += shadow_summary() + "\n\n"
