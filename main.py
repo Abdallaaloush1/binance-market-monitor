@@ -888,12 +888,15 @@ def run_early_trend(uni):
         if passed >= 5 and len(entries) >= 2 and base == best_sym:
             best_reason = "متبعتتش ENTRY عشان وصلنا حد 2 دخول في الاستراتيجية دي"
         _et_ok = True
+        if passed >= 5 and not g_sup:
+            _et_ok = False
+            if base == best_sym: best_reason = f'متبعتتش ENTRY عشان السعر بعيد {(price/low20-1)*100:.1f}% فوق الدعم {fmt(low20)} - دي مش ترييحة عند دعم، دي قمة منطقة'
         if passed >= 5:
             _c4 = get_klines(base + 'USDT', '4h', 60)
             if len(_c4) >= 30:
                 _cl4 = [c[3] for c in _c4]
                 if price < ema(_cl4, 25) and rsi(_cl4) < 45: _et_ok = False
-        if passed >= 5 and not _et_ok and base == best_sym:
+        if passed >= 5 and not _et_ok and base == best_sym and g_sup:
             best_reason = 'متبعتتش ENTRY عشان 4 ساعات نازل تحت EMA25 وRSI ضعيف - ترييحة في نزول مش بداية'
         if passed >= 5 and _et_ok and len(entries) < 20:
             stop = low20 * 0.995; risk = price - stop
