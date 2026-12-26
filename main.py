@@ -1216,6 +1216,7 @@ def register_shadow(strat, sym, price, inval, target):
 
 def update_shadow(uni):
     sh = TRACKER.get('shadow', [])
+    print(f'[SHADOW] loaded={len(sh)}', flush=True)
     if not sh: return
     now = int(time.time()); changed = False
     for rec in sh:
