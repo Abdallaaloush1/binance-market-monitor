@@ -1181,15 +1181,20 @@ def run_gainers(uni):
             if chg < 2.0 and _rng_pct > 6.0: _miss.append(f'رينج {_rng_pct:.1f}% واسع')
             _near_score = _sc
             _near = f"{base} خضرا {_green6}/6 حركة6س {_move6:.1f}% اكبر شمعة {_max_candle:.1f}% فوليوم تسارع {vol_accel:.2f}x RSI {r} ناقص: {', '.join(_miss) if _miss else 'كاملة'}"
-        if (breakout_now or creep_entry) and not danger(cs) and len(entries) < 20:
+        if (breakout_now or creep_entry) and danger(cs):
+            _near = f"{base} زحف كامل واتمنع: فحص خطر (امتداد/ذيل رفض) حركة6س {_move6:.1f}% RSI {r}"
+        elif (breakout_now or creep_entry) and len(entries) < 20:
             stop = min(prior_hi * 0.985, min(c[2] for c in cs[-4:]) * 0.997) if creep_entry and not breakout_now else max(prior_hi * 0.985, min(c[2] for c in cs[-4:]) * 0.997)
             risk = price - stop
-            if risk <= 0 or risk / price > 0.05: continue
+            if risk <= 0 or risk / price > 0.05:
+                _near = f"{base} زحف كامل واتمنع: الوقف بعيد {risk/price*100:.1f}% حركة6س {_move6:.1f}% RSI {r}"
+                continue
             t1 = price + risk * 1.5; t2 = price + risk * 3; t3 = price + risk * 5
             score = 7.5 + (0.5 if vol24 >= 2000000 else 0.0) + (0.5 if vol_ratio >= 2.8 else 0.0) + (0.5 if vol_accel >= 1.5 else 0.0) + (0.5 if e20 > e50 else 0.0)
             score = min(score, 10.0)
             _sent = send(f"🚀 [GAINERS - ENTRY] {base}/USDT | mexc\nالتقييم: {score:.1f}/10 | استراتيجية: Gainers Breakout (بداية انطلاق + تأكيد سيولة)\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: 24h +{chg:.1f}% (6h +{_move6:.1f}% على {_green6} شموع خضرا، اكبر شمعة {_max_candle:.1f}%) + سيولة ${vol24/1e6:.2f}M + قمة {fmt(prior_hi)} + فوليوم {vol_ratio:.1f}x (تسارع {vol_accel:.1f}x) + RSI {r}\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم")
             if _sent: entries.append(base + '/USDT')
+            else: _near = f"{base} زحف كامل واتمنع في الإرسال: تكرار/تعارض/تهدئة وقف"
         elif (pre_breakout or accum) and len(watch) < 5:
             _kind = 'تجميع قبل الشمعة' if accum and not pre_breakout else 'زحف قرب القمة'
             _sent = send(f"👀 [GAINERS - WATCH] {base}/USDT | mexc\nالتقييم: 6.5/10 | {_kind} | السعر: {fmt(price)} - 24h +{chg:.1f}% | رينج 12س {_rng_pct:.1f}% وسعر/سقف {price/_rng_hi:.3f} | سيولة ${vol24/1e6:.2f}M - فوليوم {vol_ratio:.1f}x (تسارع {vol_accel:.1f}x) - RSI {r}\nالمعنى: {'لسه ما اتحركتش، رينج ضيق وفوليوم بيزيد والسعر لازق في السقف، دي اللي ممكن تطير في شمعة ونتابعها قبل ما تحصل' if accum and not pre_breakout else 'بتزحف شمعة شمعة وقربت من القمة، ننتظر إغلاق تأكيدي فوقها'}")
