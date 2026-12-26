@@ -1184,7 +1184,9 @@ def run_gainers(uni):
         if (breakout_now or creep_entry) and danger(cs):
             _near = f"{base} زحف كامل واتمنع: فحص خطر (امتداد/ذيل رفض) حركة6س {_move6:.1f}% RSI {r}"
         elif (breakout_now or creep_entry) and len(entries) < 20:
-            stop = min(prior_hi * 0.985, min(c[2] for c in cs[-4:]) * 0.997) if creep_entry and not breakout_now else max(prior_hi * 0.985, min(c[2] for c in cs[-4:]) * 0.997)
+            _stops = [s for s in (prior_hi * 0.985, min(c[2] for c in cs[-2:]) * 0.997, e20 * 0.995) if s < price]
+            stop = max(_stops) if _stops else price * 0.97
+            if price - stop < price * 0.008: stop = price * 0.992
             risk = price - stop
             if risk <= 0 or risk / price > 0.05:
                 _near = f"{base} زحف كامل واتمنع: الوقف بعيد {risk/price*100:.1f}% حركة6س {_move6:.1f}% RSI {r}"
