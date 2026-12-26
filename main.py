@@ -1117,8 +1117,12 @@ def run_gainers(uni):
     # الاختيار بأول الحركة مش بأعلى سيولة: اللي بيبدأ يتحرك سيولته لسه قليلة
     _pool = [(k, v) for k, v in uni.items() if not is_bad(k) and float(v.get('vol') or 0) >= 150000 and 2.0 <= v.get('chg', 0) <= 18.0]
     _pool.sort(key=lambda x: -x[1].get('chg', 0))
-    filtered = len(uni) - len(_pool)
-    cands = _pool[:80]
+    # تجميع قبل الشمعة: لسه ما اتحركتش، بنبص على الأعلى سيولة منها
+    _acc = [(k, v) for k, v in uni.items() if not is_bad(k) and float(v.get('vol') or 0) >= 300000 and -3.0 <= v.get('chg', 0) < 2.0]
+    _acc.sort(key=lambda x: -float(x[1].get('vol') or 0))
+    _seen = {k for k, v in _pool[:60]}
+    cands = _pool[:60] + [(k, v) for k, v in _acc[:40] if k not in _seen]
+    filtered = len(uni) - len(cands)
     for base, info in cands:
         checked += 1
         chg = info.get('chg', 0)
@@ -1138,21 +1142,39 @@ def run_gainers(uni):
         green_candle = cs[-1][3] > cs[-1][0]
         higher_lows = min(c[2] for c in cs[-6:-1]) >= min(c[2] for c in cs[-12:-6]) * 0.995
         liq_ok = vol24 >= 150000
+        # زحف شمعة شمعة: حركة متوزعة، مش شمعة واحدة عاملة كل الصعود
+        _last6 = cs[-6:]
+        _gains = [((c[3] / c[0] - 1) * 100 if c[0] else 0) for c in _last6]
+        _green6 = sum(1 for g in _gains if g > 0)
+        _max_candle = max(_gains) if _gains else 0
+        _move6 = (closes[-1] / closes[-7] - 1) * 100 if len(closes) >= 7 and closes[-7] else 0
+        _lows_up = min(c[2] for c in cs[-3:]) >= min(c[2] for c in cs[-6:-3]) * 0.998
+        gradual = (_green6 >= 4 and _max_candle <= 4.0 and _lows_up
+                   and 2.5 <= _move6 <= 14.0 and _max_candle <= max(_move6 * 0.45, 2.0))
+        one_candle = _max_candle > 5.0 or (_move6 > 3.0 and _max_candle > _move6 * 0.6)
+        # تجميع قبل الشمعة: رينج ضيق، سعر لازق في سقفه، فوليوم بيزيد بهدوء
+        _rng_hi = max(c[1] for c in cs[-12:]); _rng_lo = min(c[2] for c in cs[-12:])
+        _rng_pct = ((_rng_hi / _rng_lo - 1) * 100) if _rng_lo else 99
+        accum = (chg < 2.0 and _rng_pct <= 6.0 and price >= _rng_hi * 0.975
+                 and vol_accel >= 1.3 and 48 <= r <= 65 and higher_lows and not one_candle)
         vol_sustained = (vol_ratio >= 1.8 and (prev_vol_ratio >= 1.1 or vol_accel >= 1.25))
         vol_watch_ok = (vol_ratio >= 1.4 and vol_accel >= 1.15)
-        breakout_now = liq_ok and vol_sustained and price >= prior_hi * 0.998 and green_candle and 52 <= r <= 73 and price > e20 and chg_4h >= 1.5
-        pre_breakout = liq_ok and vol_watch_ok and price >= prior_hi * 0.975 and higher_lows and 48 <= r <= 70 and chg_1h >= 0.3
-        if breakout_now and not danger(cs) and len(entries) < 20:
-            stop = max(prior_hi * 0.985, min(c[2] for c in cs[-4:]) * 0.997)
+        breakout_now = liq_ok and gradual and not one_candle and vol_sustained and price >= prior_hi * 0.998 and green_candle and 52 <= r <= 73 and price > e20 and chg_4h >= 1.5
+        # دخول الزحف نفسه حتى قبل كسر القمة، طالما بيتحرك كل شمعة
+        creep_entry = liq_ok and gradual and not one_candle and price > e20 and 52 <= r <= 68 and vol_accel >= 1.15 and price >= prior_hi * 0.97
+        pre_breakout = liq_ok and gradual and not one_candle and vol_watch_ok and price >= prior_hi * 0.975 and higher_lows and 48 <= r <= 70 and chg_1h >= 0.3
+        if (breakout_now or creep_entry) and not danger(cs) and len(entries) < 20:
+            stop = min(prior_hi * 0.985, min(c[2] for c in cs[-4:]) * 0.997) if creep_entry and not breakout_now else max(prior_hi * 0.985, min(c[2] for c in cs[-4:]) * 0.997)
             risk = price - stop
             if risk <= 0 or risk / price > 0.05: continue
             t1 = price + risk * 1.5; t2 = price + risk * 3; t3 = price + risk * 5
             score = 7.5 + (0.5 if vol24 >= 2000000 else 0.0) + (0.5 if vol_ratio >= 2.8 else 0.0) + (0.5 if vol_accel >= 1.5 else 0.0) + (0.5 if e20 > e50 else 0.0)
             score = min(score, 10.0)
-            _sent = send(f"🚀 [GAINERS - ENTRY] {base}/USDT | mexc\nالتقييم: {score:.1f}/10 | استراتيجية: Gainers Breakout (بداية انطلاق + تأكيد سيولة)\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: 24h +{chg:.1f}% (4h +{chg_4h:.1f}%) + سيولة ${vol24/1e6:.2f}M + اختراق قمة {fmt(prior_hi)} + فوليوم {vol_ratio:.1f}x (تسارع {vol_accel:.1f}x) + RSI {r}\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم")
+            _sent = send(f"🚀 [GAINERS - ENTRY] {base}/USDT | mexc\nالتقييم: {score:.1f}/10 | استراتيجية: Gainers Breakout (بداية انطلاق + تأكيد سيولة)\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: 24h +{chg:.1f}% (6h +{_move6:.1f}% على {_green6} شموع خضرا، اكبر شمعة {_max_candle:.1f}%) + سيولة ${vol24/1e6:.2f}M + قمة {fmt(prior_hi)} + فوليوم {vol_ratio:.1f}x (تسارع {vol_accel:.1f}x) + RSI {r}\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم")
             if _sent: entries.append(base + '/USDT')
-        elif pre_breakout and len(watch) < 5:
-            _sent = send(f"👀 [GAINERS - WATCH] {base}/USDT | mexc\nالتقييم: 6.5/10 | السعر: {fmt(price)} - 24h +{chg:.1f}% | سيولة ${vol24/1e6:.2f}M - قريب من قمة {fmt(prior_hi)} بفوليوم {vol_ratio:.1f}x (تسارع {vol_accel:.1f}x) - RSI {r}\nالمعنى: مرشح مبكر لدخول قائمة الرابحين بسيولة وفوليوم متصاعد، ننتظر إغلاق تأكيدي فوق القمة")
+        elif (pre_breakout or accum) and len(watch) < 5:
+            _kind = 'تجميع قبل الشمعة' if accum and not pre_breakout else 'زحف قرب القمة'
+            _sent = send(f"👀 [GAINERS - WATCH] {base}/USDT | mexc\nالتقييم: 6.5/10 | {_kind} | السعر: {fmt(price)} - 24h +{chg:.1f}% | رينج 12س {_rng_pct:.1f}% وسعر/سقف {price/_rng_hi:.3f} | سيولة ${vol24/1e6:.2f}M - فوليوم {vol_ratio:.1f}x (تسارع {vol_accel:.1f}x) - RSI {r}\nالمعنى: {'لسه ما اتحركتش، رينج ضيق وفوليوم بيزيد والسعر لازق في السقف، دي اللي ممكن تطير في شمعة ونتابعها قبل ما تحصل' if accum and not pre_breakout else 'بتزحف شمعة شمعة وقربت من القمة، ننتظر إغلاق تأكيدي فوقها'}")
             if _sent: watch.append(base + '/USDT')
     print(f'GAINERS DONE checked={checked} entries={len(entries)} watch={len(watch)}', flush=True)
     return {'checked': checked, 'analyzed': analyzed, 'filtered': filtered, 'watchlist': watch, 'entries': entries, 'errors': 0, 'over': _over, 'under': _under, 'liq': _liq}
