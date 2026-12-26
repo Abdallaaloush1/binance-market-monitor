@@ -1177,6 +1177,7 @@ def run_gainers(uni):
             if vol_accel < 1.15: _miss.append(f'تسارع فوليوم {vol_accel:.2f}x')
             if price < prior_hi * 0.97: _miss.append(f'بعيدة عن القمة {price/prior_hi:.3f}')
             if not (52 <= r <= 68): _miss.append(f'RSI {r}')
+            if price <= e20: _miss.append('تحت EMA20')
             if chg < 2.0 and _rng_pct > 6.0: _miss.append(f'رينج {_rng_pct:.1f}% واسع')
             _near_score = _sc
             _near = f"{base} خضرا {_green6}/6 حركة6س {_move6:.1f}% اكبر شمعة {_max_candle:.1f}% فوليوم تسارع {vol_accel:.2f}x RSI {r} ناقص: {', '.join(_miss) if _miss else 'كاملة'}"
