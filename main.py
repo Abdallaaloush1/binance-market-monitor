@@ -418,6 +418,9 @@ def _has_active_conflict(sym, now_ts=None):
         if st in ('OPEN', 'TP1', 'TP2'):  # شغالة أو ضربت هدف ولسه شغالة = ممنوعة، مفيش صفقات مكررة على نفس العملة
             return True
         if st == 'SL':
+            _closed = int(x.get('closed_ts') or 0)
+            if _closed and now_ts - _closed < 24 * 3600:  # تهدئة 24 ساعة بعد الوقف، مفيش دخول انتقامي
+                return True
             _e = float(x.get('entry') or 0)
             _s = float(x.get('stop') or 0)
             _px = float(x.get('exit_price') or 0)
