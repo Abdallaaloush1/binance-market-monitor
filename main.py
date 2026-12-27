@@ -1313,7 +1313,15 @@ def shadow_summary():
         _mfe = [float(x.get('mfe') or 0) for x in rows if x.get('status') != 'OPEN']
         _avg = f" | متوسط اعلى صعود {sum(_mfe) / len(_mfe):+.1f}%" if _mfe else ''
         parts.append(f"{strat}: {len(rows)} حالة (نجحت {win} | فشلت {loss} | انتهت {exp} | شغالة {opn} | نسبة {rate}{_avg})")
-    return 'تتبع ظل الرصد: ' + ' | '.join(parts) if parts else 'تتبع ظل الرصد: لسه مفيش حالات'
+        _names = []
+        for x in rows:
+            _s = x.get('sym'); _mfe = float(x.get('mfe') or 0); _mae = float(x.get('mae') or 0)
+            if x.get('status') == 'WIN': _names.append(f"✅ {_s} اعلى +{_mfe:.1f}%")
+            elif x.get('status') == 'LOSS': _names.append(f"❌ {_s} اعلى +{_mfe:.1f}% قبل الفشل")
+            elif x.get('status') == 'EXPIRED': _names.append(f"⌛ {_s} اعلى +{_mfe:.1f}%")
+            else: _names.append(f"🟢 {_s} شغالة اعلى +{_mfe:.1f}% ادنى {_mae:.1f}%")
+        if _names: parts.append('  ' + ' | '.join(_names))
+    return 'تتبع ظل الرصد:\n' + '\n'.join(parts) if parts else 'تتبع ظل الرصد: لسه مفيش حالات'
 
 def run_smc(uni):
     # SMC مرحلة 1: رصد فقط. سويب قاع + استرجاع + CHoCH على 15د = WATCH صامتة، مفيش ENTRY
