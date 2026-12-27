@@ -1095,10 +1095,6 @@ def run_money_flow(uni):
                 _bsent = send(f"🌱 [BASE BREAKOUT - ENTRY] {base}/USDT | mexc\nالتقييم: 8/10 | استراتيجية: كسر قاعدة ايام - نموذج LIGHT\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: قاعدة 3 ايام رينج {(_bhi/_blo-1)*100:.1f}% [{fmt(_blo)}-{fmt(_bhi)}] + كسر سقف القاعدة + قيعان أعلى + فوليوم بيصحى {_vx:.1f}x + RSI {r}\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم")
                 if _bsent:
                     entries.append(base + '/USDT')
-    _base_t = time.time() - _emf_t0 - _emf_main_t
-    _timing = f"تجميع {_emf_main_t:.1f}ث (شموع {_emf_kline_t:.1f}ث/{_emf_kline_n} طلب، حساب {_emf_main_t-_emf_kline_t:.1f}ث) | قاعدة {_base_t:.1f}ث (شموع {_base_kline_t:.1f}ث/{_base_kline_n} طلب، حساب {_base_t-_base_kline_t:.1f}ث)"
-    _base_t = time.time() - _emf_t0 - _emf_main_t
-    _timing = f"تجميع {_emf_main_t:.1f}ث (شموع {_emf_kline_t:.1f}ث/{_emf_kline_n} طلب، حساب {_emf_main_t-_emf_kline_t:.1f}ث) | قاعدة {_base_t:.1f}ث (شموع {_base_kline_t:.1f}ث/{_base_kline_n} طلب، حساب {_base_t-_base_kline_t:.1f}ث)"
                     if _base_near.startswith(base + ' '): _base_near += ' | اتبعتت ENTRY'
                 elif _base_near.startswith(base + ' '): _base_near += ' | متبعتتش: ' + (STATS.get('last_reason') or 'سبب مش متسجل')
     _base_t = time.time() - _emf_t0 - _emf_main_t
