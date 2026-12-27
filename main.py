@@ -1151,7 +1151,7 @@ def run_gainers(uni):
         _move6 = (closes[-1] / closes[-7] - 1) * 100 if len(closes) >= 7 and closes[-7] else 0
         _lows_up = min(c[2] for c in cs[-3:]) >= min(c[2] for c in cs[-6:-3]) * 0.998
         gradual = (_green6 >= 4 and _max_candle <= 4.0 and _lows_up
-                   and 2.5 <= _move6 <= 14.0 and _max_candle <= max(_move6 * 0.45, 2.0))
+                   and 2.0 <= _move6 <= 14.0 and _max_candle <= max(_move6 * 0.45, 2.0))
         one_candle = _max_candle > 5.0 or (_move6 > 3.0 and _max_candle > _move6 * 0.6)
         # تجميع قبل الشمعة: رينج ضيق، سعر لازق في سقفه، فوليوم بيزيد بهدوء
         _rng_hi = max(c[1] for c in cs[-12:]); _rng_lo = min(c[2] for c in cs[-12:])
@@ -1172,7 +1172,7 @@ def run_gainers(uni):
             _miss = []
             if _green6 < 4: _miss.append(f'خضرا {_green6}/6')
             if not _lows_up: _miss.append('قيعان مش طالعة')
-            if _move6 < 2.5: _miss.append(f'حركة 6س {_move6:.1f}% قليلة')
+            if _move6 < 2.0: _miss.append(f'حركة 6س {_move6:.1f}% قليلة')
             if _move6 > 14: _miss.append(f'حركة 6س {_move6:.1f}% كتير')
             if vol_accel < 1.15: _miss.append(f'تسارع فوليوم {vol_accel:.2f}x')
             if price < prior_hi * 0.97: _miss.append(f'بعيدة عن القمة {price/prior_hi:.3f}')
