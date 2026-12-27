@@ -647,6 +647,14 @@ def send_tracking_message(uni):
     closed_n = len(groups['TP']) + len(groups['DONE']) + len(groups['SL'])
     win = f"{(len(groups['TP']) + len(groups['DONE'])) / closed_n * 100:.0f}%" if closed_n else '—'
     parts = [f"📋 تتبع الإشارات بالأسماء | {len(TRACKER['entries'])} سجل / {len(sym_count)} عملة | نسبة نجاح {win} (نفس أساس التقرير) | ملغاة 24س (فريدة) {veto_cnt}"]
+    parts.append("\n🔬 تشخيص كل استراتيجية (هدف=لمست TP1 على الأقل | محسوم=هدف+وقف):")
+    for _name, _s in sorted(_stats.items(), key=lambda kv: -kv[1]['n']):
+        _res = _s['tp'] + _s['done'] + _s['sl']
+        _wr = f"{(_s['tp'] + _s['done']) / _res * 100:.0f}%" if _res else '—'
+        _risk = sum(_s['risk']) / len(_s['risk']) if _s['risk'] else 0
+        _rew = sum(_s['rew']) / len(_s['rew']) if _s['rew'] else 0
+        _age = sum(_s['age']) / len(_s['age']) if _s['age'] else 0
+        parts.append(f"{_name}: دخول {_s['n']} | هدف {_s['tp'] + _s['done']} | وقف {_s['sl']} | مفتوح {_s['open']} | نجاح محسوم {_wr} ({_res}) | وقف متوسط {_risk:.1f}% | هدف1 متوسط +{_rew:.1f}% | عمر المفتوح {_age:.1f} يوم")
     for title, key in [('🟢 مفتوحة', 'OPEN'), ('✅ ضربت هدف ولسه شغالة', 'TP'), ('🏁 مقفولة خلصت', 'DONE'), ('🛑 ضربت وقف', 'SL'), ('⌛ منتهية', 'EXPIRED')] + ([('❓ حالة مش معروفة', 'OTHER')] if groups.get('OTHER') else []):
         _syms = [ln.split(' ')[0] for ln in groups[key]]
         parts.append(f"\n{title} ({len(groups[key])} سجل / {len(set(_syms))} عملة):")
