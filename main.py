@@ -932,20 +932,22 @@ def run_early_trend(uni):
 
 def run_money_flow(uni):
     checked = 0; analyzed = 0; filtered = 0; watch = []; entries = []; best = 0; best_sym = ''; best_reason = ''; grad_checked = 0; grad_near = ''; grad_near_score = -1; grad_near_sym = ''
+    _emf_t0 = time.time(); _emf_kline_t = 0.0; _emf_kline_n = 0; _base_kline_t = 0.0; _base_kline_n = 0; _emf_main_t = 0.0
+    _emf_t0 = time.time(); _emf_kline_t = 0.0; _emf_kline_n = 0; _base_kline_t = 0.0; _base_kline_n = 0
     cands, filtered = ranked(uni, 250000, 200)
     for base, info in cands:
         # v11.2 FIX: exclude BTC/ETH from Early Money Flow altcoin accumulation scan
         if base in ('BTC', 'ETH'):
             continue
         checked += 1
-        cs = get_klines(base + 'USDT', '60m', 120)
+        _kt = time.time(); cs = get_klines(base + 'USDT', '60m', 120); _emf_kline_t += time.time() - _kt; _emf_kline_n += 1
         if len(cs) < 96: continue
         analyzed += 1
         vols = [c[4] for c in cs]; closes = [c[3] for c in cs]; price = closes[-1]
         _chg6h = (price / closes[-7] - 1) * 100 if len(closes) >= 7 and closes[-7] else 0
         if 1.2 <= _chg6h <= 6.5 and info.get('chg', 0) < 8 and len(watch) < 5:
             grad_checked += 1
-            _cs15 = get_klines(base + 'USDT', '15m', 32)
+            _kt = time.time(); _cs15 = get_klines(base + 'USDT', '15m', 32); _emf_kline_t += time.time() - _kt; _emf_kline_n += 1
             if len(_cs15) >= 24:
                 _c15 = [c[3] for c in _cs15[-24:]]; _l15 = [c[2] for c in _cs15[-24:]]; _v15 = [c[4] for c in _cs15[-24:]]
                 _chg15 = (_c15[-1] / _c15[0] - 1) * 100 if _c15[0] else 0
@@ -1067,11 +1069,12 @@ def run_money_flow(uni):
             send(f"💰 [MONEY FLOW - ENTRY] {base}/USDT | mexc\nالتقييم: {score}/10 | استراتيجية: Early Money Flow - تجميع بعد انهيار\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: انهيار {crash:.0f}% وبعده تجميع هادي + قيعان أعلى + كسر سقف القاعدة {fmt(prior_hi)} بإغلاق + فوليوم {vx:.1f}x على الهادي + RSI {r}\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم") and entries.append(base + '/USDT')
         elif len(watch) < 5:
             send(f"👀 [MONEY FLOW - WATCH] {base}/USDT | mexc\nالتقييم: {score}/10 | السعر: {fmt(price)} - منطقة التجميع [{fmt(b_lo)}-{fmt(b_hi)}] - RSI {r}\nالمعنى: تجميع هادي بعد انهيار {crash:.0f}%، قيعان أعلى وEMA7 فوق EMA25، مستني كسر {fmt(b_hi)} - مش دخول دلوقتي") and watch.append(base + '/USDT')
+    _emf_main_t = time.time() - _emf_t0
     _seen = {b for b, _ in cands}; _extra, _ = ranked(uni, 50000, 400); _base_checked = 0; _base_near = ''; _base_near_score = -1
     for base, info in _extra:
         if base in _seen or base in ('BTC', 'ETH'): continue
         if not (-3 <= info.get('chg', 0) <= 9): continue
-        cs = get_klines(base + 'USDT', '60m', 120)
+        _kt = time.time(); cs = get_klines(base + 'USDT', '60m', 120); _base_kline_t += time.time() - _kt; _base_kline_n += 1
         if len(cs) < 96: continue
         checked += 1; analyzed += 1; _base_checked += 1
         closes = [c[3] for c in cs]; vols = [c[4] for c in cs]; price = closes[-1]; r = rsi(closes)
@@ -1092,10 +1095,16 @@ def run_money_flow(uni):
                 _bsent = send(f"🌱 [BASE BREAKOUT - ENTRY] {base}/USDT | mexc\nالتقييم: 8/10 | استراتيجية: كسر قاعدة ايام - نموذج LIGHT\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: قاعدة 3 ايام رينج {(_bhi/_blo-1)*100:.1f}% [{fmt(_blo)}-{fmt(_bhi)}] + كسر سقف القاعدة + قيعان أعلى + فوليوم بيصحى {_vx:.1f}x + RSI {r}\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم")
                 if _bsent:
                     entries.append(base + '/USDT')
+    _base_t = time.time() - _emf_t0 - _emf_main_t
+    _timing = f"تجميع {_emf_main_t:.1f}ث (شموع {_emf_kline_t:.1f}ث/{_emf_kline_n} طلب، حساب {_emf_main_t-_emf_kline_t:.1f}ث) | قاعدة {_base_t:.1f}ث (شموع {_base_kline_t:.1f}ث/{_base_kline_n} طلب، حساب {_base_t-_base_kline_t:.1f}ث)"
+    _base_t = time.time() - _emf_t0 - _emf_main_t
+    _timing = f"تجميع {_emf_main_t:.1f}ث (شموع {_emf_kline_t:.1f}ث/{_emf_kline_n} طلب، حساب {_emf_main_t-_emf_kline_t:.1f}ث) | قاعدة {_base_t:.1f}ث (شموع {_base_kline_t:.1f}ث/{_base_kline_n} طلب، حساب {_base_t-_base_kline_t:.1f}ث)"
                     if _base_near.startswith(base + ' '): _base_near += ' | اتبعتت ENTRY'
                 elif _base_near.startswith(base + ' '): _base_near += ' | متبعتتش: ' + (STATS.get('last_reason') or 'سبب مش متسجل')
-    print(f'MF DONE checked={checked} filtered={filtered} entries={len(entries)} watch={len(watch)}', flush=True)
-    return {'checked': checked, 'analyzed': analyzed, 'filtered': filtered, 'watchlist': watch, 'entries': entries, 'errors': 0, 'best': f'{best_sym} {best}/10', 'best_reason': best_reason, 'grad_checked': grad_checked, 'grad_near': grad_near, 'base_checked': _base_checked, 'base_near': _base_near}
+    _base_t = time.time() - _emf_t0 - _emf_main_t
+    _timing = f"تجميع {_emf_main_t:.1f}ث (شموع {_emf_kline_t:.1f}ث/{_emf_kline_n} طلب، حساب {_emf_main_t-_emf_kline_t:.1f}ث) | قاعدة {_base_t:.1f}ث (شموع {_base_kline_t:.1f}ث/{_base_kline_n} طلب، حساب {_base_t-_base_kline_t:.1f}ث)"
+    print(f'MF DONE checked={checked} filtered={filtered} entries={len(entries)} watch={len(watch)} timing={_timing}', flush=True)
+    return {'checked': checked, 'analyzed': analyzed, 'filtered': filtered, 'watchlist': watch, 'entries': entries, 'errors': 0, 'best': f'{best_sym} {best}/10', 'best_reason': best_reason, 'grad_checked': grad_checked, 'grad_near': grad_near, 'base_checked': _base_checked, 'base_near': _base_near, 'timing': _timing}
 
 def run_pre_pump(uni):
     checked = 0; analyzed = 0; filtered = 0; watch = []; entries = []; note = btc_note(); near = []
@@ -1607,7 +1616,7 @@ def main():
     report = f"⏱️ مدة الفحص الكلي: {total:.0f} ثانية - v11.3 FINAL (Pre-Pump 5 فريمات)\n\nتقرير تشخيص شموع OKX (احتياطي KuCoin/Bitget/MEXC) + تيكرز MEXC/Bitget - ملف واحد\n\n"
     report += f"--- REVERSAL | كما هو دون تغيير ---\nمرشحة للفحص: {rev.get('checked',0)} | اتحلل فعلا بشموع كاملة: {rev.get('analyzed',0)} | المدة: {rev.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {rev.get('filtered',0)}\nمفيش نمط سويب + رفض 1H: {rev.get('fail_1h',0)} من اللي اتحلل (طبيعي - النمط نادر) | مفيش شموع كفاية: {rev.get('no_data',0)}\nدخول ENTRY: {len(rev.get('entries',[]))} | مراقبة WATCH: {len(rev.get('watchlist',[]))}" + (f"\n⚠️ خطأ: {rev['error']}" if rev.get('error') else '') + "\n\n"
     report += f"--- EARLY TREND | مستقل ---\nمرشحة للفحص: {et.get('checked',0)} | اتحلل فعلا: {et.get('analyzed',0)} | المدة: {et.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {et.get('filtered',0)}\nأخطاء: {et.get('errors',0)}\nمراقبة جديدة WATCH: {len(et.get('watchlist',[]))}\nدخول جديد ENTRY: {len(et.get('entries',[]))} | اقرب عملة: {et.get('best','-')} {et.get('best_reason','')}\n\n"
-    report += f"WATCH أسماؤها بتظهر في آخر التقرير للتأكيد - من غير رسالة لوحدها\n\n--- EARLY MONEY FLOW | مستقل (بدون BTC/ETH) ---\nمرشحة للفحص: {mf.get('checked',0)} | اتحلل فعلا: {mf.get('analyzed',0)} | المدة: {mf.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {mf.get('filtered',0)}\nدخول جديد ENTRY: {len(mf.get('entries',[]))}\nمراقبة WATCH جديدة: {len(mf.get('watchlist',[]))} | اقرب بداية تجميع: {mf.get('best','-')} {mf.get('best_reason','')}\nزحف بدري: اتفحص 15د {mf.get('grad_checked',0)} عملة | اقرب زحف: {mf.get('grad_near','مفيش مرشح زحف')}\nقاعدة LIGHT: اتفحص {mf.get('base_checked',0)} عملة بره الكبار | اقرب قاعدة: {mf.get('base_near') or 'مفيش'}\n\n"
+    report += f"WATCH أسماؤها بتظهر في آخر التقرير للتأكيد - من غير رسالة لوحدها\n\n--- EARLY MONEY FLOW | مستقل (بدون BTC/ETH) ---\nمرشحة للفحص: {mf.get('checked',0)} | اتحلل فعلا: {mf.get('analyzed',0)} | المدة: {mf.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {mf.get('filtered',0)}\nدخول جديد ENTRY: {len(mf.get('entries',[]))}\nمراقبة WATCH جديدة: {len(mf.get('watchlist',[]))} | اقرب بداية تجميع: {mf.get('best','-')} {mf.get('best_reason','')}\nزحف بدري: اتفحص 15د {mf.get('grad_checked',0)} عملة | اقرب زحف: {mf.get('grad_near','مفيش مرشح زحف')}\nقاعدة LIGHT: اتفحص {mf.get('base_checked',0)} عملة بره الكبار | اقرب قاعدة: {mf.get('base_near') or 'مفيش'}\nوقت EMF من جوه: {mf.get('timing','مش متسجل')}\n\n"
     report += f"--- PRE-PUMP | مستقل - تحليل 5 فريمات مش نسبة ---\nمرشحة للفحص: {pp.get('checked',0)} | اتحلل فعلا: {pp.get('analyzed',0)} | المدة: {pp.get('duration_s','?')}ث\nاتخطى قبل الفحص (مش عملات/فوليوم قليل): {pp.get('filtered',0)}\nدخول جديد ENTRY: {len(pp.get('entries',[]))} | مراقبة WATCH: {len(pp.get('watchlist',[]))}\n\n"
     report += f"--- CATALYST | مستقل ---\nمرشحة للفحص: {cat.get('checked',0)} | اتحلل فعلا: {cat.get('analyzed',0)} | المدة: {cat.get('duration_s','?')}ث\nاتخطى قبل الفحص (مش عملات/فوليوم قليل): {cat.get('filtered',0)}\nدخول جديد ENTRY: {len(cat.get('entries',[]))} | مراقبة WATCH: {len(cat.get('watchlist',[]))} | اعلى فوليوم مفاجئ: {cat.get('best','-')} {cat.get('best_reason','')} | اتفحص 15د فريش {cat.get('fresh',0)} عملة فوليومها عالي\n\n"
     _maxchg = max([v.get('chg', 0) for k, v in uni.items() if not is_bad(k) and v['vol'] >= 250000], default=0)
