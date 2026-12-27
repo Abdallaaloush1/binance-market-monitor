@@ -607,6 +607,7 @@ def send_tracking_message(uni):
     now = int(time.time())
     # v11.2: all records shown, same basis as report line; duplicates marked, never hidden
     groups = {'OPEN': [], 'TP': [], 'SL': [], 'DONE': [], 'EXPIRED': [], 'OTHER': []}
+    _stats = {}
     sym_count = {}
     open_count = {}
     for rec in TRACKER['entries']:
