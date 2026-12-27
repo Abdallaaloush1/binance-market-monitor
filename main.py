@@ -262,12 +262,13 @@ def _kl_mexc(sym, interval, fetch):
     if not isinstance(d, list): return []
     return [[float(x[1]), float(x[2]), float(x[3]), float(x[4]), float(x[5])] for x in d[:-1]]
 
-def get_klines(sym, interval, limit=40):
+def get_klines(sym, interval, limit=40, mexc_first=False):
     key = (sym, interval)
     if key in _KLINE_CACHE:
         cs = _KLINE_CACHE[key]; return cs[-limit:] if cs else []
     fetch = max(limit, 150)
-    for name, fn in (('okx', _kl_okx), ('kucoin', _kl_kucoin), ('bitget', _kl_bitget), ('mexc', _kl_mexc)):
+    _srcs = (('mexc', _kl_mexc), ('okx', _kl_okx), ('kucoin', _kl_kucoin), ('bitget', _kl_bitget)) if mexc_first else (('okx', _kl_okx), ('kucoin', _kl_kucoin), ('bitget', _kl_bitget), ('mexc', _kl_mexc))
+    for name, fn in _srcs:
         try:
             cs = fn(sym, interval, fetch)
             if cs and len(cs) >= 20 and all(c[3] > 0 for c in cs[-5:]):
