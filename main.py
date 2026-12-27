@@ -928,7 +928,9 @@ def run_early_trend(uni):
                 if price < ema(_cl4, 25) and rsi(_cl4) < 45: _et_ok = False
         if passed >= 5 and not _et_ok and base == best_sym and g_sup:
             best_reason = 'متبعتتش ENTRY عشان 4 ساعات نازل تحت EMA25 وRSI ضعيف - ترييحة في نزول مش بداية'
-        if passed >= 5 and _et_ok and len(entries) < 20:
+        if passed >= 5 and _et_ok and len(entries) >= 2 and base == best_sym:
+            best_reason = 'مؤهلة ENTRY واتمنعت بسقف ترند بدري: دخولين في التشغيل الواحد كفاية'
+        if passed >= 5 and _et_ok and len(entries) < 2:
             stop = low20 * 0.995; risk = price - stop
             if risk > price * 0.045:
                 if base == best_sym: best_reason = f'متبعتتش ENTRY عشان الوقف بعيد {risk/price*100:.1f}% عن الدخول - مخاطرة مرفوضة'
@@ -955,6 +957,7 @@ def run_money_flow(uni):
     checked = 0; analyzed = 0; filtered = 0; watch = []; entries = []; best = 0; best_sym = ''; best_reason = ''; grad_checked = 0; grad_near = ''; grad_near_score = -1; grad_near_sym = ''
     _emf_t0 = time.time(); _emf_kline_t = 0.0; _emf_kline_n = 0; _base_kline_t = 0.0; _base_kline_n = 0; _emf_main_t = 0.0
     _emf_t0 = time.time(); _emf_kline_t = 0.0; _emf_kline_n = 0; _base_kline_t = 0.0; _base_kline_n = 0
+    _flow_watch_only = True  # تدفق رصد فقط مؤقتا: نجاح محسوم 33% و9 مفتوحة معلقة
     cands, filtered = ranked(uni, 250000, 200)
     for base, info in cands:
         # v11.2 FIX: exclude BTC/ETH from Early Money Flow altcoin accumulation scan
@@ -1015,7 +1018,7 @@ def run_money_flow(uni):
         _early_pts = sum([_run96 <= 16, _chg4d <= 6, _rng24 <= 6.5, _compress, _vol_pick, _buy12, _obv > 0, _no_new_low and _hl, _rsi_turn, _ema_flat and _upper24])
         if _early_pts > best: best = _early_pts; best_sym = base; best_reason = ''
         _early_confirm = (cs[-1][3] > cs[-1][0] and price > closes[-4] and r <= 68 and _vol_ratio >= 1.0)
-        if _early_pts >= 8 and _early_confirm and _run96 <= 16 and len(entries) < 20:
+        if _early_pts >= 8 and _early_confirm and _run96 <= 16 and len(entries) < 20 and not _flow_watch_only:
             stop = _lo24 * 0.995; risk = price - stop
             if 0 < risk / price <= 0.045:
                 t1 = price + risk * 1.5; t2 = price + risk * 3; t3 = price + risk * 5
@@ -1027,7 +1030,8 @@ def run_money_flow(uni):
                 continue
         if _early_pts >= 8:
             _stop = _lo24 * 0.995; _risk = (price - _stop) / price * 100 if price else 99
-            _why = ('مفيش تأكيد دخول: شمعة خضرا/فوق 4س او RSI<=68 او فوليوم 6س/24س>=1.0x' if not _early_confirm else
+            _why = ('تدفق رصد فقط مؤقتا لحد ما المفتوحة تحسم' if _flow_watch_only and _early_confirm else
+                    'مفيش تأكيد دخول: شمعة خضرا/فوق 4س او RSI<=68 او فوليوم 6س/24س>=1.0x' if not _early_confirm else
                     f'الوقف بعيد {_risk:.1f}% اكتر من 4.5%' if _risk > 4.5 else
                     'وصلنا حد 2 دخول Money Flow' if len(entries) >= 2 else 'اتبعتت قبل كده في اخر 4 ساعات او اتلغت بفلتر الشارت')
             if base == best_sym: best_reason = f'متبعتتش ENTRY عشان {_why}'
@@ -1059,7 +1063,7 @@ def run_money_flow(uni):
         _prior_run = (price / _prior_low - 1) * 100 if _prior_low else 0
         _not_after_pump = _prior_run <= 18
         _tao = _not_after_pump and _rng <= 0.035 and _grad >= 1.3 and 50 <= r <= 68 and _higher_lows and _upper_base and _buy_vol and _trend and _confirm and _not_extended
-        if _tao and not _was and len(entries) < 20:
+        if _tao and not _was and len(entries) < 20 and not _flow_watch_only:
             stop = base_lo * 0.995; risk = price - stop
             if risk <= 0 or risk / price > 0.04: continue
             t1 = price + risk * 1.5; t2 = price + risk * 3; t3 = price + risk * 5
@@ -1083,7 +1087,7 @@ def run_money_flow(uni):
             continue
         prior_hi = max(c[1] for c in cs[-27:-3])
         score = 7 + (1 if crash >= 50 else 0) + (1 if vx >= 1.6 else 0)
-        if price > prior_hi * 1.005 and vx >= 1.4 and len(entries) < 20 and not danger(cs):
+        if price > prior_hi * 1.005 and vx >= 1.4 and len(entries) < 20 and not danger(cs) and not _flow_watch_only:
             stop = min(c[2] for c in cs[-6:]) * 0.997; risk = price - stop
             if risk <= 0 or risk / price > 0.06: continue
             t1 = price + risk * 1.5; t2 = price + risk * 3; t3 = price + risk * 5
