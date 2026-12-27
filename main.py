@@ -605,7 +605,7 @@ def update_and_summarize_tracker(uni):
 def send_tracking_message(uni):
     now = int(time.time())
     # v11.2: all records shown, same basis as report line; duplicates marked, never hidden
-    groups = {'OPEN': [], 'TP': [], 'SL': [], 'DONE': [], 'EXPIRED': []}
+    groups = {'OPEN': [], 'TP': [], 'SL': [], 'DONE': [], 'EXPIRED': [], 'OTHER': []}
     sym_count = {}
     open_count = {}
     for rec in TRACKER['entries']:
@@ -629,11 +629,12 @@ def send_tracking_message(uni):
         elif st == 'DONE': groups['DONE'].append(f"{sym} TP{rec.get('final_tp', 3)} {pnl:+.1f}%")
         elif st == 'SL': groups['SL'].append(f"{sym} {_strat} ضربت وقف")
         elif st == 'EXPIRED': groups['EXPIRED'].append(f"{sym} {_strat}")
+        else: groups['OTHER'].append(f"{sym} {_strat} حالة:{st}")
     veto_cnt = len(_dedup_vetoes_24h(now))
     closed_n = len(groups['TP']) + len(groups['DONE']) + len(groups['SL'])
     win = f"{(len(groups['TP']) + len(groups['DONE'])) / closed_n * 100:.0f}%" if closed_n else '—'
     parts = [f"📋 تتبع الإشارات بالأسماء | {len(TRACKER['entries'])} سجل / {len(sym_count)} عملة | نسبة نجاح {win} (نفس أساس التقرير) | ملغاة 24س (فريدة) {veto_cnt}"]
-    for title, key in [('🟢 مفتوحة', 'OPEN'), ('✅ ضربت هدف ولسه شغالة', 'TP'), ('🏁 مقفولة خلصت', 'DONE'), ('🛑 ضربت وقف', 'SL'), ('⌛ منتهية', 'EXPIRED')] + ([('❓ حالة مش معروفة', 'OTHER')] if groups['OTHER'] else []):
+    for title, key in [('🟢 مفتوحة', 'OPEN'), ('✅ ضربت هدف ولسه شغالة', 'TP'), ('🏁 مقفولة خلصت', 'DONE'), ('🛑 ضربت وقف', 'SL'), ('⌛ منتهية', 'EXPIRED')] + ([('❓ حالة مش معروفة', 'OTHER')] if groups.get('OTHER') else []):
         _syms = [ln.split(' ')[0] for ln in groups[key]]
         parts.append(f"\n{title} ({len(groups[key])} سجل / {len(set(_syms))} عملة):")
         if not groups[key]:
@@ -649,10 +650,18 @@ def send_tracking_message(uni):
     chunk = ''
     for ln in parts:
         if chunk and len(chunk) + len(ln) + 1 > 3500:
-            _deliver_telegram(chunk); time.sleep(0.5); chunk = ln
+            _ok = _deliver_telegram(chunk)
+            print('[TRACKING-SENT]', _ok, flush=True)
+            if not _ok:
+                time.sleep(3); print('[TRACKING-RETRY]', _deliver_telegram(chunk), flush=True)
+            time.sleep(0.5); chunk = ln
         else:
             chunk = (chunk + '\n' + ln) if chunk else ln
-    if chunk: _deliver_telegram(chunk)
+    if chunk:
+        _ok = _deliver_telegram(chunk)
+        print('[TRACKING-SENT]', _ok, flush=True)
+        if not _ok:
+            time.sleep(3); print('[TRACKING-RETRY]', _deliver_telegram(chunk), flush=True)
 
 def _boosters(base):
     # طبقة تقوية تأكيدية بس: انحراف RSI + POC + VWAP + منطقة طلب + قاع مزدوج/مثلث
@@ -981,13 +990,17 @@ def run_money_flow(uni):
         _e20_old = ema(closes[:-12], 20); _ema_flat = abs(e20 - _e20_old) / price <= 0.015 and abs(price - e20) / price <= 0.02
         _upper24 = price >= _lo24 + (_hi24 - _lo24) * 0.55
         _early_pts = sum([_run96 <= 16, _chg4d <= 6, _rng24 <= 6.5, _compress, _vol_pick, _buy12, _obv > 0, _no_new_low and _hl, _rsi_turn, _ema_flat and _upper24])
-        if _early_pts > best: best = _early_pts; best_sym = base
+        if _early_pts > best: best = _early_pts; best_sym = base; best_reason = ''
         _early_confirm = (cs[-1][3] > cs[-1][0] and price > closes[-4] and r <= 68 and _vol_ratio >= 1.0)
         if _early_pts >= 8 and _early_confirm and _run96 <= 16 and len(entries) < 20:
             stop = _lo24 * 0.995; risk = price - stop
             if 0 < risk / price <= 0.045:
                 t1 = price + risk * 1.5; t2 = price + risk * 3; t3 = price + risk * 5
-                send(f"🌱 [MONEY FLOW - ENTRY] {base}/USDT | mexc\nالتقييم: {_early_pts}/10 | استراتيجية: بداية تجميع - قبل الطلعة\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: فوق قاع 4 ايام {_run96:.1f}% بس + تغير 4 ايام {_chg4d:.1f}% + رينج 24 ساعة {_rng24:.1f}% + تقلب بينضغط + فوليوم 6س/24س {_vol_ratio:.2f}x + شراء اقوى من بيع في 12 ساعة ({_gv/(_rv+1e-9):.1f}x) + OBV طالع + مفيش قاع جديد من 18 ساعة + RSI {r} بيقلب لفوق + EMA20 مسطحة والسعر لازق فيها\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم") and entries.append(base + '/USDT')
+                _sent = send(f"🌱 [MONEY FLOW - ENTRY] {base}/USDT | mexc\nالتقييم: {_early_pts}/10 | استراتيجية: بداية تجميع - قبل الطلعة\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: فوق قاع 4 ايام {_run96:.1f}% بس + تغير 4 ايام {_chg4d:.1f}% + رينج 24 ساعة {_rng24:.1f}% + تقلب بينضغط + فوليوم 6س/24س {_vol_ratio:.2f}x + شراء اقوى من بيع في 12 ساعة ({_gv/(_rv+1e-9):.1f}x) + OBV طالع + مفيش قاع جديد من 18 ساعة + RSI {r} بيقلب لفوق + EMA20 مسطحة والسعر لازق فيها\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم")
+                if _sent:
+                    entries.append(base + '/USDT')
+                    if base == best_sym: best_reason = 'اتبعتت ENTRY'
+                elif base == best_sym: best_reason = 'كانت مؤهلة ENTRY و' + (STATS.get('last_reason') or 'اتمنعت لسبب مش متسجل')
                 continue
         if _early_pts >= 8:
             _stop = _lo24 * 0.995; _risk = (price - _stop) / price * 100 if price else 99
@@ -1070,13 +1083,17 @@ def run_money_flow(uni):
         _bs = sum(v for _, v in _conds); _miss = ' + '.join(k for k, v in _conds if not v) or ('كاملة ولسه مكسرتش السقف فعليا' if price < _bhi * 0.995 else 'كاملة وكاسرة السقف')
         if _bs > _base_near_score:
             _base_near_score = _bs
-            _base_near = f"{base} {_bs}/6 رينج قاعدة {(_bhi/_blo-1)*100:.1f}% سعر/سقف {price/_bhi:.3f} فوليوم {_vx:.1f}x RSI {r} ناقص: {_miss}"
+            _base_near = f"{base} {_bs}/6 رينج قاعدة {(_bhi/_blo-1)*100:.1f}% سعر/سقف {price/_bhi:.3f} فوليوم {_vx:.1f}x RSI {r} حالة: {_miss}"
         if (_bhi / _blo - 1) * 100 > 14: continue
         if _bhi * 0.995 <= price <= _bhi * 1.04 and _hl and 1.2 <= _vx <= 3.5 and 48 <= r <= 66 and cs[-1][3] > cs[-1][0]:
             stop = _bhi * 0.985; risk = price - stop
             if 0 < risk / price <= 0.035:
                 t1 = price + risk * 1.5; t2 = price + risk * 3; t3 = price + risk * 5
-                send(f"🌱 [BASE BREAKOUT - ENTRY] {base}/USDT | mexc\nالتقييم: 8/10 | استراتيجية: كسر قاعدة ايام - نموذج LIGHT\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: قاعدة 3 ايام رينج {(_bhi/_blo-1)*100:.1f}% [{fmt(_blo)}-{fmt(_bhi)}] + كسر سقف القاعدة + قيعان أعلى + فوليوم بيصحى {_vx:.1f}x + RSI {r}\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم") and entries.append(base + '/USDT')
+                _bsent = send(f"🌱 [BASE BREAKOUT - ENTRY] {base}/USDT | mexc\nالتقييم: 8/10 | استراتيجية: كسر قاعدة ايام - نموذج LIGHT\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: قاعدة 3 ايام رينج {(_bhi/_blo-1)*100:.1f}% [{fmt(_blo)}-{fmt(_bhi)}] + كسر سقف القاعدة + قيعان أعلى + فوليوم بيصحى {_vx:.1f}x + RSI {r}\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم")
+                if _bsent:
+                    entries.append(base + '/USDT')
+                    if _base_near.startswith(base + ' '): _base_near += ' | اتبعتت ENTRY'
+                elif _base_near.startswith(base + ' '): _base_near += ' | متبعتتش: ' + (STATS.get('last_reason') or 'سبب مش متسجل')
     print(f'MF DONE checked={checked} filtered={filtered} entries={len(entries)} watch={len(watch)}', flush=True)
     return {'checked': checked, 'analyzed': analyzed, 'filtered': filtered, 'watchlist': watch, 'entries': entries, 'errors': 0, 'best': f'{best_sym} {best}/10', 'best_reason': best_reason, 'grad_checked': grad_checked, 'grad_near': grad_near, 'base_checked': _base_checked, 'base_near': _base_near}
 
@@ -1623,7 +1640,7 @@ def main():
         _r = re.sub(r'مقاومة قديمة ([0-9.]+) اتلمست (\d+) مرات فوق السعر ([0-9.]+)% ولسه متكسرتش بقفلة ساعة', r'مقاومة \1 (+\3%، \2 لمسات)', _r)
         if _r not in _vb: _vb.append(_r)
     _veto_brief = ' | '.join(_vb) if _vb else 'لا يوجد إلغاء'
-    _shot_near = ', '.join(x for x in [et.get('best', '').strip(), mf.get('base_near', '').split(' ناقص')[0].strip(), cat.get('best', '').strip()] if x and not x.startswith('-'))
+    _shot_near = ', '.join(x for x in [et.get('best', '').strip(), re.split(r' (?:ناقص|حالة):', mf.get('base_near', ''))[0].strip(), cat.get('best', '').strip()] if x and not x.startswith('-'))
     _entry_cnt = len(delivered_entries)
     _watch_cnt = len(STATS.get('watchlist', []))
     _verdict = ('مراقبة فقط' if (_entry_cnt == 0 and _watch_cnt >= 5) else ('انتظار/حذر' if _entry_cnt == 0 else f'مراجعة {_entry_cnt} دخول'))
