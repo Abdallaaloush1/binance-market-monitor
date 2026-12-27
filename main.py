@@ -1071,10 +1071,17 @@ def run_money_flow(uni):
             send(f"👀 [MONEY FLOW - WATCH] {base}/USDT | mexc\nالتقييم: {score}/10 | السعر: {fmt(price)} - منطقة التجميع [{fmt(b_lo)}-{fmt(b_hi)}] - RSI {r}\nالمعنى: تجميع هادي بعد انهيار {crash:.0f}%، قيعان أعلى وEMA7 فوق EMA25، مستني كسر {fmt(b_hi)} - مش دخول دلوقتي") and watch.append(base + '/USDT')
     _emf_main_t = time.time() - _emf_t0
     _seen = {b for b, _ in cands}; _extra, _ = ranked(uni, 50000, 400); _base_checked = 0; _base_near = ''; _base_near_score = -1
-    for base, info in _extra:
-        if base in _seen or base in ('BTC', 'ETH'): continue
-        if not (-3 <= info.get('chg', 0) <= 9): continue
-        _kt = time.time(); cs = get_klines(base + 'USDT', '60m', 120); _base_kline_t += time.time() - _kt; _base_kline_n += 1
+    _base_list = [(b, i) for b, i in _extra if b not in _seen and b not in ('BTC', 'ETH') and -3 <= i.get('chg', 0) <= 9]
+    _kt = time.time()
+    try:
+        from concurrent.futures import ThreadPoolExecutor as _TPE
+        with _TPE(max_workers=8) as _ex:
+            list(_ex.map(lambda b: get_klines(b + 'USDT', '60m', 120), [b for b, _ in _base_list]))
+    except Exception as _e:
+        print(f'[BASE-PREFETCH] فشل التوازي، هنكمل تسلسلي: {_e}', flush=True)
+    _base_kline_t += time.time() - _kt; _base_kline_n += len(_base_list)
+    for base, info in _base_list:
+        cs = get_klines(base + 'USDT', '60m', 120)
         if len(cs) < 96: continue
         checked += 1; analyzed += 1; _base_checked += 1
         closes = [c[3] for c in cs]; vols = [c[4] for c in cs]; price = closes[-1]; r = rsi(closes)
