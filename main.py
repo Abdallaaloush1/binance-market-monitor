@@ -625,6 +625,17 @@ def send_tracking_message(uni):
         _strat = {'EARLY TREND': 'ترند بدري', 'MONEY FLOW': 'تدفق', 'PRE-PUMP': 'بري بامب',
                   'CATALYST': 'كاتاليست', 'GAINERS': 'جينرز', 'BASE BREAKOUT': 'قاعدة',
                   'زحف بدري': 'زحف'}.get(_strat, _strat)
+        _s = _stats.setdefault(_strat or 'غير معروف', {'n': 0, 'open': 0, 'tp': 0, 'done': 0, 'sl': 0, 'risk': [], 'rew': [], 'age': []})
+        _s['n'] += 1
+        if st == 'OPEN':
+            _s['open'] += 1
+            if rec.get('ts'): _s['age'].append((now - int(rec['ts'])) / 86400)
+        elif st.startswith('TP'): _s['tp'] += 1
+        elif st == 'DONE': _s['done'] += 1
+        elif st == 'SL': _s['sl'] += 1
+        _sl = float(rec.get('stop') or 0); _t1 = float(rec.get('t1') or 0)
+        if entry and 0 < _sl < entry: _s['risk'].append((entry - _sl) / entry * 100)
+        if entry and _t1 > entry: _s['rew'].append((_t1 - entry) / entry * 100)
         if st == 'OPEN': groups['OPEN'].append(f"{sym} {_strat} {fmt(entry)}{dup}")
         elif st.startswith('TP'): groups['TP'].append(f"{sym} {st} {pnl:+.1f}%")
         elif st == 'DONE': groups['DONE'].append(f"{sym} TP{rec.get('final_tp', 3)} {pnl:+.1f}%")
