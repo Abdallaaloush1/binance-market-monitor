@@ -1162,7 +1162,7 @@ def run_gainers(uni):
         vol_watch_ok = (vol_ratio >= 1.4 and vol_accel >= 1.15)
         breakout_now = liq_ok and gradual and not one_candle and vol_sustained and price >= prior_hi * 0.998 and green_candle and 52 <= r <= 73 and price > e20 and chg_4h >= 1.5
         # دخول الزحف نفسه حتى قبل كسر القمة، طالما بيتحرك كل شمعة
-        creep_entry = liq_ok and gradual and not one_candle and price > e20 and 52 <= r <= 68 and vol_accel >= 1.15 and price >= prior_hi * 0.97
+        creep_entry = liq_ok and gradual and not one_candle and price > e20 and 50 <= r <= 68 and vol_accel >= 1.15 and price >= prior_hi * 0.97
         pre_breakout = liq_ok and gradual and not one_candle and vol_watch_ok and price >= prior_hi * 0.975 and higher_lows and 48 <= r <= 70 and chg_1h >= 0.3
         if gradual: _grad_n += 1
         if one_candle: _spike_n += 1
