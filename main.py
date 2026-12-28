@@ -549,6 +549,21 @@ def update_and_summarize_tracker(uni):
                             rec['done_reason'] = ('جابت هدف وارتدت للدخول' if _lvl == 1 else 'جابت هدفين وارتدت للدخول')
                             rec['closed_ts'] = _cts + 900; rec['exit_price'] = entry_px; changed = True
                             events.append((f'DONE{_lvl}', sym, rec.get('strat', 'ENTRY'), entry_px, entry_px, 0.0, dict(rec)))
+                # السعر الحي: الشمعة الجارية لسه ما قفلتش فمش في الشموع، لو عدى الهدف دلوقتي يتحسب
+                for _guard in range(3):
+                    _st = rec.get('status')
+                    if _st not in ('OPEN', 'TP1', 'TP2') or px <= 0: break
+                    _lvl = 0 if _st == 'OPEN' else int(_st[2:])
+                    _next_tp = tps.get(_lvl + 1)
+                    if not (_next_tp and px >= _next_tp): break
+                    _nl = _lvl + 1
+                    rec['status'] = 'DONE' if _nl == 3 else f'TP{_nl}'
+                    if _nl == 3:
+                        rec['final_tp'] = 3; rec['done_reason'] = 'جابت أهدافها كاملة'
+                    rec['closed_ts'] = now; rec['exit_price'] = _next_tp
+                    rec['close_reason'] = f'TP{_nl} live px={px} level={_next_tp}'
+                    changed = True
+                    events.append((f'TP{_nl}', sym, rec.get('strat', 'ENTRY'), entry_px, _next_tp, (_next_tp - entry_px) / entry_px * 100.0, dict(rec)))
             # مفيش قفل بالوقت: الصفقة تفضل مفتوحة لحد ما تضرب هدف او وقف مهما طالت
         st = rec.get('status', 'OPEN')
         if st == 'OPEN': open_cnt += 1
@@ -1770,7 +1785,7 @@ def main():
     gain = results.get('GAIN', {}); smc = results.get('SMC', {}); wyk = results.get('WYK', {}); ret = results.get('RET', {})
     total = time.time() - t0
     _src = f"المصدر: {_os.environ.get('GITHUB_REPOSITORY','مش GitHub')} | فرع: {_os.environ.get('GITHUB_REF_NAME','-')} | workflow: {_os.environ.get('GITHUB_WORKFLOW','-')} | تشغيل: {_os.environ.get('GITHUB_RUN_ID','-')} | حدث: {_os.environ.get('GITHUB_EVENT_NAME','-')}"
-    report = f"⏱️ مدة الفحص الكلي: {total:.0f} ثانية - v11.8 TRACKER-CAP-1000 (Pre-Pump 5 فريمات)\n{_src}\n\nتقرير تشخيص شموع OKX (احتياطي KuCoin/Bitget/MEXC) + تيكرز MEXC/Bitget - ملف واحد\n\n"
+    report = f"⏱️ مدة الفحص الكلي: {total:.0f} ثانية - v11.9 LIVE-TP-CHECK (Pre-Pump 5 فريمات)\n{_src}\n\nتقرير تشخيص شموع OKX (احتياطي KuCoin/Bitget/MEXC) + تيكرز MEXC/Bitget - ملف واحد\n\n"
     report += f"--- REVERSAL | كما هو دون تغيير ---\nمرشحة للفحص: {rev.get('checked',0)} | اتحلل فعلا بشموع كاملة: {rev.get('analyzed',0)} | المدة: {rev.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {rev.get('filtered',0)}\nمفيش نمط سويب + رفض 1H: {rev.get('fail_1h',0)} من اللي اتحلل (طبيعي - النمط نادر) | مفيش شموع كفاية: {rev.get('no_data',0)}\nدخول ENTRY: {len(rev.get('entries',[]))} | مراقبة WATCH: {len(rev.get('watchlist',[]))}" + (f"\n⚠️ خطأ: {rev['error']}" if rev.get('error') else '') + "\n\n"
     report += f"--- EARLY TREND | مستقل ---\nمرشحة للفحص: {et.get('checked',0)} | اتحلل فعلا: {et.get('analyzed',0)} | المدة: {et.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {et.get('filtered',0)}\nأخطاء: {et.get('errors',0)}\nمراقبة جديدة WATCH: {len(et.get('watchlist',[]))}\nدخول جديد ENTRY: {len(et.get('entries',[]))} | اقرب عملة: {et.get('best','-')} {et.get('best_reason','')}\n\n"
     report += f"WATCH أسماؤها بتظهر في آخر التقرير للتأكيد - من غير رسالة لوحدها\n\n--- EARLY MONEY FLOW | مستقل (بدون BTC/ETH) ---\nمرشحة للفحص: {mf.get('checked',0)} | اتحلل فعلا: {mf.get('analyzed',0)} | المدة: {mf.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {mf.get('filtered',0)}\nدخول جديد ENTRY: {len(mf.get('entries',[]))}\nمراقبة WATCH جديدة: {len(mf.get('watchlist',[]))} | اقرب بداية تجميع: {mf.get('best','-')} {mf.get('best_reason','')}\nزحف بدري: اتفحص 15د {mf.get('grad_checked',0)} عملة | اقرب زحف: {mf.get('grad_near','مفيش مرشح زحف')}\nقاعدة LIGHT: اتفحص {mf.get('base_checked',0)} عملة بره الكبار | اقرب قاعدة: {mf.get('base_near') or 'مفيش'}\nوقت EMF من جوه: {mf.get('timing','مش متسجل')}\n\n"
