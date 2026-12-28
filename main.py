@@ -737,6 +737,32 @@ def _boosters(base):
         _l1 = min(c[2] for c in cs[-24:-12]); _l2 = min(c[2] for c in cs[-12:])
         if abs(_h2 / _h1 - 1) <= 0.01 and _l2 > _l1 * 1.005:
             notes.append('مثلث صاعد')
+        # ADX: قوة الاتجاه (فلترة اتجاه مع EMA الموجودة في الاستراتيجيات)
+        _trs = []; _pdm = []; _mdm = []
+        for i in range(1, len(cs)):
+            _trs.append(max(cs[i][1] - cs[i][2], abs(cs[i][1] - cs[i-1][3]), abs(cs[i][2] - cs[i-1][3])))
+            _up = cs[i][1] - cs[i-1][1]; _dn = cs[i-1][2] - cs[i][2]
+            _pdm.append(_up if _up > _dn and _up > 0 else 0.0)
+            _mdm.append(_dn if _dn > _up and _dn > 0 else 0.0)
+        if len(_trs) >= 28:
+            _atr = sum(_trs[-14:]); _pdi = 100 * sum(_pdm[-14:]) / _atr if _atr else 0
+            _mdi = 100 * sum(_mdm[-14:]) / _atr if _atr else 0
+            _adx = 100 * abs(_pdi - _mdi) / (_pdi + _mdi) if (_pdi + _mdi) else 0
+            if _adx >= 25 and _pdi > _mdi: notes.append(f'ADX {_adx:.0f} اتجاه صاعد')
+        # Bollinger Squeeze: عرض النطاق في أدنى مستوى والسعر فوق المنتصف
+        def _bw(_seg):
+            _m = sum(c[3] for c in _seg) / len(_seg)
+            _sd = (sum((c[3] - _m) ** 2 for c in _seg) / len(_seg)) ** 0.5
+            return (4 * _sd / _m if _m else 9), _m
+        _bws = [_bw(cs[i-20:i])[0] for i in range(len(cs) - 40, len(cs) + 1)]
+        _bw_now, _bb_mid = _bw(cs[-20:])
+        if _bws and _bw_now <= sorted(_bws)[len(_bws) // 5] and price > _bb_mid:
+            notes.append('ضغط بولينجر والسعر فوق المنتصف')
+        # فيبوناتشي 0.618 من موجة 72 ساعة: منطقة ارتداد ذهبية
+        _shi = max(c[1] for c in cs[-72:]); _slo = min(c[2] for c in cs[-72:])
+        if _shi > _slo * 1.05:
+            _fib = _shi - 0.618 * (_shi - _slo)
+            if _fib <= price <= _fib * 1.01: notes.append(f'عند فيبو 0.618 {fmt(_fib)}')
         print(f'[BOOST] {base} hits={len(notes)} {notes}', flush=True)
         if not notes: return ''
         return f"\nتقوية +{min(0.6, 0.2 * len(notes)):.1f}: " + ' + '.join(notes)
@@ -1356,10 +1382,16 @@ def update_shadow(uni):
             if entry > 0:
                 rec['mfe'] = max(float(rec.get('mfe') or 0), (h / entry - 1) * 100)
                 rec['mae'] = min(float(rec.get('mae') or 0), (l / entry - 1) * 100)
-            if target and h >= target:
-                rec['status'] = 'WIN'; rec['closed_ts'] = now; break
-            if inval and l <= inval:
-                rec['status'] = 'LOSS'; rec['closed_ts'] = now; break
+            _t_hit = bool(target and h >= target); _i_hit = bool(inval and l <= inval)
+            if _t_hit and _i_hit:
+                if abs(o - inval) <= abs(o - target): _t_hit = False
+                else: _i_hit = False
+            _risk = entry - inval
+            if _t_hit:
+                rec['status'] = 'WIN'; rec['closed_ts'] = now
+                rec['r'] = round((target - entry) / _risk, 2) if _risk > 0 else 0.0; break
+            if _i_hit:
+                rec['status'] = 'LOSS'; rec['closed_ts'] = now; rec['r'] = -1.0; break
         if rec.get('status') == 'OPEN' and now - int(rec.get('ts') or now) > 48 * 3600:
             rec['status'] = 'EXPIRED'; rec['closed_ts'] = now
     if changed: save_tracker()
@@ -1379,7 +1411,15 @@ def shadow_summary():
         rate = f"{win / closed * 100:.0f}%" if closed else 'لسه'
         _mfe = [float(x.get('mfe') or 0) for x in rows if x.get('status') != 'OPEN']
         _avg = f" | متوسط اعلى صعود {sum(_mfe) / len(_mfe):+.1f}%" if _mfe else ''
-        parts.append(f"{strat}: {len(rows)} حالة (نجحت {win} | فشلت {loss} | انتهت {exp} | شغالة {opn} | نسبة {rate}{_avg})")
+        _rs = []
+        for x in rows:
+            if x.get('status') not in ('WIN', 'LOSS'): continue
+            _e = float(x.get('price') or 0); _iv = float(x.get('inval') or 0); _tg = float(x.get('target') or 0)
+            _r = float(x['r']) if x.get('r') is not None else (((_tg - _e) / (_e - _iv)) if x.get('status') == 'WIN' and _e > _iv else -1.0)
+            _fee_r = (0.002 * _e / (_e - _iv)) if _e > _iv else 0.0
+            _rs.append(_r - _fee_r)
+        _exp_s = f" | توقع صافي {sum(_rs) / len(_rs):+.2f}R بعد رسوم تقريبية" if _rs else ''
+        parts.append(f"{strat}: {len(rows)} حالة (نجحت {win} | فشلت {loss} | انتهت {exp} | شغالة {opn} | نسبة {rate}{_avg}{_exp_s})")
         _names = []
         for x in rows:
             _s = x.get('sym'); _mfe = float(x.get('mfe') or 0); _mae = float(x.get('mae') or 0)
@@ -1452,11 +1492,26 @@ def run_smc(uni):
             if not best:
                 best = base; best_reason = f'CHoCH حصل بس ممتد {_ext:.1f}% فوق قاع السويب وRSI {r} - مطاردة'
             continue
+        # سيولة 1H: قيعان متساوية اتلمست مرتين على الأقل قبل السويب
+        _cs1h = get_klines(base + 'USDT', '60m', 72)
+        _eq_lows = sum(1 for c in _cs1h[-48:-2] if c[2] <= _plow * 1.003) if len(_cs1h) >= 50 else 0
+        _liq1h = _eq_lows >= 2
+        if _liq1h: score += 1
+        # تدفق شرائي تقريبي من موقع القفلة داخل الشمعة مرجح بالفوليوم (بديل مؤقت عن CVD)
+        _flow = 0.0; _flow_v = 0.0
+        for _fc in cs[_sw:_choch + 1]:
+            if _fc[1] > _fc[2]:
+                _flow += _fc[4] * (2 * _fc[3] - _fc[1] - _fc[2]) / (_fc[1] - _fc[2]); _flow_v += _fc[4]
+        _flow_ratio = _flow / _flow_v if _flow_v > 0 else 0.0
+        if _flow_ratio >= 0.25: score += 1
+        score = min(10, score)
+        _mf_s = f"سيولة 1H قيعان متساوية x{_eq_lows}" if _liq1h else 'سيولة 15د بس'
+        _mf_s += f" + تدفق شرائي تقريبي {_flow_ratio:+.2f}"
         _zone = _fvg or _ob
         _zone_s = f'{fmt(_zone[0])}-{fmt(_zone[1])}' if _zone else 'مش واضحة'
         _zone_name = 'FVG' if _fvg else 'Order Block'
         if len(watch) < 5:
-            send(f"🧩 [SMC - WATCH] {base}/USDT | mexc\nالتقييم: {score}/10 | السعر: {fmt(price)} - سويب قاع {fmt(_sw_low)} واسترجاع + CHoCH فوق {fmt(_minor_hi)} على 15د\nمنطقة الرجوع ({_zone_name}): {_zone_s} | الابطال: قفلة 15د تحت {fmt(_sw_low)}\nالتفاصيل: شمعة كسر جسم {_body:.2f}% وفوليوم {_vx:.1f}x + RSI {r} + فوق قاع السويب {_ext:.1f}% بس\nالمعنى: مرحلة رصد بس، مستني رجوع للمنطقة وتأكيد - متدخلش دلوقتي") and (watch.append(base + '/USDT'), register_shadow('SMC', base, price, _sw_low, price + 2 * (price - _sw_low)))
+            send(f"🧩 [SMC - WATCH] {base}/USDT | mexc\nالتقييم: {score}/10 | السعر: {fmt(price)} - سويب قاع {fmt(_sw_low)} واسترجاع + CHoCH فوق {fmt(_minor_hi)} على 15د\nمنطقة الرجوع ({_zone_name}): {_zone_s} | الابطال: قفلة 15د تحت {fmt(_sw_low)}\nالتفاصيل: شمعة كسر جسم {_body:.2f}% وفوليوم {_vx:.1f}x + RSI {r} + فوق قاع السويب {_ext:.1f}% بس + {_mf_s}\nالمعنى: مرحلة رصد بس، مستني رجوع للمنطقة وتأكيد - متدخلش دلوقتي") and (watch.append(base + '/USDT'), register_shadow('SMC', base, price, _sw_low, price + 2 * (price - _sw_low)))
     print(f'SMC DONE checked={checked} analyzed={analyzed} watch={len(watch)}', flush=True)
     return {'checked': checked, 'analyzed': analyzed, 'filtered': filtered, 'watchlist': watch, 'entries': entries, 'errors': 0, 'best': best, 'best_reason': best_reason}
 
