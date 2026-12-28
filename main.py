@@ -957,7 +957,7 @@ def run_money_flow(uni):
     checked = 0; analyzed = 0; filtered = 0; watch = []; entries = []; best = 0; best_sym = ''; best_reason = ''; grad_checked = 0; grad_near = ''; grad_near_score = -1; grad_near_sym = ''
     _emf_t0 = time.time(); _emf_kline_t = 0.0; _emf_kline_n = 0; _base_kline_t = 0.0; _base_kline_n = 0; _emf_main_t = 0.0
     _emf_t0 = time.time(); _emf_kline_t = 0.0; _emf_kline_n = 0; _base_kline_t = 0.0; _base_kline_n = 0
-    _flow_watch_only = True  # تدفق رصد فقط مؤقتا: نجاح محسوم 33% و9 مفتوحة معلقة
+    _flow_watch_only = True  # تدفق ملغي كدخول ورصد: نجاح محسوم 15% من 13 - ظل تشخيصي في التقرير بس، والقاعدة LIGHT منفصلة
     cands, filtered = ranked(uni, 250000, 200)
     for base, info in cands:
         # v11.2 FIX: exclude BTC/ETH from Early Money Flow altcoin accumulation scan
@@ -1030,19 +1030,19 @@ def run_money_flow(uni):
                 continue
         if _early_pts >= 8:
             _stop = _lo24 * 0.995; _risk = (price - _stop) / price * 100 if price else 99
-            _why = ('تدفق رصد فقط مؤقتا لحد ما المفتوحة تحسم' if _flow_watch_only and _early_confirm else
+            _why = ('تدفق ملغي بعد 15% محسوم - ظل تشخيصي بس' if _flow_watch_only and _early_confirm else
                     'مفيش تأكيد دخول: شمعة خضرا/فوق 4س او RSI<=68 او فوليوم 6س/24س>=1.0x' if not _early_confirm else
                     f'الوقف بعيد {_risk:.1f}% اكتر من 4.5%' if _risk > 4.5 else
                     'وصلنا حد 2 دخول Money Flow' if len(entries) >= 2 else 'اتبعتت قبل كده في اخر 4 ساعات او اتلغت بفلتر الشارت')
             if base == best_sym: best_reason = f'متبعتتش ENTRY عشان {_why}'
-            if not _early_confirm and len(watch) < 5:
+            if not _early_confirm and len(watch) < 5 and not _flow_watch_only:
                 if send(f"🌱 [MONEY FLOW - WATCH] {base}/USDT | mexc\nالتقييم: {_early_pts}/10 | السعر: {fmt(price)} - تجميع كامل مستني تأكيد أخضر\nالمعنى: كل الشروط كاملة، ناقص شمعة ساعة خضرا والسعر فوق قفلة 4 ساعات فاتت - مراقبة بس، متدخلش"):
                     watch.append(base + '/USDT')
         if _early_pts == 7:
             if _run96 > 16:
                 if base == best_sym: best_reason = f"متبعتتش WATCH عشان فوق قاع 4 ايام {_run96:.1f}% اكتر من 16% - طلعت خلاص مش بداية"
-            elif len(watch) >= 5:
-                if base == best_sym: best_reason = "متبعتتش WATCH عشان وصلنا حد 5 مراقبة"
+            elif len(watch) >= 5 or _flow_watch_only:
+                if base == best_sym and not _flow_watch_only: best_reason = "متبعتتش WATCH عشان وصلنا حد 5 مراقبة"
             else:
                 _sent = send(f"🌱 [MONEY FLOW - WATCH] {base}/USDT | mexc\nالتقييم: 7/10 | السعر: {fmt(price)} - بداية تجميع بتتكون\nالمعنى: فوق قاع 4 ايام {_run96:.1f}% بس، تقلب بينضغط وفوليوم بيصحى - مستني تأكيد اخضر، ENTRY هيجي لو كملت 8/10 - مش دخول دلوقتي")
                 if _sent: watch.append(base + '/USDT')
@@ -1082,7 +1082,7 @@ def run_money_flow(uni):
                    and e7 > e25 and 42 <= r <= 75 and vx >= 1.15
                    and (price / closes[-2] - 1) * 100 <= 12 if closes[-2] else False)
         if not base_ok:
-            if _rng <= 0.04 and _grad > 1.2 and _higher_lows and _trend and r <= 68 and len(watch) < 5:
+            if _rng <= 0.04 and _grad > 1.2 and _higher_lows and _trend and r <= 68 and len(watch) < 5 and not _flow_watch_only:
                 send(f"👀 [MONEY FLOW - WATCH] {base}/USDT | mexc\nالتقييم: {6+(1 if _grad>=1.8 else 0)}/10 | السعر: {fmt(price)} - RSI {r}\nالمعنى: تجميع بيتبني فوق EMA20/50، لسه مفيش تأكيد دخول - مش دخول دلوقتي") and watch.append(base + '/USDT')
             continue
         prior_hi = max(c[1] for c in cs[-27:-3])
@@ -1092,7 +1092,7 @@ def run_money_flow(uni):
             if risk <= 0 or risk / price > 0.06: continue
             t1 = price + risk * 1.5; t2 = price + risk * 3; t3 = price + risk * 5
             send(f"💰 [MONEY FLOW - ENTRY] {base}/USDT | mexc\nالتقييم: {score}/10 | استراتيجية: Early Money Flow - تجميع بعد انهيار\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(stop)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nالتفاصيل: انهيار {crash:.0f}% وبعده تجميع هادي + قيعان أعلى + كسر سقف القاعدة {fmt(prior_hi)} بإغلاق + فوليوم {vx:.1f}x على الهادي + RSI {r}\nإدارة (أخوات): بيع 25% عند هدف 1 وانقل الوقف على الدخول | بيع 50% عند هدف 2 | بيع 25% عند هدف 3 | مخاطرة 1-2% بس من رأس المال | لو خسرت صفقتين ورا بعض اقفل اليوم") and entries.append(base + '/USDT')
-        elif len(watch) < 5:
+        elif len(watch) < 5 and not _flow_watch_only:
             send(f"👀 [MONEY FLOW - WATCH] {base}/USDT | mexc\nالتقييم: {score}/10 | السعر: {fmt(price)} - منطقة التجميع [{fmt(b_lo)}-{fmt(b_hi)}] - RSI {r}\nالمعنى: تجميع هادي بعد انهيار {crash:.0f}%، قيعان أعلى وEMA7 فوق EMA25، مستني كسر {fmt(b_hi)} - مش دخول دلوقتي") and watch.append(base + '/USDT')
     _emf_main_t = time.time() - _emf_t0
     _seen = {b for b, _ in cands}; _extra, _ = ranked(uni, 50000, 400); _base_checked = 0; _base_near = ''; _base_near_score = -1
@@ -1690,8 +1690,12 @@ def main():
             for i, r in enumerate(delivered_entries, start=1)
         )
         report += f"ترتيب الدخول (الأفضل للأسوأ):\n{rank_lines}\n"
-    if total < 90:
-        report += f"⚠️ تحذير: الفحص خلص في {total:.0f}ث بس - المفروض 180-450ث.\n"
+    _cov = []
+    for _nm, _r in [('REVERSAL', rev), ('EARLY TREND', et), ('MONEY FLOW', mf), ('PRE-PUMP', pp), ('CATALYST', cat), ('GAINERS', gain), ('SMC', smc), ('WYCKOFF', wyk)]:
+        _chk = _r.get('checked', 0) or 0; _an = _r.get('analyzed', 0) or 0
+        if _chk >= 10 and _an < _chk * 0.8: _cov.append(f"{_nm} اتحلل {_an}/{_chk}")
+    if _cov:
+        report += "⚠️ تحذير تغطية ناقصة: " + " | ".join(_cov) + "\n"
     _chunk = ''
     for _ln in report.splitlines():
         if _chunk and len(_chunk) + len(_ln) + 1 > 3500:
@@ -1702,9 +1706,6 @@ def main():
         print('[REPORT-SENT]', _deliver_telegram(_chunk), flush=True)
     time.sleep(0.5)
     send_tracking_message(uni)
-    if total < 90:
-        print(f'FAIL-FAST: total {total:.0f}s < 90s', flush=True)
-        raise SystemExit(1)
 
 if __name__ == '__main__':
     main()
