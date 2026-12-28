@@ -6,7 +6,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: binance-market-monitor
+  cancel-in-progress: false
 
 jobs:
   run-monitor:
@@ -26,6 +30,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install requests
 
+      - name: Backup repository tracker
+        run: |
+          [ -f signal_tracker.json ] && cp signal_tracker.json /tmp/repo_signal_tracker.json || true
+          [ -f sent_state.json ] && cp sent_state.json /tmp/repo_sent_state.json || true
+
       - name: Restore state and tracker cache
         uses: actions/cache@v4
         with:
@@ -36,6 +45,11 @@ jobs:
           restore-keys: |
             monitor-state-v1-
             monitor-state-
+
+      - name: Prefer repository tracker over cache
+        run: |
+          [ -f /tmp/repo_signal_tracker.json ] && cp /tmp/repo_signal_tracker.json signal_tracker.json || true
+          [ -f /tmp/repo_sent_state.json ] && cp /tmp/repo_sent_state.json sent_state.json || true
 
       - name: Clean tracker
         run: |
@@ -50,3 +64,19 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
         run: python main.py
+
+      - name: Save tracker to repository
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in signal_tracker.json sent_state.json; do
+            [ -f "$f" ] && git add "$f" || true
+          done
+          if git diff --cached --quiet; then
+            echo "No tracker changes to save"
+          else
+            git commit -m "Update signal tracker [skip ci]"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
