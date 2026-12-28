@@ -265,7 +265,8 @@ def _kl_mexc(sym, interval, fetch):
 def get_klines(sym, interval, limit=40, mexc_first=False):
     key = (sym, interval)
     if key in _KLINE_CACHE:
-        cs = _KLINE_CACHE[key]; return cs[-limit:] if cs else []
+        cs = _KLINE_CACHE[key]
+        if cs and (len(cs) >= limit or limit <= 150): return cs[-limit:]
     fetch = max(limit, 150)
     _srcs = (('mexc', _kl_mexc), ('okx', _kl_okx), ('kucoin', _kl_kucoin), ('bitget', _kl_bitget)) if mexc_first else (('okx', _kl_okx), ('kucoin', _kl_kucoin), ('bitget', _kl_bitget), ('mexc', _kl_mexc))
     for name, fn in _srcs:
@@ -495,43 +496,55 @@ def update_and_summarize_tracker(uni):
             sym = rec.get('sym'); info = uni.get(sym)
             px = float(info.get('price') or 0) if info else 0.0
             entry_px = float(rec.get('entry') or 0)
-            # أعلى سعر بين التشغيلتين من شموع 15د المقفولة، مش سعر لحظة الفحص بس
+            # حسم زمني: نمشي شموع 15د بالترتيب، أول حدث يحصل هو اللي يحسم،
+            # وسعر الخروج = سعر الوقف/الهدف نفسه مش سعر لحظة الفحص
             _since = int(rec.get('last_check_ts') or rec.get('ts') or now)
-            _n15 = min(192, max(5, (now - _since) // 900 + 2))
-            _cs15 = get_klines(str(sym) + 'USDT', '15m', int(_n15)) if sym else []
-            hi = max([px] + [c[1] for c in _cs15 if c[1] > 0]) if _cs15 else px
-            lo = min([px] + [c[2] for c in _cs15 if c[2] > 0]) if _cs15 else px
+            _n15 = min(672, max(5, (now - _since) // 900 + 2))
+            _cs15 = get_klines(str(sym) + 'USDT', '15m', int(_n15), mexc_first=True) if sym else []
             if not px and _cs15: px = _cs15[-1][3]
             rec['last_check_ts'] = now; changed = True
-            if px > 0 and entry_px > 0:
-                t3 = rec.get('t3'); t2 = rec.get('t2'); t1 = rec.get('t1'); sl = rec.get('stop')
-                new_st = None
-                _rank = {'OPEN': 0, 'TP1': 1, 'TP2': 2, 'TP3': 3}
-                if t3 and hi >= t3: new_st = 'TP3'
-                elif t2 and hi >= t2: new_st = 'TP2'
-                elif t1 and hi >= t1: new_st = 'TP1'
-                # v11.2 FIX: strict guard on SL — only trigger SL if stop < entry_px and px <= stop
-                elif st == 'OPEN' and sl and 0 < sl < entry_px and px <= sl and (now - int(rec.get('ts') or now)) >= 55 * 60: new_st = 'SL'
-                if new_st and new_st.startswith('TP') and _rank.get(new_st, 0) <= _rank.get(st, 0):
-                    new_st = None  # already recorded this level; keep monitoring for the next
-                if new_st:
-                    rec['status'] = 'DONE' if new_st == 'TP3' else new_st
-                    if new_st == 'TP3':
-                        rec['final_tp'] = 3; rec['done_reason'] = 'جابت أهدافها كاملة'
-                    rec['closed_ts'] = now
-                    _hit_px = hi if new_st.startswith('TP') else px
-                    rec['exit_price'] = _hit_px
-                    rec['close_reason'] = f'{new_st} px={px} hi15={hi} stop={sl} t1={t1}'
-                    changed = True
-                    pnl_pct = (_hit_px - entry_px) / entry_px * 100.0
-                    events.append((new_st, sym, rec.get('strat', 'ENTRY'), entry_px, _hit_px, pnl_pct, dict(rec)))
-            if rec.get('status') in ('TP1', 'TP2') and entry_px > 0 and 0 < lo <= entry_px:
-                # جابت هدف أو هدفين والسعر ارتد للدخول (الوقف اتنقل للدخول): الصفقة خلصت ناجحة
-                _lvl = int(rec['status'][2:])
-                rec['status'] = 'DONE'; rec['final_tp'] = _lvl
-                rec['done_reason'] = ('جابت هدف وارتدت للدخول' if _lvl == 1 else 'جابت هدفين وارتدت للدخول')
-                rec['closed_ts'] = now; changed = True
-                events.append((f'DONE{_lvl}', sym, rec.get('strat', 'ENTRY'), entry_px, px, 0.0, dict(rec)))
+            if entry_px > 0 and (px > 0 or _cs15):
+                tps = {1: rec.get('t1'), 2: rec.get('t2'), 3: rec.get('t3')}
+                sl = rec.get('stop')
+                _entry_ts = int(rec.get('ts') or now)
+                _seq = list(_cs15) if _cs15 else [[px, px, px, px, 0]]
+                for _i, _c in enumerate(_seq):
+                    if rec.get('status') not in ('OPEN', 'TP1', 'TP2'): break
+                    _hi, _lo, _op = _c[1], _c[2], _c[0]
+                    _cts = now - (len(_seq) - _i) * 900
+                    for _guard in range(4):
+                        _st = rec.get('status')
+                        if _st not in ('OPEN', 'TP1', 'TP2'): break
+                        _lvl = 0 if _st == 'OPEN' else int(_st[2:])
+                        _next_tp = tps.get(_lvl + 1)
+                        _tp_hit = bool(_next_tp and _hi >= _next_tp)
+                        if _st == 'OPEN':
+                            _adv = sl if (sl and 0 < sl < entry_px and _lo <= sl and (_cts + 900 - _entry_ts) >= 55 * 60) else None
+                        else:
+                            _adv = entry_px if _lo <= entry_px else None
+                        if not _tp_hit and not _adv: break
+                        if _tp_hit and _adv:
+                            if abs(_op - _adv) <= abs(_op - _next_tp): _tp_hit = False
+                            else: _adv = None
+                        if _tp_hit:
+                            _nl = _lvl + 1
+                            rec['status'] = 'DONE' if _nl == 3 else f'TP{_nl}'
+                            if _nl == 3:
+                                rec['final_tp'] = 3; rec['done_reason'] = 'جابت أهدافها كاملة'
+                            rec['closed_ts'] = _cts + 900; rec['exit_price'] = _next_tp
+                            rec['close_reason'] = f'TP{_nl} level={_next_tp} hi15={_hi}'
+                            changed = True
+                            events.append((f'TP{_nl}', sym, rec.get('strat', 'ENTRY'), entry_px, _next_tp, (_next_tp - entry_px) / entry_px * 100.0, dict(rec)))
+                        elif _st == 'OPEN':
+                            rec['status'] = 'SL'; rec['closed_ts'] = _cts + 900; rec['exit_price'] = sl
+                            rec['close_reason'] = f'SL level={sl} lo15={_lo}'
+                            changed = True
+                            events.append(('SL', sym, rec.get('strat', 'ENTRY'), entry_px, sl, (sl - entry_px) / entry_px * 100.0, dict(rec)))
+                        else:
+                            rec['status'] = 'DONE'; rec['final_tp'] = _lvl
+                            rec['done_reason'] = ('جابت هدف وارتدت للدخول' if _lvl == 1 else 'جابت هدفين وارتدت للدخول')
+                            rec['closed_ts'] = _cts + 900; rec['exit_price'] = entry_px; changed = True
+                            events.append((f'DONE{_lvl}', sym, rec.get('strat', 'ENTRY'), entry_px, entry_px, 0.0, dict(rec)))
             # مفيش قفل بالوقت: الصفقة تفضل مفتوحة لحد ما تضرب هدف او وقف مهما طالت
         st = rec.get('status', 'OPEN')
         if st == 'OPEN': open_cnt += 1
