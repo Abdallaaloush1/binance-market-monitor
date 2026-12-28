@@ -483,6 +483,9 @@ def update_and_summarize_tracker(uni):
     open_cnt = 0; tp1_cnt = 0; sl_cnt = 0; exp_cnt = 0; done_cnt = 0
     events = []
     for rec in TRACKER['entries']:
+        if int(rec.get('closed_ts') or 0) and int(rec.get('closed_ts') or 0) < int(rec.get('ts') or 0):
+            rec['status'] = 'OPEN'; rec.pop('closed_ts', None); rec.pop('exit_price', None); rec.pop('final_tp', None); changed = True
+            print(f"[CLOSED-BEFORE-ENTRY-REOPEN] {rec.get('sym')}", flush=True)
         if rec.get('status') == 'SL':
             _e = float(rec.get('entry') or 0); _s = float(rec.get('stop') or 0); _x = float(rec.get('exit_price') or 0)
             if not (0 < _s < _e) or (_x and _x > _s):
@@ -512,6 +515,7 @@ def update_and_summarize_tracker(uni):
                     if rec.get('status') not in ('OPEN', 'TP1', 'TP2'): break
                     _hi, _lo, _op = _c[1], _c[2], _c[0]
                     _cts = now - (len(_seq) - _i) * 900
+                    if _cts < _entry_ts: continue  # شمعة قبل الدخول: ممنوع تحسم الصفقة
                     for _guard in range(4):
                         _st = rec.get('status')
                         if _st not in ('OPEN', 'TP1', 'TP2'): break
@@ -1388,7 +1392,8 @@ def update_shadow(uni):
         _n = min(192, max(5, (now - _since) // 900 + 2))
         cs = get_klines(str(sym) + 'USDT', '15m', int(_n)) if sym else []
         rec['last_check_ts'] = now; changed = True
-        for o, h, l, c, v in cs:
+        for _i, (o, h, l, c, v) in enumerate(cs):
+            if now - (len(cs) - _i) * 900 < int(rec.get('ts') or now): continue  # قبل التسجيل
             if entry > 0:
                 rec['mfe'] = max(float(rec.get('mfe') or 0), (h / entry - 1) * 100)
                 rec['mae'] = min(float(rec.get('mae') or 0), (l / entry - 1) * 100)
@@ -1760,7 +1765,7 @@ def main():
     gain = results.get('GAIN', {}); smc = results.get('SMC', {}); wyk = results.get('WYK', {}); ret = results.get('RET', {})
     total = time.time() - t0
     _src = f"المصدر: {_os.environ.get('GITHUB_REPOSITORY','مش GitHub')} | فرع: {_os.environ.get('GITHUB_REF_NAME','-')} | workflow: {_os.environ.get('GITHUB_WORKFLOW','-')} | تشغيل: {_os.environ.get('GITHUB_RUN_ID','-')} | حدث: {_os.environ.get('GITHUB_EVENT_NAME','-')}"
-    report = f"⏱️ مدة الفحص الكلي: {total:.0f} ثانية - v11.5 RETEST-WIDE+GUARD (Pre-Pump 5 فريمات)\n{_src}\n\nتقرير تشخيص شموع OKX (احتياطي KuCoin/Bitget/MEXC) + تيكرز MEXC/Bitget - ملف واحد\n\n"
+    report = f"⏱️ مدة الفحص الكلي: {total:.0f} ثانية - v11.6 NO-PRE-ENTRY-CANDLES (Pre-Pump 5 فريمات)\n{_src}\n\nتقرير تشخيص شموع OKX (احتياطي KuCoin/Bitget/MEXC) + تيكرز MEXC/Bitget - ملف واحد\n\n"
     report += f"--- REVERSAL | كما هو دون تغيير ---\nمرشحة للفحص: {rev.get('checked',0)} | اتحلل فعلا بشموع كاملة: {rev.get('analyzed',0)} | المدة: {rev.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {rev.get('filtered',0)}\nمفيش نمط سويب + رفض 1H: {rev.get('fail_1h',0)} من اللي اتحلل (طبيعي - النمط نادر) | مفيش شموع كفاية: {rev.get('no_data',0)}\nدخول ENTRY: {len(rev.get('entries',[]))} | مراقبة WATCH: {len(rev.get('watchlist',[]))}" + (f"\n⚠️ خطأ: {rev['error']}" if rev.get('error') else '') + "\n\n"
     report += f"--- EARLY TREND | مستقل ---\nمرشحة للفحص: {et.get('checked',0)} | اتحلل فعلا: {et.get('analyzed',0)} | المدة: {et.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {et.get('filtered',0)}\nأخطاء: {et.get('errors',0)}\nمراقبة جديدة WATCH: {len(et.get('watchlist',[]))}\nدخول جديد ENTRY: {len(et.get('entries',[]))} | اقرب عملة: {et.get('best','-')} {et.get('best_reason','')}\n\n"
     report += f"WATCH أسماؤها بتظهر في آخر التقرير للتأكيد - من غير رسالة لوحدها\n\n--- EARLY MONEY FLOW | مستقل (بدون BTC/ETH) ---\nمرشحة للفحص: {mf.get('checked',0)} | اتحلل فعلا: {mf.get('analyzed',0)} | المدة: {mf.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {mf.get('filtered',0)}\nدخول جديد ENTRY: {len(mf.get('entries',[]))}\nمراقبة WATCH جديدة: {len(mf.get('watchlist',[]))} | اقرب بداية تجميع: {mf.get('best','-')} {mf.get('best_reason','')}\nزحف بدري: اتفحص 15د {mf.get('grad_checked',0)} عملة | اقرب زحف: {mf.get('grad_near','مفيش مرشح زحف')}\nقاعدة LIGHT: اتفحص {mf.get('base_checked',0)} عملة بره الكبار | اقرب قاعدة: {mf.get('base_near') or 'مفيش'}\nوقت EMF من جوه: {mf.get('timing','مش متسجل')}\n\n"
