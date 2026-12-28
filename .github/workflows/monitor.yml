@@ -30,24 +30,6 @@ jobs:
           python -m pip install --upgrade pip
           pip install requests
 
-      - name: Restore state and tracker cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            signal_tracker.json
-            sent_state.json
-          key: monitor-state-v1-${{ github.run_number }}
-          restore-keys: |
-            monitor-state-v1-
-            monitor-state-
-
-      - name: Clean tracker
-        run: |
-          if [ -f signal_tracker.json ]; then
-            cp signal_tracker.json signal_tracker.json.bak || true
-            python clean_tracker.py --file signal_tracker.json --max-age-hours 87600 || true
-          fi
-
       - name: Run monitor
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -62,6 +44,12 @@ jobs:
           echo "Tracker entries: $COUNT"
           if [ "$COUNT" -lt 50 ]; then
             echo "ABORT: tracker entries $COUNT < 50 - refusing to save a shrunken tracker"
+            exit 0
+          fi
+          OLD=$(git show HEAD:signal_tracker.json 2>/dev/null | python -c "import json,sys; print(len(json.load(sys.stdin).get('entries',[])))" 2>/dev/null || echo 0)
+          echo "Previous tracker entries: $OLD"
+          if [ "$OLD" -gt 0 ] && [ "$COUNT" -lt $((OLD - 2)) ]; then
+            echo "ABORT: tracker shrank from $OLD to $COUNT - refusing to overwrite"
             exit 0
           fi
           git config user.name "github-actions[bot]"
