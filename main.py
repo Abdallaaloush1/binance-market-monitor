@@ -1176,6 +1176,13 @@ def run_money_flow(uni):
 def run_pre_pump(uni):
     checked = 0; analyzed = 0; filtered = 0; watch = []; entries = []; note = btc_note(); near = []
     cands, filtered = ranked(uni, 100000, 200, start=100)
+    try:
+        from concurrent.futures import ThreadPoolExecutor as _TPE
+        _jobs = [(b, iv) for b, _ in cands for iv in ('5m', '15m', '60m', '4h', '1d')]
+        with _TPE(max_workers=8) as _ex:
+            list(_ex.map(lambda j: get_klines(j[0] + 'USDT', j[1], 40), _jobs))
+    except Exception as _e:
+        print(f'[PRE] prefetch {_e}', flush=True)
     for base, info in cands:
         checked += 1
         cs5 = get_klines(base + 'USDT', '5m', 40); cs15 = get_klines(base + 'USDT', '15m', 40); cs1 = get_klines(base + 'USDT', '60m', 40); cs4 = get_klines(base + 'USDT', '4h', 40); csD = get_klines(base + 'USDT', '1d', 40)
