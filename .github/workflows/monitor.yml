@@ -30,11 +30,6 @@ jobs:
           python -m pip install --upgrade pip
           pip install requests
 
-      - name: Backup repository tracker
-        run: |
-          [ -f signal_tracker.json ] && cp signal_tracker.json /tmp/repo_signal_tracker.json || true
-          [ -f sent_state.json ] && cp sent_state.json /tmp/repo_sent_state.json || true
-
       - name: Restore state and tracker cache
         uses: actions/cache@v4
         with:
@@ -45,11 +40,6 @@ jobs:
           restore-keys: |
             monitor-state-v1-
             monitor-state-
-
-      - name: Prefer repository tracker over cache
-        run: |
-          [ -f /tmp/repo_signal_tracker.json ] && cp /tmp/repo_signal_tracker.json signal_tracker.json || true
-          [ -f /tmp/repo_sent_state.json ] && cp /tmp/repo_sent_state.json sent_state.json || true
 
       - name: Clean tracker
         run: |
@@ -68,6 +58,12 @@ jobs:
       - name: Save tracker to repository
         if: always()
         run: |
+          COUNT=$(python -c "import json; print(len(json.load(open('signal_tracker.json')).get('entries',[])))" 2>/dev/null || echo 0)
+          echo "Tracker entries: $COUNT"
+          if [ "$COUNT" -lt 50 ]; then
+            echo "ABORT: tracker entries $COUNT < 50 - refusing to save a shrunken tracker"
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for f in signal_tracker.json sent_state.json; do
