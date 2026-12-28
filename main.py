@@ -1391,6 +1391,11 @@ def update_shadow(uni):
         _since = int(rec.get('last_check_ts') or rec.get('ts') or now)
         _n = min(192, max(5, (now - _since) // 900 + 2))
         cs = get_klines(str(sym) + 'USDT', '15m', int(_n)) if sym else []
+        _px = float((uni.get(sym) or {}).get('price') or 0)
+        if entry > 0 and _px > 0:
+            rec['mfe'] = max(float(rec.get('mfe') or 0), (_px / entry - 1) * 100)
+            rec['mae'] = min(float(rec.get('mae') or 0), (_px / entry - 1) * 100)
+        print(f'[SHADOW-UPD] {sym} candles={len(cs)} px={_px} entry={entry}', flush=True)
         rec['last_check_ts'] = now; changed = True
         for _i, (o, h, l, c, v) in enumerate(cs):
             if now - (len(cs) - _i) * 900 < int(rec.get('ts') or now): continue  # قبل التسجيل
@@ -1765,7 +1770,7 @@ def main():
     gain = results.get('GAIN', {}); smc = results.get('SMC', {}); wyk = results.get('WYK', {}); ret = results.get('RET', {})
     total = time.time() - t0
     _src = f"المصدر: {_os.environ.get('GITHUB_REPOSITORY','مش GitHub')} | فرع: {_os.environ.get('GITHUB_REF_NAME','-')} | workflow: {_os.environ.get('GITHUB_WORKFLOW','-')} | تشغيل: {_os.environ.get('GITHUB_RUN_ID','-')} | حدث: {_os.environ.get('GITHUB_EVENT_NAME','-')}"
-    report = f"⏱️ مدة الفحص الكلي: {total:.0f} ثانية - v11.6 NO-PRE-ENTRY-CANDLES (Pre-Pump 5 فريمات)\n{_src}\n\nتقرير تشخيص شموع OKX (احتياطي KuCoin/Bitget/MEXC) + تيكرز MEXC/Bitget - ملف واحد\n\n"
+    report = f"⏱️ مدة الفحص الكلي: {total:.0f} ثانية - v11.7 SHADOW-LIVE-PRICE (Pre-Pump 5 فريمات)\n{_src}\n\nتقرير تشخيص شموع OKX (احتياطي KuCoin/Bitget/MEXC) + تيكرز MEXC/Bitget - ملف واحد\n\n"
     report += f"--- REVERSAL | كما هو دون تغيير ---\nمرشحة للفحص: {rev.get('checked',0)} | اتحلل فعلا بشموع كاملة: {rev.get('analyzed',0)} | المدة: {rev.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {rev.get('filtered',0)}\nمفيش نمط سويب + رفض 1H: {rev.get('fail_1h',0)} من اللي اتحلل (طبيعي - النمط نادر) | مفيش شموع كفاية: {rev.get('no_data',0)}\nدخول ENTRY: {len(rev.get('entries',[]))} | مراقبة WATCH: {len(rev.get('watchlist',[]))}" + (f"\n⚠️ خطأ: {rev['error']}" if rev.get('error') else '') + "\n\n"
     report += f"--- EARLY TREND | مستقل ---\nمرشحة للفحص: {et.get('checked',0)} | اتحلل فعلا: {et.get('analyzed',0)} | المدة: {et.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {et.get('filtered',0)}\nأخطاء: {et.get('errors',0)}\nمراقبة جديدة WATCH: {len(et.get('watchlist',[]))}\nدخول جديد ENTRY: {len(et.get('entries',[]))} | اقرب عملة: {et.get('best','-')} {et.get('best_reason','')}\n\n"
     report += f"WATCH أسماؤها بتظهر في آخر التقرير للتأكيد - من غير رسالة لوحدها\n\n--- EARLY MONEY FLOW | مستقل (بدون BTC/ETH) ---\nمرشحة للفحص: {mf.get('checked',0)} | اتحلل فعلا: {mf.get('analyzed',0)} | المدة: {mf.get('duration_s','?')}ث | اتخطى قبل الفحص (مش عملات/فوليوم قليل): {mf.get('filtered',0)}\nدخول جديد ENTRY: {len(mf.get('entries',[]))}\nمراقبة WATCH جديدة: {len(mf.get('watchlist',[]))} | اقرب بداية تجميع: {mf.get('best','-')} {mf.get('best_reason','')}\nزحف بدري: اتفحص 15د {mf.get('grad_checked',0)} عملة | اقرب زحف: {mf.get('grad_near','مفيش مرشح زحف')}\nقاعدة LIGHT: اتفحص {mf.get('base_checked',0)} عملة بره الكبار | اقرب قاعدة: {mf.get('base_near') or 'مفيش'}\nوقت EMF من جوه: {mf.get('timing','مش متسجل')}\n\n"
