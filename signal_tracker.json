@@ -1,55 +1,6 @@
 {
   "entries": [
     {
-      "sym": "BNB",
-      "strat": "EARLY TREND - ENTRY",
-      "entry": 452.62,
-      "stop": 443.01,
-      "t1": 467.03,
-      "t2": 481.44,
-      "t3": 500.65,
-      "ts": 1798052453,
-      "status": "DONE",
-      "closed_ts": 1798460576,
-      "exit_price": 467.27,
-      "close_reason": "TP1 px=467.27 stop=443.01 t1=467.03",
-      "last_check_ts": 1798460576,
-      "final_tp": 1,
-      "done_reason": "جابت هدف وارتدت للدخول"
-    },
-    {
-      "sym": "UNI",
-      "strat": "زحف بدري - ENTRY",
-      "entry": 4.421,
-      "stop": 4.2287,
-      "t1": 4.7094,
-      "t2": 4.9978,
-      "t3": 5.3823,
-      "ts": 1798052463,
-      "status": "DONE",
-      "last_check_ts": 1798460576,
-      "closed_ts": 1798460576,
-      "exit_price": 4.725,
-      "close_reason": "TP1 px=4.701 hi15=4.725 stop=4.2287 t1=4.7094",
-      "final_tp": 1,
-      "done_reason": "جابت هدف وارتدت للدخول"
-    },
-    {
-      "sym": "LTC",
-      "strat": "زحف بدري - ENTRY",
-      "entry": 42.76,
-      "stop": 41.4318,
-      "t1": 44.7523,
-      "t2": 46.7446,
-      "t3": 49.401,
-      "ts": 1798052464,
-      "status": "SL",
-      "last_check_ts": 1798460576,
-      "closed_ts": 1798460576,
-      "exit_price": 40.22,
-      "close_reason": "SL px=40.22 hi15=42.98 stop=41.4318 t1=44.7523"
-    },
-    {
       "sym": "CAKE",
       "strat": "EARLY TREND - ENTRY",
       "entry": 1.44,
@@ -61,7 +12,7 @@
       "status": "TP2",
       "closed_ts": 1798286703,
       "exit_price": 1.546,
-      "last_check_ts": 1798465267,
+      "last_check_ts": 1798466549,
       "close_reason": "TP2 px=1.546 hi15=1.546 stop=1.4069 t1=1.4896"
     },
     {
@@ -74,7 +25,7 @@
       "t3": 198.54,
       "ts": 1798052967,
       "status": "TP2",
-      "last_check_ts": 1798465267,
+      "last_check_ts": 1798466549,
       "closed_ts": 1798315497,
       "exit_price": 190.91,
       "close_reason": "TP2 px=188.81 hi15=190.91 stop=161.28 t1=176.81"
@@ -91,155 +42,8 @@
       "status": "TP2",
       "closed_ts": 1798186990,
       "exit_price": 2.6383,
-      "last_check_ts": 1798465267,
+      "last_check_ts": 1798466549,
       "close_reason": "TP2 px=2.5065 hi15=2.6383 stop=2.2494 t1=2.4744"
-    },
-    {
-      "sym": "PYTH",
-      "strat": "EARLY TREND - ENTRY",
-      "entry": 0.04126,
-      "stop": 0.039591,
-      "t1": 0.043763,
-      "t2": 0.046267,
-      "t3": 0.049605,
-      "ts": 1798056057,
-      "status": "SL",
-      "last_check_ts": 1798460576,
-      "closed_ts": 1798460576,
-      "exit_price": 0.03694,
-      "close_reason": "SL px=0.03694 hi15=0.04073 stop=0.039591 t1=0.043763"
-    },
-    {
-      "sym": "FOLKS",
-      "strat": "BASE BREAKOUT - ENTRY",
-      "entry": 2.5649,
-      "stop": 2.5105,
-      "t1": 2.6465,
-      "t2": 2.7282,
-      "t3": 2.8371,
-      "ts": 1798056101,
-      "status": "DONE",
-      "closed_ts": 1798460576,
-      "exit_price": 2.7897,
-      "close_reason": "TP2 px=2.6446 hi15=2.7897 stop=2.5105 t1=2.6465",
-      "last_check_ts": 1798460576,
-      "final_tp": 2,
-      "done_reason": "جابت هدفين وارتدت للدخول"
-    },
-    {
-      "sym": "ASTER",
-      "strat": "EARLY TREND - ENTRY",
-      "entry": 0.4021,
-      "stop": 0.391334,
-      "t1": 0.41825,
-      "t2": 0.4344,
-      "t3": 0.455933,
-      "ts": 1798064207,
-      "status": "SL",
-      "last_check_ts": 1798460576,
-      "closed_ts": 1798460576,
-      "exit_price": 0.3876,
-      "close_reason": "SL px=0.3876 hi15=0.4015 stop=0.391334 t1=0.41825"
-    },
-    {
-      "sym": "XLM",
-      "strat": "EARLY TREND - ENTRY",
-      "entry": 0.11405,
-      "stop": 0.111649,
-      "t1": 0.117652,
-      "t2": 0.121253,
-      "t3": 0.126055,
-      "ts": 1798064207,
-      "status": "DONE",
-      "closed_ts": 1798460576,
-      "exit_price": 0.12161,
-      "close_reason": "TP2 px=0.1203 hi15=0.12161 stop=0.111649 t1=0.117652",
-      "last_check_ts": 1798460576,
-      "final_tp": 2,
-      "done_reason": "جابت هدفين وارتدت للدخول"
-    },
-    {
-      "sym": "GALA",
-      "strat": "زحف بدري - ENTRY",
-      "entry": 0.000824,
-      "stop": 0.00080396,
-      "t1": 0.00085406,
-      "t2": 0.00088412,
-      "t3": 0.0009242,
-      "ts": 1798066865,
-      "status": "DONE",
-      "closed_ts": 1798186990,
-      "exit_price": 0.001022,
-      "close_reason": "TP3 px=0.000902 hi15=0.001022 stop=0.00080396 t1=0.00085406",
-      "last_check_ts": 1798186990,
-      "final_tp": 3,
-      "done_reason": "جابت أهدافها كاملة"
-    },
-    {
-      "sym": "BSB",
-      "strat": "GAINERS - ENTRY",
-      "entry": 0.06432,
-      "stop": 0.064143,
-      "t1": 0.064586,
-      "t2": 0.064851,
-      "t3": 0.065205,
-      "ts": 1798067020,
-      "status": "DONE",
-      "last_check_ts": 1798186990,
-      "closed_ts": 1798186990,
-      "exit_price": 0.06744,
-      "close_reason": "TP3 px=0.06391 hi15=0.06744 stop=0.064143 t1=0.064586",
-      "final_tp": 3,
-      "done_reason": "جابت أهدافها كاملة"
-    },
-    {
-      "sym": "ETH",
-      "strat": "EARLY TREND - ENTRY",
-      "entry": 1526.33,
-      "stop": 1475.7,
-      "t1": 1602.27,
-      "t2": 1678.21,
-      "t3": 1779.46,
-      "ts": 1798070455,
-      "status": "DONE",
-      "last_check_ts": 1798460576,
-      "closed_ts": 1798460576,
-      "exit_price": 1604.13,
-      "close_reason": "TP1 px=1576.01 hi15=1604.13 stop=1475.7 t1=1602.27",
-      "final_tp": 1,
-      "done_reason": "جابت هدف وارتدت للدخول"
-    },
-    {
-      "sym": "SOL",
-      "strat": "EARLY TREND - ENTRY",
-      "entry": 59.23,
-      "stop": 57.6304,
-      "t1": 61.6294,
-      "t2": 64.0288,
-      "t3": 67.228,
-      "ts": 1798070456,
-      "status": "DONE",
-      "closed_ts": 1798460576,
-      "exit_price": 61.81,
-      "close_reason": "TP1 px=61.81 stop=57.6304 t1=61.6294",
-      "last_check_ts": 1798460576,
-      "final_tp": 1,
-      "done_reason": "جابت هدف وارتدت للدخول"
-    },
-    {
-      "sym": "JGGL",
-      "strat": "MONEY FLOW - ENTRY",
-      "entry": 0.7777,
-      "stop": 0.752618,
-      "t1": 0.815323,
-      "t2": 0.852946,
-      "t3": 0.90311,
-      "ts": 1798070463,
-      "status": "SL",
-      "last_check_ts": 1798301053,
-      "closed_ts": 1798301053,
-      "exit_price": 0.7265,
-      "close_reason": "SL px=0.7265 hi15=0.7672 stop=0.752618 t1=0.815323"
     },
     {
       "sym": "MBG",
@@ -251,39 +55,7 @@
       "t3": 0.113505,
       "ts": 1798074068,
       "status": "OPEN",
-      "last_check_ts": 1798465267
-    },
-    {
-      "sym": "SUI",
-      "strat": "EARLY TREND - ENTRY",
-      "entry": 0.5713,
-      "stop": 0.549339,
-      "t1": 0.604241,
-      "t2": 0.637182,
-      "t3": 0.681103,
-      "ts": 1798077652,
-      "status": "DONE",
-      "last_check_ts": 1798282991,
-      "closed_ts": 1798282991,
-      "exit_price": 0.6054,
-      "close_reason": "TP1 px=0.5993 hi15=0.6054 stop=0.549339 t1=0.604241",
-      "final_tp": 1,
-      "done_reason": "جابت هدف وارتدت للدخول"
-    },
-    {
-      "sym": "INJ",
-      "strat": "EARLY TREND - ENTRY",
-      "entry": 4.981,
-      "stop": 4.8307,
-      "t1": 5.2064,
-      "t2": 5.4318,
-      "t3": 5.7324,
-      "ts": 1798077654,
-      "status": "DONE",
-      "last_check_ts": 1798460576,
-      "final_tp": 1,
-      "done_reason": "جابت هدف وارتدت للدخول",
-      "closed_ts": 1798460576
+      "last_check_ts": 1798466549
     },
     {
       "sym": "BTC",
@@ -298,7 +70,7 @@
       "closed_ts": 1798124622,
       "exit_price": 49099.99,
       "close_reason": "TP1 px=49099.99 stop=45893.58 t1=48941.38",
-      "last_check_ts": 1798465267
+      "last_check_ts": 1798466549
     },
     {
       "sym": "KAITO",
@@ -342,7 +114,7 @@
       "t3": 0.308126,
       "ts": 1798084851,
       "status": "OPEN",
-      "last_check_ts": 1798465267
+      "last_check_ts": 1798466549
     },
     {
       "sym": "TRUMP",
@@ -437,7 +209,7 @@
       "t3": 216.04,
       "ts": 1798102863,
       "status": "OPEN",
-      "last_check_ts": 1798465267
+      "last_check_ts": 1798466549
     },
     {
       "sym": "SHIB",
@@ -705,7 +477,7 @@
       "t3": 0.095649,
       "ts": 1798124619,
       "status": "OPEN",
-      "last_check_ts": 1798465267
+      "last_check_ts": 1798466549
     },
     {
       "sym": "PEPE",
@@ -734,7 +506,7 @@
       "t3": 1.4903,
       "ts": 1798128256,
       "status": "OPEN",
-      "last_check_ts": 1798465267
+      "last_check_ts": 1798466549
     },
     {
       "sym": "ATOM",
@@ -761,7 +533,7 @@
       "t3": 0.22359,
       "ts": 1798131862,
       "status": "OPEN",
-      "last_check_ts": 1798465267
+      "last_check_ts": 1798466549
     },
     {
       "sym": "PREOPAI",
@@ -773,7 +545,7 @@
       "t3": 961.16,
       "ts": 1798135444,
       "status": "OPEN",
-      "last_check_ts": 1798465267
+      "last_check_ts": 1798466549
     },
     {
       "sym": "RMRK",
@@ -785,7 +557,7 @@
       "t3": 150.4,
       "ts": 1798135445,
       "status": "OPEN",
-      "last_check_ts": 1798465267
+      "last_check_ts": 1798466549
     },
     {
       "sym": "TRUMP",
@@ -943,7 +715,7 @@
       "t3": 0.21505,
       "ts": 1798149841,
       "status": "OPEN",
-      "last_check_ts": 1798465267
+      "last_check_ts": 1798466549
     },
     {
       "sym": "BSB",
@@ -1075,7 +847,7 @@
       "t3": 59686.06,
       "ts": 1798171457,
       "status": "OPEN",
-      "last_check_ts": 1798465267
+      "last_check_ts": 1798466549
     },
     {
       "sym": "TRUMP",
@@ -1102,7 +874,7 @@
       "t3": 2.1975,
       "ts": 1798182242,
       "status": "OPEN",
-      "last_check_ts": 1798465267
+      "last_check_ts": 1798466549
     },
     {
       "sym": "TRB",
@@ -1302,7 +1074,7 @@
       "t3": 521.71,
       "ts": 1798214673,
       "status": "OPEN",
-      "last_check_ts": 1798465267
+      "last_check_ts": 1798466549
     },
     {
       "sym": "PROPS",
@@ -1329,7 +1101,7 @@
       "t3": 1.1429,
       "ts": 1798214677,
       "status": "OPEN",
-      "last_check_ts": 1798465267
+      "last_check_ts": 1798466549
     },
     {
       "sym": "CT",
@@ -1341,7 +1113,7 @@
       "t3": 0.174214,
       "ts": 1798218196,
       "status": "TP2",
-      "last_check_ts": 1798465267,
+      "last_check_ts": 1798466549,
       "closed_ts": 1798460576,
       "exit_price": 0.16463,
       "close_reason": "TP2 px=0.155 hi15=0.16463 stop=0.145409 t1=0.157411"
@@ -1401,7 +1173,7 @@
       "t3": 1874.62,
       "ts": 1798218205,
       "status": "OPEN",
-      "last_check_ts": 1798465267
+      "last_check_ts": 1798466549
     },
     {
       "sym": "CC",
@@ -1644,7 +1416,7 @@
       "t3": 0.108478,
       "ts": 1798279535,
       "status": "OPEN",
-      "last_check_ts": 1798465267
+      "last_check_ts": 1798466549
     },
     {
       "sym": "ATS",
@@ -1703,7 +1475,7 @@
       "t3": 0.00105692,
       "ts": 1798286702,
       "status": "OPEN",
-      "last_check_ts": 1798465267
+      "last_check_ts": 1798466549
     },
     {
       "sym": "IO",
@@ -1730,7 +1502,7 @@
       "t3": 7.469,
       "ts": 1798297442,
       "status": "OPEN",
-      "last_check_ts": 1798465267
+      "last_check_ts": 1798466549
     },
     {
       "sym": "ZRO",
@@ -1772,40 +1544,22 @@
       "t3": 93.8565,
       "ts": 1798460575,
       "status": "OPEN",
-      "last_check_ts": 1798465267
+      "last_check_ts": 1798466549
+    },
+    {
+      "sym": "PUMP",
+      "strat": "زحف بدري - ENTRY",
+      "entry": 0.003135,
+      "stop": 0.00305166,
+      "t1": 0.00326,
+      "t2": 0.00338501,
+      "t3": 0.00355168,
+      "ts": 1798466548,
+      "status": "OPEN",
+      "last_check_ts": 1798466549
     }
   ],
   "watches": [
-    {
-      "sym": "BTC",
-      "strat": "EARLY TREND - WATCH",
-      "ts": 1798304464
-    },
-    {
-      "sym": "SOL",
-      "strat": "EARLY TREND - WATCH",
-      "ts": 1798304464
-    },
-    {
-      "sym": "RMRK",
-      "strat": "MONEY FLOW - WATCH",
-      "ts": 1798304470
-    },
-    {
-      "sym": "RBN",
-      "strat": "MONEY FLOW - WATCH",
-      "ts": 1798304470
-    },
-    {
-      "sym": "BCH",
-      "strat": "MONEY FLOW - WATCH",
-      "ts": 1798304470
-    },
-    {
-      "sym": "STRATO",
-      "strat": "REVERSAL - WATCH",
-      "ts": 1798308038
-    },
     {
       "sym": "TRX",
       "strat": "MONEY FLOW - WATCH",
@@ -2175,6 +1929,36 @@
       "sym": "RUNE",
       "strat": "REVERSAL - WATCH",
       "ts": 1798463496
+    },
+    {
+      "sym": "STRK",
+      "strat": "REVERSAL - WATCH",
+      "ts": 1798466439
+    },
+    {
+      "sym": "SKYAI",
+      "strat": "REVERSAL - WATCH",
+      "ts": 1798466455
+    },
+    {
+      "sym": "MEY",
+      "strat": "EARLY TREND - WATCH",
+      "ts": 1798466469
+    },
+    {
+      "sym": "LTC",
+      "strat": "EARLY TREND - WATCH",
+      "ts": 1798466469
+    },
+    {
+      "sym": "WLD",
+      "strat": "EARLY TREND - WATCH",
+      "ts": 1798466469
+    },
+    {
+      "sym": "ADI",
+      "strat": "EARLY TREND - WATCH",
+      "ts": 1798466474
     }
   ],
   "vetoes": [],
@@ -2226,9 +2010,9 @@
       "inval": 0.003011,
       "target": 0.0035,
       "status": "OPEN",
-      "mfe": 1.484349790254913,
+      "mfe": 2.1297192642787843,
       "mae": -1.032591158438212,
-      "last_check_ts": 1798465267
+      "last_check_ts": 1798466549
     }
   ]
 }
