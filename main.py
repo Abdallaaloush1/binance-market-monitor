@@ -1523,6 +1523,46 @@ def run_smc(uni):
     return {'checked': checked, 'analyzed': analyzed, 'filtered': filtered, 'watchlist': watch, 'entries': entries, 'errors': 0, 'best': best, 'best_reason': best_reason}
 
 
+def run_retest(uni):
+    # Breakout + Retest ظل فقط: كسر سقف 48 ساعة على 1H ثم رجوع يلمس المستوى ويقفل فوقه
+    checked = 0; analyzed = 0; watch = []; entries = []
+    best = ''; best_reason = 'مفيش كسر حديث مستني ريتست'
+    cands, filtered = ranked(uni, 250000, 71)
+    for base, info in cands:
+        if not (-2.0 <= info.get('chg', 0) <= 12.0):
+            continue
+        checked += 1
+        cs = get_klines(base + 'USDT', '60m', 96)
+        if len(cs) < 72: continue
+        analyzed += 1
+        price = cs[-1][3]
+        if price <= 0: continue
+        _level = max(c[1] for c in cs[-54:-6])
+        _bo = None
+        for i in range(len(cs) - 6, len(cs)):
+            o, h, l, c, v = cs[i]
+            _avg_v = sum(x[4] for x in cs[i - 20:i]) / 20 if i >= 20 else v
+            if c > _level * 1.001 and c > o and _avg_v > 0 and v >= 1.3 * _avg_v:
+                _bo = i; break
+        if _bo is None: continue
+        _rt = None
+        for i in range(_bo + 1, len(cs)):
+            o, h, l, c, v = cs[i]
+            if l <= _level * 1.005 and c > _level and c > o:
+                _rt = i; break
+        if _rt is None:
+            if not best:
+                best = base; best_reason = f'كسرت {fmt(_level)} بفوليوم ولسه مرجعتش تختبره'
+            continue
+        if price > _level * 1.02: continue
+        _inval = min(cs[_rt][2], _level * 0.995)
+        _risk = price - _inval
+        if _risk <= 0 or _risk / price > 0.03: continue
+        if len(watch) < 5:
+            send(f"🔁 [RETEST - WATCH] {base}/USDT | mexc\nالسعر: {fmt(price)} - كسر سقف {fmt(_level)} بفوليوم ورجع اختبره وقفل فوقه على ساعة\nالابطال: قفلة ساعة تحت {fmt(_inval)}\nالمعنى: رصد ظل بس للمقارنة بالدخول المباشر - متدخلش دلوقتي") and (watch.append(base + '/USDT'), register_shadow('RETEST', base, price, _inval, price + 2 * _risk))
+    print(f'RETEST DONE checked={checked} analyzed={analyzed} watch={len(watch)}', flush=True)
+    return {'checked': checked, 'analyzed': analyzed, 'filtered': filtered, 'watchlist': watch, 'entries': entries, 'errors': 0, 'best': best, 'best_reason': best_reason}
+
 def run_wyckoff(uni):
     # Wyckoff Spring رصد فقط: قاعدة ساعة + كسر كاذب تحت الدعم واسترجاع + SOS فوق نص القاعدة
     checked = 0; analyzed = 0; watch = []; entries = []
@@ -1638,7 +1678,7 @@ def main():
     _bs, _balert = btc_analyze(); BTC_STATE[0] = _bs
     if _balert: send(_balert[1])
     results = {}
-    for name, fn in [('REV', run_reversal), ('ET', run_early_trend), ('MF', run_money_flow), ('PRE', run_pre_pump), ('CAT', run_catalyst), ('SMC', run_smc), ('WYK', run_wyckoff), ('GAIN', run_gainers)]:
+    for name, fn in [('REV', run_reversal), ('ET', run_early_trend), ('MF', run_money_flow), ('PRE', run_pre_pump), ('CAT', run_catalyst), ('SMC', run_smc), ('WYK', run_wyckoff), ('RET', run_retest), ('GAIN', run_gainers)]:
         ts = time.time()
         try:
             res = fn(uni) or {}; res['duration_s'] = round(time.time() - ts, 2); results[name] = res
