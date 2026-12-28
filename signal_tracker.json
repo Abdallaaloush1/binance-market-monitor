@@ -9,9 +9,102 @@
       "t2": 2.71,
       "t3": 2.97,
       "ts": 1766500000,
-      "status": "OPEN"
+      "status": "SL",
+      "last_check_ts": 1798459535,
+      "closed_ts": 1798459535,
+      "exit_price": 1.49,
+      "close_reason": "SL px=1.49 hi15=1.54 stop=2.38 t1=2.55"
+    },
+    {
+      "sym": "OKB",
+      "strat": "BASE BREAKOUT - ENTRY",
+      "entry": 85.43,
+      "stop": 83.7447,
+      "t1": 87.958,
+      "t2": 90.4859,
+      "t3": 93.8565,
+      "ts": 1798459532,
+      "status": "OPEN",
+      "last_check_ts": 1798459535
+    },
+    {
+      "sym": "CTM",
+      "strat": "EARLY TREND - ENTRY",
+      "entry": 0.1967,
+      "stop": 0.19293,
+      "t1": 0.202354,
+      "t2": 0.208009,
+      "t3": 0.215548,
+      "ts": 1798459534,
+      "status": "OPEN",
+      "last_check_ts": 1798459535
     }
   ],
-  "watches": [],
-  "vetoes": []
+  "watches": [
+    {
+      "sym": "SPCM",
+      "strat": "REVERSAL - WATCH",
+      "ts": 1798459443
+    },
+    {
+      "sym": "RMRK",
+      "strat": "EARLY TREND - WATCH",
+      "ts": 1798459446
+    },
+    {
+      "sym": "MBG",
+      "strat": "EARLY TREND - WATCH",
+      "ts": 1798459446
+    },
+    {
+      "sym": "TRUMP",
+      "strat": "EARLY TREND - WATCH",
+      "ts": 1798459446
+    },
+    {
+      "sym": "KII",
+      "strat": "EARLY TREND - WATCH",
+      "ts": 1798459446
+    },
+    {
+      "sym": "MX",
+      "strat": "EARLY TREND - WATCH",
+      "ts": 1798459448
+    },
+    {
+      "sym": "KII",
+      "strat": "CATALYST - WATCH",
+      "ts": 1798459516
+    },
+    {
+      "sym": "PREOPAI",
+      "strat": "CATALYST - WATCH",
+      "ts": 1798459518
+    },
+    {
+      "sym": "PUMP",
+      "strat": "WYCKOFF SPRING - WATCH",
+      "ts": 1798459531
+    },
+    {
+      "sym": "RMRK",
+      "strat": "GAINERS - WATCH",
+      "ts": 1798459531
+    }
+  ],
+  "vetoes": [],
+  "shadow": [
+    {
+      "sym": "PUMP",
+      "strat": "WYCKOFF",
+      "ts": 1798459531,
+      "price": 0.003099,
+      "inval": 0.003011,
+      "target": 0.0035,
+      "status": "OPEN",
+      "mfe": 0.7744433688286367,
+      "mae": -1.2262020006453822,
+      "last_check_ts": 1798459535
+    }
+  ]
 }
