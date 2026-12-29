@@ -12,7 +12,7 @@
       "status": "TP2",
       "closed_ts": 1798286703,
       "exit_price": 1.546,
-      "last_check_ts": 1798549332,
+      "last_check_ts": 1798552886,
       "close_reason": "TP2 px=1.546 hi15=1.546 stop=1.4069 t1=1.4896"
     },
     {
@@ -25,7 +25,7 @@
       "t3": 198.54,
       "ts": 1798052967,
       "status": "TP2",
-      "last_check_ts": 1798549332,
+      "last_check_ts": 1798552886,
       "closed_ts": 1798315497,
       "exit_price": 190.91,
       "close_reason": "TP2 px=188.81 hi15=190.91 stop=161.28 t1=176.81"
@@ -42,7 +42,7 @@
       "status": "TP2",
       "closed_ts": 1798186990,
       "exit_price": 2.6383,
-      "last_check_ts": 1798549332,
+      "last_check_ts": 1798552886,
       "close_reason": "TP2 px=2.5065 hi15=2.6383 stop=2.2494 t1=2.4744"
     },
     {
@@ -55,7 +55,7 @@
       "t3": 0.113505,
       "ts": 1798074068,
       "status": "OPEN",
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     },
     {
       "sym": "BTC",
@@ -70,7 +70,7 @@
       "closed_ts": 1798124622,
       "exit_price": 49099.99,
       "close_reason": "TP1 px=49099.99 stop=45893.58 t1=48941.38",
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     },
     {
       "sym": "TRX",
@@ -82,7 +82,7 @@
       "t3": 0.308126,
       "ts": 1798084851,
       "status": "OPEN",
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     },
     {
       "sym": "TRUMP",
@@ -177,7 +177,7 @@
       "t3": 216.04,
       "ts": 1798102863,
       "status": "OPEN",
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     },
     {
       "sym": "SHIB",
@@ -445,7 +445,7 @@
       "t3": 0.095649,
       "ts": 1798124619,
       "status": "OPEN",
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     },
     {
       "sym": "PEPE",
@@ -474,7 +474,7 @@
       "t3": 1.4903,
       "ts": 1798128256,
       "status": "OPEN",
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     },
     {
       "sym": "ATOM",
@@ -501,7 +501,7 @@
       "t3": 0.22359,
       "ts": 1798131862,
       "status": "OPEN",
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     },
     {
       "sym": "PREOPAI",
@@ -513,7 +513,7 @@
       "t3": 961.16,
       "ts": 1798135444,
       "status": "OPEN",
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     },
     {
       "sym": "RMRK",
@@ -525,7 +525,7 @@
       "t3": 150.4,
       "ts": 1798135445,
       "status": "OPEN",
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     },
     {
       "sym": "TRUMP",
@@ -683,7 +683,7 @@
       "t3": 0.21505,
       "ts": 1798149841,
       "status": "OPEN",
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     },
     {
       "sym": "BSB",
@@ -815,7 +815,7 @@
       "t3": 59686.06,
       "ts": 1798171457,
       "status": "OPEN",
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     },
     {
       "sym": "TRUMP",
@@ -842,7 +842,7 @@
       "t3": 2.1975,
       "ts": 1798182242,
       "status": "OPEN",
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     },
     {
       "sym": "TRB",
@@ -1042,7 +1042,7 @@
       "t3": 521.71,
       "ts": 1798214673,
       "status": "OPEN",
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     },
     {
       "sym": "PROPS",
@@ -1069,7 +1069,7 @@
       "t3": 1.1429,
       "ts": 1798214677,
       "status": "TP1",
-      "last_check_ts": 1798549332,
+      "last_check_ts": 1798552886,
       "closed_ts": 1798502153,
       "exit_price": 1.0079,
       "close_reason": "TP1 level=1.0079 hi15=1.015"
@@ -1146,7 +1146,7 @@
       "t3": 1874.62,
       "ts": 1798218205,
       "status": "OPEN",
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     },
     {
       "sym": "CC",
@@ -1389,7 +1389,7 @@
       "t3": 0.108478,
       "ts": 1798279535,
       "status": "OPEN",
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     },
     {
       "sym": "ATS",
@@ -1448,7 +1448,7 @@
       "t3": 0.00105692,
       "ts": 1798286702,
       "status": "OPEN",
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     },
     {
       "sym": "IO",
@@ -1520,7 +1520,7 @@
       "t3": 93.8565,
       "ts": 1798460575,
       "status": "TP1",
-      "last_check_ts": 1798549332,
+      "last_check_ts": 1798552886,
       "closed_ts": 1798516016,
       "exit_price": 87.958,
       "close_reason": "TP1 level=87.958 hi15=88.413"
@@ -1568,7 +1568,7 @@
       "t3": 17.9548,
       "ts": 1798470099,
       "status": "OPEN",
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     },
     {
       "sym": "BGSC",
@@ -1597,7 +1597,7 @@
       "t3": 46.0502,
       "ts": 1798484548,
       "status": "OPEN",
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     },
     {
       "sym": "PYTH",
@@ -1609,7 +1609,7 @@
       "t3": 0.042495,
       "ts": 1798506118,
       "status": "OPEN",
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     },
     {
       "sym": "FIL",
@@ -1621,7 +1621,7 @@
       "t3": 0.442,
       "ts": 1798509719,
       "status": "TP2",
-      "last_check_ts": 1798549332,
+      "last_check_ts": 1798552886,
       "closed_ts": 1798516016,
       "exit_price": 0.4352,
       "close_reason": "TP2 level=0.4352 hi15=0.436"
@@ -1636,7 +1636,7 @@
       "t3": 0.599488,
       "ts": 1798514886,
       "status": "OPEN",
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     },
     {
       "sym": "CRV",
@@ -1710,7 +1710,7 @@
       "t3": 0.602025,
       "ts": 1798516913,
       "status": "OPEN",
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     },
     {
       "sym": "ADA",
@@ -1752,7 +1752,7 @@
       "t3": 0.546575,
       "ts": 1798524150,
       "status": "OPEN",
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     },
     {
       "sym": "TAKE",
@@ -1763,8 +1763,11 @@
       "t2": 0.053778,
       "t3": 0.055849,
       "ts": 1798531295,
-      "status": "OPEN",
-      "last_check_ts": 1798549332
+      "status": "SL",
+      "last_check_ts": 1798552886,
+      "closed_ts": 1798552886,
+      "exit_price": 0.049634,
+      "close_reason": "SL level=0.049634 lo15=0.04879"
     },
     {
       "sym": "SOL",
@@ -1776,35 +1779,10 @@
       "t3": 66.3738,
       "ts": 1798549331,
       "status": "OPEN",
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     }
   ],
   "watches": [
-    {
-      "sym": "LINK",
-      "strat": "SMC - WATCH",
-      "ts": 1798490261
-    },
-    {
-      "sym": "HYPE",
-      "strat": "EARLY TREND - WATCH",
-      "ts": 1798491668
-    },
-    {
-      "sym": "AERO",
-      "strat": "EARLY TREND - WATCH",
-      "ts": 1798491668
-    },
-    {
-      "sym": "RMRK",
-      "strat": "CATALYST - WATCH",
-      "ts": 1798491694
-    },
-    {
-      "sym": "RST",
-      "strat": "CATALYST - WATCH",
-      "ts": 1798491695
-    },
     {
       "sym": "DOGE",
       "strat": "EARLY TREND - WATCH",
@@ -2179,6 +2157,31 @@
       "sym": "ZEC",
       "strat": "CATALYST - WATCH",
       "ts": 1798549307
+    },
+    {
+      "sym": "ATS",
+      "strat": "REVERSAL - WATCH",
+      "ts": 1798552851
+    },
+    {
+      "sym": "RST",
+      "strat": "EARLY TREND - WATCH",
+      "ts": 1798552852
+    },
+    {
+      "sym": "PUMP",
+      "strat": "GAINERS PULLBACK - WATCH",
+      "ts": 1798552852
+    },
+    {
+      "sym": "NEAR",
+      "strat": "EARLY TREND - WATCH",
+      "ts": 1798552852
+    },
+    {
+      "sym": "AVAX",
+      "strat": "CATALYST - WATCH",
+      "ts": 1798552870
     }
   ],
   "vetoes": [
@@ -2323,8 +2326,8 @@
       "target": 50436.0,
       "status": "OPEN",
       "mfe": 1.760847451681924,
-      "mae": -0.6039372499499707,
-      "last_check_ts": 1798549332
+      "mae": -0.7203091696533548,
+      "last_check_ts": 1798552886
     },
     {
       "sym": "SOL",
@@ -2336,7 +2339,7 @@
       "status": "OPEN",
       "mfe": 2.5071997289513703,
       "mae": -0.01694053870913148,
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     },
     {
       "sym": "MEY",
@@ -2347,8 +2350,8 @@
       "target": 0.03029,
       "status": "OPEN",
       "mfe": 1.674385464909145,
-      "mae": -0.6412540078375439,
-      "last_check_ts": 1798549332
+      "mae": -0.7837548984681253,
+      "last_check_ts": 1798552886
     },
     {
       "sym": "PEPE",
@@ -2360,7 +2363,7 @@
       "status": "OPEN",
       "mfe": 2.6943761316650106,
       "mae": -0.035132286571359916,
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     },
     {
       "sym": "LINK",
@@ -2414,7 +2417,7 @@
       "status": "OPEN",
       "mfe": 2.215082854244166,
       "mae": -1.7359936872956783,
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     },
     {
       "sym": "XRP",
@@ -2454,7 +2457,7 @@
       "status": "OPEN",
       "mfe": 1.211509338717831,
       "mae": -0.4038364462392696,
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     },
     {
       "sym": "LINK",
@@ -2466,7 +2469,7 @@
       "status": "OPEN",
       "mfe": 0.13015749056357606,
       "mae": -2.3298190810881247,
-      "last_check_ts": 1798549332
+      "last_check_ts": 1798552886
     },
     {
       "sym": "FET",
@@ -2477,8 +2480,8 @@
       "target": 0.08048,
       "status": "OPEN",
       "mfe": 1.0156354403314305,
-      "mae": -2.1248162501670387,
-      "last_check_ts": 1798549332
+      "mae": -2.3119069891754607,
+      "last_check_ts": 1798552886
     },
     {
       "sym": "CT",
