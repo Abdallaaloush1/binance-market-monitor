@@ -549,7 +549,7 @@ def update_and_summarize_tracker(uni):
         st = rec.get('status', 'OPEN')
         if st == 'OPEN': open_cnt += 1
         elif st.startswith('TP'): tp1_cnt += 1
-        elif st == 'DONE': tp1_cnt += 1; done_cnt += 1
+        elif st == 'DONE': done_cnt += 1
         elif st == 'SL': sl_cnt += 1
         elif st == 'EXPIRED': exp_cnt += 1
     if changed:
@@ -575,10 +575,10 @@ def update_and_summarize_tracker(uni):
     uniq_w = []
     for s in recent_w:
         if s and s not in uniq_w: uniq_w.append(s)
-    closed = tp1_cnt + sl_cnt
-    win_rate = f"{(tp1_cnt / closed) * 100:.0f}%" if closed > 0 else "—"
+    closed = done_cnt + sl_cnt
+    win_rate = f"{(done_cnt / closed) * 100:.0f}%" if closed > 0 else "—"
     veto_cnt = len(_dedup_vetoes_24h(now))
-    return (f"ENTRY محفوظة: {len(TRACKER['entries'])} (مفتوح {open_cnt} | أهداف {tp1_cnt} | وقف {sl_cnt} | مقفولة {done_cnt} | منتهي {exp_cnt} | نسبة نجاح {win_rate}) | WATCH آخر 6س: {', '.join(uniq_w[:8]) if uniq_w else 'لا يوجد'} | ملغاة 24س (فريدة): {veto_cnt}")
+    return (f"ENTRY محفوظة: {len(TRACKER['entries'])} (مفتوح {open_cnt} | هدف ولسه شغالة {tp1_cnt} | مقفولة ناجحة {done_cnt} | وقف {sl_cnt} | منتهي {exp_cnt} | نسبة نجاح مقفولة {win_rate}) | WATCH آخر 6س: {', '.join(uniq_w[:8]) if uniq_w else 'لا يوجد'} | ملغاة 24س (فريدة): {veto_cnt}")
 
 def send_tracking_message(uni):
     now = int(time.time())
@@ -622,17 +622,17 @@ def send_tracking_message(uni):
         elif st == 'EXPIRED': groups['EXPIRED'].append(f"{sym} {_strat}")
         else: groups['OTHER'].append(f"{sym} {_strat} حالة:{st}")
     veto_cnt = len(_dedup_vetoes_24h(now))
-    closed_n = len(groups['TP']) + len(groups['DONE']) + len(groups['SL'])
-    win = f"{(len(groups['TP']) + len(groups['DONE'])) / closed_n * 100:.0f}%" if closed_n else '—'
-    parts = [f"📋 تتبع الإشارات بالأسماء | {len(TRACKER['entries'])} سجل / {len(sym_count)} عملة | نسبة نجاح {win} (نفس أساس التقرير) | ملغاة 24س (فريدة) {veto_cnt}"]
-    parts.append("\n🔬 تشخيص كل استراتيجية (هدف=لمست TP1 على الأقل | محسوم=هدف+وقف):")
+    closed_n = len(groups['DONE']) + len(groups['SL'])
+    win = f"{len(groups['DONE']) / closed_n * 100:.0f}%" if closed_n else '—'
+    parts = [f"📋 تتبع الإشارات بالأسماء | {len(TRACKER['entries'])} سجل / {len(sym_count)} عملة | نسبة نجاح مقفولة {win} | ملغاة 24س (فريدة) {veto_cnt}"]
+    parts.append("\n🔬 تشخيص كل استراتيجية (هدف كلي=نشط+مقفول ناجح | محسوم=مقفول ناجح+وقف):")
     for _name, _s in sorted(_stats.items(), key=lambda kv: -kv[1]['n']):
-        _res = _s['tp'] + _s['done'] + _s['sl']
-        _wr = f"{(_s['tp'] + _s['done']) / _res * 100:.0f}%" if _res else '—'
+        _res = _s['done'] + _s['sl']
+        _wr = f"{_s['done'] / _res * 100:.0f}%" if _res else '—'
         _risk = sum(_s['risk']) / len(_s['risk']) if _s['risk'] else 0
         _rew = sum(_s['rew']) / len(_s['rew']) if _s['rew'] else 0
         _age = sum(_s['age']) / len(_s['age']) if _s['age'] else 0
-        parts.append(f"{_name}: دخول {_s['n']} | هدف {_s['tp'] + _s['done']} | وقف {_s['sl']} | مفتوح {_s['open']} | نجاح محسوم {_wr} ({_res}) | وقف متوسط {_risk:.1f}% | هدف1 متوسط +{_rew:.1f}% | عمر المفتوح {_age:.1f} يوم")
+        parts.append(f"{_name}: دخول {_s['n']} | هدف كلي {_s['tp'] + _s['done']} (نشط {_s['tp']} مقفول ناجح {_s['done']}) | وقف {_s['sl']} | مفتوح {_s['open']} | نجاح مقفول {_wr} ({_res}) | وقف متوسط {_risk:.1f}% | هدف1 متوسط +{_rew:.1f}% | عمر المفتوح {_age:.1f} يوم")
     for title, key in [('🟢 مفتوحة', 'OPEN'), ('✅ ضربت هدف ولسه شغالة', 'TP'), ('🏁 مقفولة خلصت', 'DONE'), ('🛑 ضربت وقف', 'SL'), ('⌛ منتهية', 'EXPIRED')] + ([('❓ حالة مش معروفة', 'OTHER')] if groups.get('OTHER') else []):
         _syms = [ln.split(' ')[0] for ln in groups[key]]
         parts.append(f"\n{title} ({len(groups[key])} سجل / {len(set(_syms))} عملة):")
@@ -741,7 +741,7 @@ def send(msg, is_report=False):
         _head = msg.splitlines()[0] if msg else ''
         kind = 'ENTRY' if 'ENTRY' in _head else 'WATCH' if 'WATCH' in _head else 'MSG'
         if kind == 'WATCH':
-            _wl = msg.splitlines()[0][:80] if msg else 'WATCH'
+            _wl = msg.splitlines()[0][:170] if msg else 'WATCH'
             _wk = re.search(r'\[(.*?)\]\s*([A-Z0-9]+/USDT)', _wl)
             _wkey = (_wk.group(1).strip() + '|' + _wk.group(2)) if _wk else _wl
             if any((lambda _m: ((_m.group(1).strip() + '|' + _m.group(2)) if _m else _x) == _wkey)(re.search(r'\[(.*?)\]\s*([A-Z0-9]+/USDT)', _x)) for _x in STATS['watchlist']):
@@ -755,7 +755,7 @@ def send(msg, is_report=False):
         if kind == 'ENTRY' and m:
             _sym_u = m.group(1).strip().upper()
             if _has_active_conflict(_sym_u):
-                STATS['last_reason'] = 'لها سجل مفتوح أو متعارض في التتبع - مش صفقة جديدة'
+                STATS['last_reason'] = f'{_sym_u} لها سجل مفتوح أو متعارض في التتبع - مش صفقة جديدة'
                 print(f"[DEDUP-CONFLICT] {_sym_u}", flush=True)
                 return False
             _veto = final_chart_filter(m.group(1), msg)
@@ -777,12 +777,12 @@ def send(msg, is_report=False):
         if m:
             key = m.group(1) + ':' + kind
             if key in SENT:
-                STATS['last_reason'] = 'اتبعتت قبل كده في نفس التشغيلة'
+                STATS['last_reason'] = f'{m.group(1)} اتبعتت قبل كده في نفس التشغيلة'
                 print(f'[DEDUP] {key}', flush=True)
                 return False
             _age = time.time() - STATE.get(key, 0)
             if _age < 4 * 3600:
-                STATS['last_reason'] = f'اتبعتت من {_age/60:.0f} دقيقة ولسه في حارس 4 ساعات'
+                STATS['last_reason'] = f'{m.group(1)} اتبعتت من {_age/60:.0f} دقيقة ولسه في حارس 4 ساعات'
                 print(f'[DEDUP-4H] {key}', flush=True)
                 return False
             SENT.add(key)
@@ -896,9 +896,9 @@ def run_reversal(top, uni):
 def run_early_trend(top, uni, analyzed):
     sent = 0; checked = 0
     cand = sorted([a for a in analyzed if a], key=lambda a: (-a['score'], a['base']))
+    checked = len(cand)
     for a in cand:
         if a['score'] < 8 or a['base'] == 'BTC': continue
-        checked += 1
         if a['dist_hi'] < 2.0:
             STATS['last_reason'] = f"{a['base']} قريبة من قمة 3 أيام {a['dist_hi']:.1f}%"
             continue
@@ -1230,21 +1230,24 @@ def shadow_summary():
         if not sh: return 'ظل: لا يوجد بعد'
         _g = {}
         for r in sh:
-            _k = f"{r.get('strat', '?')} {r.get('score', '?')}"
-            _s = _g.setdefault(_k, {'n': 0, 'open': 0, 'tp': 0, 'done': 0, 'sl': 0, 'mae': [], 'mfe': []})
+            _score = r.get('score')
+            _k = f"{r.get('strat', 'غير معروف')} {_score}" if _score not in (None, '', '?') else f"{r.get('strat', 'غير معروف')} قديم"
+            _s = _g.setdefault(_k, {'n': 0, 'open': 0, 'tp': 0, 'done': 0, 'sl': 0, 'other': 0, 'mae': [], 'mfe': []})
             _s['n'] += 1; _st = r.get('status', 'OPEN')
-            if _st in ('OPEN', 'TP1', 'TP2'): _s['open'] += 1
+            if _st == 'OPEN': _s['open'] += 1
+            elif _st in ('TP1', 'TP2'): _s['tp'] += 1
             elif _st == 'DONE': _s['done'] += 1
             elif _st == 'SL': _s['sl'] += 1
+            else: _s['other'] += 1
             if _st in ('DONE', 'SL'):
                 _s['mae'].append(float(r.get('mae_pct') or 0)); _s['mfe'].append(float(r.get('mfe_pct') or 0))
         parts = []
         for _k, _s in sorted(_g.items(), key=lambda kv: -kv[1]['n']):
             _res = _s['done'] + _s['sl']
             _wr = f"{_s['done'] / _res * 100:.0f}%" if _res else '—'
-            _mae = sum(_s['mae']) / len(_s['mae']) if _s['mae'] else 0
-            _mfe = sum(_s['mfe']) / len(_s['mfe']) if _s['mfe'] else 0
-            parts.append(f"{_k}: {_s['n']} (مفتوح {_s['open']} هدف {_s['done']} وقف {_s['sl']} نجاح {_wr} MAE {_mae:.1f}% MFE +{_mfe:.1f}%)")
+            _mae = f"{sum(_s['mae']) / len(_s['mae']):.1f}%" if _s['mae'] else '—'
+            _mfe = f"+{sum(_s['mfe']) / len(_s['mfe']):.1f}%" if _s['mfe'] else '—'
+            parts.append(f"{_k}: {_s['n']} (مفتوح {_s['open']} هدف نشط {_s['tp']} مقفول ناجح {_s['done']} وقف {_s['sl']} منتهي/أخرى {_s['other']} نجاح مقفول {_wr} MAE {_mae} MFE {_mfe})")
         return 'ظل: ' + ' | '.join(parts[:8])
     except Exception as e:
         return f'ظل: خطأ {e}'
@@ -1452,11 +1455,11 @@ def main():
             time.sleep(0.5)
     dur = time.time() - t0
     macro = get_macro()
-    strat_line = ' | '.join(f"{k}: فحص {v[1]} دخول {v[0]}" for k, v in results.items())
+    strat_line = ' | '.join(f"{k}: فحص {v[1]} {'مراقبة' if k in ('SMC', 'WYCKOFF') else 'مرشح دخول'} {v[0]}" for k, v in results.items())
     watch_line = '\n'.join(STATS['watchlist'][:10]) if STATS['watchlist'] else 'لا يوجد'
     veto_line = '\n'.join(STATS['vetoed'][:10]) if STATS['vetoed'] else 'لا يوجد'
     entry_line = '\n'.join(STATS['entries'][:10]) if STATS['entries'] else 'لا يوجد'
-    report = (f"📊 تقرير تشخيص شموع OKX | v11.14 RESISTANCE-VETO | مدة الفحص {dur:.0f} ثانية\n"
+    report = (f"📊 تقرير تشخيص شموع OKX | v11.15 REPORT-FIX | مدة الفحص {dur:.0f} ثانية\n"
               f"BTC: {BTC_STATE[0]}\n"
               f"إثبات الأسعار: {PROOF['note']}\n"
               f"ماكرو: {macro}\n"
