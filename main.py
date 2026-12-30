@@ -1018,21 +1018,45 @@ def run_money_flow(top, uni):
             vr = v15[-1] / avgv if avgv else 0
             if vr >= 1.5: score += 1; reasons.append(f'فوليوم 15د {vr:.1f}x')
             hi72 = max(c[1] for c in c1[-72:]); dist = (hi72 / price - 1) * 100 if price else 99
-            if dist < 2.0: continue
-            if score >= 9:
-                sl = min(c[2] for c in c15[-16:]) * 0.995
-                risk = price - sl
-                if risk <= 0 or risk / price > 0.06: continue
+            if _has_active_conflict(base): continue
+            # ===== بوابة ZRO الصارمة: كل شرط إجباري، مفيش تعويض نقاط =====
+            _chg = info.get('chg', 0)
+            _r1h = rsi([c[3] for c in c1])
+            _strict_frames = 0
+            for _cs in (c15, c1, c4):
+                _cl = [c[3] for c in _cs]
+                if price > ema(_cl, 7) > ema(_cl, 25): _strict_frames += 1
+            _sl0 = min(c[2] for c in c15[-16:]) * 0.995
+            _risk0 = price - _sl0
+            _boost = _boosters(base)
+            _adx_m = re.search(r'ADX (\d+)', _boost)
+            _adx = int(_adx_m.group(1)) if _adx_m else 0
+            _has_boost = ('مثلث صاعد' in _boost) or (_adx > 35) or (price >= hi72 * 0.995)
+            _rej = []
+            if score < 9: _rej.append(f'التقييم {score}/10 أقل من 9')
+            if not (-2 <= _chg <= 3.5): _rej.append(f'24h {_chg:+.1f}% خارج -2 لحد +3.5 (مطاردة)')
+            if _strict_frames < 3: _rej.append(f'محاذاة {_strict_frames}/3 بس، لازم 15د+ساعة+4س')
+            if not (price > vw15 and price > vw1): _rej.append('مش فوق VWAP ربع ساعة وساعة مع بعض')
+            if not obv_trend(c15): _rej.append('OBV ربع ساعة مش صاعد')
+            if not (cvd(c15[-12:]) > 0 and cvd(c5[-12:]) > 0): _rej.append('CVD مش موجب 5 و15 مع بعض')
+            if not (55 <= _mfi <= 70): _rej.append(f'MFI {_mfi:.0f} خارج 55-70')
+            if not (0.03 <= _cmf <= 0.25): _rej.append(f'CMF {_cmf:.2f} خارج 0.03-0.25')
+            if not (60 <= _sr <= 85): _rej.append(f'StochRSI {_sr:.0f} خارج 60-85')
+            if not (50 <= _r1h <= 72): _rej.append(f'RSI ساعة {_r1h} خارج 50-72')
+            if not (0.50 <= _atr <= 1.50): _rej.append(f'ATR {_atr:.2f}% خارج 0.50-1.50')
+            if dist < 2.0: _rej.append(f'قريبة من قمة 3 أيام {dist:.1f}%')
+            if _risk0 <= 0 or _risk0 / price > 0.035: _rej.append(f'وقف {(_risk0/price*100 if price else 0):.1f}% أكبر من 3.5%')
+            if not _has_boost: _rej.append('مفيش تقوية: لا مثلث صاعد ولا ADX فوق 35 ولا كسر قاعدة')
+            _zro_ok = not _rej
+            if score >= 9 and _zro_ok:
+                sl = _sl0
+                risk = _risk0
                 t1 = price + risk * 1.5; t2 = price + risk * 2.5; t3 = price + risk * 4
                 msg = (f"🟢 [MONEY FLOW - ENTRY] {base}/USDT\nالتقييم: {min(10, score)}/10 | السعر: {fmt(price)}\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(sl)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nإدارة: بيع 50% عند هدف 1 وانقل الوقف على الدخول | بيع 25% عند هدف 2 | بيع 25% عند هدف 3\nسبب الدخول: " + ' + '.join(reasons) + f"\nحجم: {info['vol']:.0f} | 24h {info.get('chg', 0):+.1f}%")
-                # تدفق ملغي كدخول: نجاح مقفول 10%، يروح ظل ومراقبة بس
-                _att = STATS.setdefault('candidate_attempts', {}); _att['MONEY FLOW'] = _att.get('MONEY FLOW', 0) + 1
-                register_shadow(base, 'MONEY FLOW - ENTRY', min(10, score), msg)
-                STATS.setdefault('candidate_fates', []).append(f"{base} [MONEY FLOW] تقييم {min(10, score)}/10 راحت ظل: تدفق ملغي كدخول")
-                _wmsg = f"👀 [MONEY FLOW - WATCH] {base}/USDT | التقييم: {min(10, score)}/10 | السعر: {fmt(price)} | " + ' + '.join(reasons[:4]) + ' | دخول ملغي، مراقبة بس'
-                if send(_wmsg): watch_sent += 1
+                msg = msg + '\nبوابة ZRO الصارمة: عدت كل الشروط' + (_boost if _boost else '')
+                if send(msg): sent += 1
             elif score >= 7:
-                msg = f"👀 [MONEY FLOW - WATCH] {base}/USDT | التقييم: {score}/10 | السعر: {fmt(price)} | " + ' + '.join(reasons[:4])
+                msg = f"👀 [MONEY FLOW - WATCH] {base}/USDT | التقييم: {score}/10 | السعر: {fmt(price)} | " + ' + '.join(reasons[:4]) + ' | مرفوض ENTRY: ' + ' + '.join(_rej[:3])
                 if send(msg): watch_sent += 1
             time.sleep(0.1)
         except Exception as e:
@@ -1505,7 +1529,7 @@ def main():
     veto_line = '\n'.join(STATS['vetoed'][:10]) if STATS['vetoed'] else 'لا يوجد'
     entry_line = '\n'.join(STATS['entries'][:10]) if STATS['entries'] else 'لا يوجد'
     fate_line = '\n'.join(STATS.get('candidate_fates', [])[:12]) if STATS.get('candidate_fates') else 'لا يوجد'
-    report = (f"📊 تقرير تشخيص شموع OKX | v11.19 REV-SHADOW | مدة الفحص {dur:.0f} ثانية\n"
+    report = (f"📊 تقرير تشخيص شموع OKX | v11.20 ZRO-STRICT | مدة الفحص {dur:.0f} ثانية\n"
               f"BTC: {BTC_STATE[0]}\n"
               f"إثبات الأسعار: {PROOF['note']}\n"
               f"ماكرو: {macro}\n"
