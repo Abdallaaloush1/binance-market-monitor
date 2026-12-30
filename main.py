@@ -650,7 +650,7 @@ def send_tracking_message(uni):
         _rew = sum(_s['rew']) / len(_s['rew']) if _s['rew'] else 0
         _age = sum(_s['age']) / len(_s['age']) if _s['age'] else 0
         parts.append(f"{_name}: دخول {_s['n']} | هدف كلي {_s['tp'] + _s['done']} (نشط {_s['tp']} مقفول ناجح {_s['done']}) | وقف {_s['sl']} | مفتوح {_s['open']} | نجاح مقفول {_wr} ({_res}) | وقف متوسط {_risk:.1f}% | هدف1 متوسط +{_rew:.1f}% | عمر المفتوح {_age:.1f} يوم")
-    for title, key in [('🟢 مفتوحة', 'OPEN'), ('✅ ضربت هدف ولسه شغالة', 'TP'), ('🏁 مقفولة خلصت', 'DONE'), ('🛑 ضربت وقف', 'SL'), ('⌛ منتهية', 'EXPIRED')] + ([('❓ حالة مش معروفة', 'OTHER')] if groups.get('OTHER') else []):
+    for title, key in [('🟢 مفتوحة (السعر = الدخول)', 'OPEN'), ('✅ ضربت هدف ولسه شغالة', 'TP'), ('🏁 مقفولة خلصت', 'DONE'), ('🛑 ضربت وقف', 'SL'), ('⌛ منتهية', 'EXPIRED')] + ([('❓ حالة مش معروفة', 'OTHER')] if groups.get('OTHER') else []):
         _syms = [ln.split(' ')[0] for ln in groups[key]]
         parts.append(f"\n{title} ({len(groups[key])} سجل / {len(set(_syms))} عملة):")
         if not groups[key]:
@@ -779,6 +779,7 @@ def send(msg, is_report=False):
                     break
             if _has_active_conflict(_sym_u):
                 STATS['last_reason'] = f'{_sym_u} لها سجل مفتوح أو متعارض في التتبع - مش صفقة جديدة'
+                STATS.setdefault('candidate_fates', []).append(f"{_sym_u} [{_extract_entry_strat(msg).replace(' - ENTRY', '')}] اتمنعت: سجل مفتوح/متعارض")
                 print(f"[DEDUP-CONFLICT] {_sym_u}", flush=True)
                 return False
             _veto = final_chart_filter(m.group(1), msg)
@@ -795,17 +796,20 @@ def send(msg, is_report=False):
                     TRACKER['vetoes'] = [x for x in TRACKER['vetoes'] if (time.time() - x.get('ts', 0)) <= 24 * 3600]
                     save_tracker()
                 STATS['last_reason'] = 'اتلغت بفلتر الشارت الأخير: ' + _veto
+                STATS.setdefault('candidate_fates', []).append(f"{m.group(1)} [{_strat}] اتلغت فيتو: {_veto}")
                 print(f'[VETO] {m.group(1)} {_veto}', flush=True)
                 return False
         if m:
             key = m.group(1) + ':' + kind
             if key in SENT:
                 STATS['last_reason'] = f'{m.group(1)} اتبعتت قبل كده في نفس التشغيلة'
+                if kind == 'ENTRY': STATS.setdefault('candidate_fates', []).append(f"{m.group(1)} [{_extract_entry_strat(msg).replace(' - ENTRY', '')}] اتمنعت: تكرار نفس التشغيلة")
                 print(f'[DEDUP] {key}', flush=True)
                 return False
             _age = time.time() - STATE.get(key, 0)
             if _age < 4 * 3600:
                 STATS['last_reason'] = f'{m.group(1)} اتبعتت من {_age/60:.0f} دقيقة ولسه في حارس 4 ساعات'
+                if kind == 'ENTRY': STATS.setdefault('candidate_fates', []).append(f"{m.group(1)} [{_extract_entry_strat(msg).replace(' - ENTRY', '')}] اتمنعت: حارس 4 ساعات ({_age/60:.0f} دقيقة)")
                 print(f'[DEDUP-4H] {key}', flush=True)
                 return False
             SENT.add(key)
@@ -1270,7 +1274,7 @@ def shadow_summary():
             _wr = f"{_s['done'] / _res * 100:.0f}%" if _res else '—'
             _mae = f"{sum(_s['mae']) / len(_s['mae']):.1f}%" if _s['mae'] else '—'
             _mfe = f"+{sum(_s['mfe']) / len(_s['mfe']):.1f}%" if _s['mfe'] else '—'
-            parts.append(f"{_k}: {_s['n']} (مفتوح {_s['open']} هدف نشط {_s['tp']} مقفول ناجح {_s['done']} وقف {_s['sl']} منتهي/أخرى {_s['other']} نجاح مقفول {_wr} MAE {_mae} MFE {_mfe})")
+            parts.append(f"{_k}: {_s['n']} (مفتوح {_s['open']} هدف نشط {_s['tp']} مقفول ناجح {_s['done']} وقف {_s['sl']} منتهي/أخرى {_s['other']} نجاح مقفول {_wr} ({_res}) MAE {_mae} MFE {_mfe})")
         return 'ظل: ' + ' | '.join(parts[:8])
     except Exception as e:
         return f'ظل: خطأ {e}'
@@ -1457,20 +1461,23 @@ def main():
     for rec in ENTRY_RECORDS:
         if len(sent_entries) >= 3:
             register_shadow(rec['sym'], rec['strat'], rec['score'], rec['msg'])
+            STATS.setdefault('candidate_fates', []).append(f"{rec['sym']} [{rec['strat'].replace(' - ENTRY', '')}] تقييم {rec['score']:.0f}/10 راحت ظل: فوق حد 3 دخولات")
             print(f"[SHADOW-OVERFLOW] {rec['sym']} {rec['score']}", flush=True)
             continue
         if rec['score'] < 9:
             register_shadow(rec['sym'], rec['strat'], rec['score'], rec['msg'])
+            STATS.setdefault('candidate_fates', []).append(f"{rec['sym']} [{rec['strat'].replace(' - ENTRY', '')}] تقييم {rec['score']:.0f}/10 راحت ظل: أقل من حد الإرسال 9")
             continue
         _dg = danger_check(rec['sym'], 0)
         if _dg:
             STATS['vetoed'].append(f"{rec['sym']}/USDT اتلغت [خطر]: {_dg}")
+            STATS.setdefault('candidate_fates', []).append(f"{rec['sym']} [{rec['strat'].replace(' - ENTRY', '')}] تقييم {rec['score']:.0f}/10 اتلغت خطر: {_dg}")
             register_shadow(rec['sym'], rec['strat'], rec['score'], rec['msg'])
             continue
         ok = _deliver_telegram(rec['msg'], to_channel=True)
         if ok:
             sent_entries.append(rec)
-            STATS['entries'].append(rec['head'])
+            STATS['entries'].append(f"{rec['head']} | التقييم: {rec['score']:.0f}/10")
             record_tracked_signal('ENTRY', rec['msg'])
             if rec.get('key'):
                 STATE[rec['key']] = time.time(); save_state()
@@ -1483,7 +1490,8 @@ def main():
     watch_line = '\n'.join(STATS['watchlist'][:15]) if STATS['watchlist'] else 'لا يوجد'
     veto_line = '\n'.join(STATS['vetoed'][:10]) if STATS['vetoed'] else 'لا يوجد'
     entry_line = '\n'.join(STATS['entries'][:10]) if STATS['entries'] else 'لا يوجد'
-    report = (f"📊 تقرير تشخيص شموع OKX | v11.16 SNAPSHOT-FIX | مدة الفحص {dur:.0f} ثانية\n"
+    fate_line = '\n'.join(STATS.get('candidate_fates', [])[:12]) if STATS.get('candidate_fates') else 'لا يوجد'
+    report = (f"📊 تقرير تشخيص شموع OKX | v11.17 FATE-FIX | مدة الفحص {dur:.0f} ثانية\n"
               f"BTC: {BTC_STATE[0]}\n"
               f"إثبات الأسعار: {PROOF['note']}\n"
               f"ماكرو: {macro}\n"
@@ -1492,6 +1500,7 @@ def main():
               f"دخولات اتبعتت ({len(sent_entries)}):\n{entry_line}\n"
               f"مراقبة:\n{watch_line}\n"
               f"ملغاة بالفيتو:\n{veto_line}\n"
+              f"مصير مرشحين ما اتبعتوش:\n{fate_line}\n"
               f"{tracker_line}\n"
               f"{shadow_summary()}\n"
               f"آخر سبب منع: {STATS['last_reason'] or 'لا يوجد'}")
