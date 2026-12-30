@@ -1020,7 +1020,12 @@ def run_money_flow(top, uni):
                 if risk <= 0 or risk / price > 0.06: continue
                 t1 = price + risk * 1.5; t2 = price + risk * 2.5; t3 = price + risk * 4
                 msg = (f"🟢 [MONEY FLOW - ENTRY] {base}/USDT\nالتقييم: {min(10, score)}/10 | السعر: {fmt(price)}\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(sl)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nإدارة: بيع 50% عند هدف 1 وانقل الوقف على الدخول | بيع 25% عند هدف 2 | بيع 25% عند هدف 3\nسبب الدخول: " + ' + '.join(reasons) + f"\nحجم: {info['vol']:.0f} | 24h {info.get('chg', 0):+.1f}%")
-                if send(msg): sent += 1
+                # تدفق ملغي كدخول: نجاح مقفول 10%، يروح ظل ومراقبة بس
+                _att = STATS.setdefault('candidate_attempts', {}); _att['MONEY FLOW'] = _att.get('MONEY FLOW', 0) + 1
+                register_shadow(base, 'MONEY FLOW - ENTRY', min(10, score), msg)
+                STATS.setdefault('candidate_fates', []).append(f"{base} [MONEY FLOW] تقييم {min(10, score)}/10 راحت ظل: تدفق ملغي كدخول")
+                _wmsg = f"👀 [MONEY FLOW - WATCH] {base}/USDT | التقييم: {min(10, score)}/10 | السعر: {fmt(price)} | " + ' + '.join(reasons[:4]) + ' | دخول ملغي، مراقبة بس'
+                if send(_wmsg): watch_sent += 1
             elif score >= 7:
                 msg = f"👀 [MONEY FLOW - WATCH] {base}/USDT | التقييم: {score}/10 | السعر: {fmt(price)} | " + ' + '.join(reasons[:4])
                 if send(msg): watch_sent += 1
@@ -1468,6 +1473,10 @@ def main():
             register_shadow(rec['sym'], rec['strat'], rec['score'], rec['msg'])
             STATS.setdefault('candidate_fates', []).append(f"{rec['sym']} [{rec['strat'].replace(' - ENTRY', '')}] تقييم {rec['score']:.0f}/10 راحت ظل: أقل من حد الإرسال 9")
             continue
+        if 'EARLY TREND' in rec['strat'].upper() and sum(1 for r in sent_entries if 'EARLY TREND' in r['strat'].upper()) >= 2:
+            register_shadow(rec['sym'], rec['strat'], rec['score'], rec['msg'])
+            STATS.setdefault('candidate_fates', []).append(f"{rec['sym']} [{rec['strat'].replace(' - ENTRY', '')}] تقييم {rec['score']:.0f}/10 راحت ظل: حد ترند بدري دخولين في التشغيلة")
+            continue
         _dg = danger_check(rec['sym'], 0)
         if _dg:
             STATS['vetoed'].append(f"{rec['sym']}/USDT اتلغت [خطر]: {_dg}")
@@ -1491,7 +1500,7 @@ def main():
     veto_line = '\n'.join(STATS['vetoed'][:10]) if STATS['vetoed'] else 'لا يوجد'
     entry_line = '\n'.join(STATS['entries'][:10]) if STATS['entries'] else 'لا يوجد'
     fate_line = '\n'.join(STATS.get('candidate_fates', [])[:12]) if STATS.get('candidate_fates') else 'لا يوجد'
-    report = (f"📊 تقرير تشخيص شموع OKX | v11.17 FATE-FIX | مدة الفحص {dur:.0f} ثانية\n"
+    report = (f"📊 تقرير تشخيص شموع OKX | v11.18 FLOW-SHADOW | مدة الفحص {dur:.0f} ثانية\n"
               f"BTC: {BTC_STATE[0]}\n"
               f"إثبات الأسعار: {PROOF['note']}\n"
               f"ماكرو: {macro}\n"
