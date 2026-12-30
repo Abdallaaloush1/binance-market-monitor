@@ -580,6 +580,22 @@ def update_and_summarize_tracker(uni):
     veto_cnt = len(_dedup_vetoes_24h(now))
     return (f"ENTRY محفوظة: {len(TRACKER['entries'])} (مفتوح {open_cnt} | هدف ولسه شغالة {tp1_cnt} | مقفولة ناجحة {done_cnt} | وقف {sl_cnt} | منتهي {exp_cnt} | نسبة نجاح مقفولة {win_rate}) | WATCH آخر 6س: {', '.join(uniq_w[:8]) if uniq_w else 'لا يوجد'} | ملغاة 24س (فريدة): {veto_cnt}")
 
+def tracker_summary_line():
+    now = int(time.time())
+    open_cnt = sum(1 for r in TRACKER['entries'] if r.get('status', 'OPEN') == 'OPEN')
+    tp_cnt = sum(1 for r in TRACKER['entries'] if str(r.get('status', '')).startswith('TP'))
+    done_cnt = sum(1 for r in TRACKER['entries'] if r.get('status') == 'DONE')
+    sl_cnt = sum(1 for r in TRACKER['entries'] if r.get('status') == 'SL')
+    exp_cnt = sum(1 for r in TRACKER['entries'] if r.get('status') == 'EXPIRED')
+    closed = done_cnt + sl_cnt
+    win_rate = f"{done_cnt / closed * 100:.0f}%" if closed else '—'
+    recent_w = [x.get('sym') for x in TRACKER.get('watches', []) if (now - x.get('ts', now)) <= 6 * 3600]
+    uniq_w = []
+    for s in reversed(recent_w):
+        if s and s not in uniq_w: uniq_w.append(s)
+    veto_cnt = len(_dedup_vetoes_24h(now))
+    return (f"ENTRY محفوظة: {len(TRACKER['entries'])} (مفتوح {open_cnt} | هدف ولسه شغالة {tp_cnt} | مقفولة ناجحة {done_cnt} | وقف {sl_cnt} | منتهي {exp_cnt} | نسبة نجاح مقفولة {win_rate}) | WATCH آخر 6س: {', '.join(uniq_w[:8]) if uniq_w else 'لا يوجد'} | ملغاة 24س (فريدة): {veto_cnt}")
+
 def send_tracking_message(uni):
     now = int(time.time())
     groups = {'OPEN': [], 'TP': [], 'SL': [], 'DONE': [], 'EXPIRED': [], 'OTHER': []}
@@ -603,7 +619,8 @@ def send_tracking_message(uni):
             if _w > 0: pnl = _w
         dup = f" ⚠️×{open_count[sym]}" if st == 'OPEN' and open_count.get(sym, 0) > 1 else ""
         _strat = str(rec.get('strat', '')).replace(' - ENTRY', '')
-        _strat = {'EARLY TREND': 'ترند بدري', 'MONEY FLOW': 'تدفق', 'PRE-PUMP': 'بري بامب', 'CATALYST': 'كاتاليست', 'GAINERS': 'جينرز', 'BASE BREAKOUT': 'قاعدة', 'زحف بدري': 'زحف'}.get(_strat, _strat)
+        _strat = {'EARLY TREND': 'ترند بدري', 'MONEY FLOW': 'تدفق', 'PRE-PUMP': 'بري بامب', 'CATALYST': 'كاتاليست', 'GAINERS': 'جينرز', 'BASE BREAKOUT': 'قاعدة', 'زحف بدري': 'زحف', 'REVERSAL': 'ريفيرسال'}.get(_strat, _strat)
+        if _strat.startswith('GAINERS'): _strat = 'جينرز'
         _s = _stats.setdefault(_strat or 'غير معروف', {'n': 0, 'open': 0, 'tp': 0, 'done': 0, 'sl': 0, 'risk': [], 'rew': [], 'age': []})
         _s['n'] += 1
         if st == 'OPEN':
@@ -746,7 +763,7 @@ def send(msg, is_report=False):
             _wkey = (_wk.group(1).strip() + '|' + _wk.group(2)) if _wk else _wl
             if any((lambda _m: ((_m.group(1).strip() + '|' + _m.group(2)) if _m else _x) == _wkey)(re.search(r'\[(.*?)\]\s*([A-Z0-9]+/USDT)', _x)) for _x in STATS['watchlist']):
                 return True
-            if len(STATS['watchlist']) >= 10:
+            if len(STATS['watchlist']) >= 30:
                 return False
             STATS['watchlist'].append(_wl)
             record_tracked_signal('WATCH', msg)
@@ -754,6 +771,12 @@ def send(msg, is_report=False):
             return True
         if kind == 'ENTRY' and m:
             _sym_u = m.group(1).strip().upper()
+            _raw_strat = _extract_entry_strat(msg).upper()
+            for _key in ('REVERSAL', 'EARLY TREND', 'MONEY FLOW', 'PRE-PUMP', 'GAINERS', 'CATALYST', 'BASE BREAKOUT', 'RETEST'):
+                if _key in _raw_strat:
+                    _attempts = STATS.setdefault('candidate_attempts', {})
+                    _attempts[_key] = _attempts.get(_key, 0) + 1
+                    break
             if _has_active_conflict(_sym_u):
                 STATS['last_reason'] = f'{_sym_u} لها سجل مفتوح أو متعارض في التتبع - مش صفقة جديدة'
                 print(f"[DEDUP-CONFLICT] {_sym_u}", flush=True)
@@ -763,7 +786,7 @@ def send(msg, is_report=False):
                 VETOED_SYMS.add(m.group(1))
                 ENTRY_RECORDS[:] = [r for r in ENTRY_RECORDS if r.get('sym') != m.group(1)]
                 STATS['entries'] = [e for e in STATS['entries'] if (m.group(1) + '/USDT') not in e]
-                _strat = _head[:60]
+                _strat = _extract_entry_strat(msg).replace(' - ENTRY', '')
                 _vkey = (m.group(1), _strat, _veto.split(' اتلمست ')[0])
                 if _vkey not in VETO_SEEN:
                     VETO_SEEN.add(_vkey)
@@ -1239,7 +1262,7 @@ def shadow_summary():
             elif _st == 'DONE': _s['done'] += 1
             elif _st == 'SL': _s['sl'] += 1
             else: _s['other'] += 1
-            if _st in ('DONE', 'SL'):
+            if _st in ('TP1', 'TP2', 'DONE', 'SL'):
                 _s['mae'].append(float(r.get('mae_pct') or 0)); _s['mfe'].append(float(r.get('mfe_pct') or 0))
         parts = []
         for _k, _s in sorted(_g.items(), key=lambda kv: -kv[1]['n']):
@@ -1454,12 +1477,13 @@ def main():
             ENTRY_COUNT[0] += 1
             time.sleep(0.5)
     dur = time.time() - t0
+    tracker_line = tracker_summary_line()
     macro = get_macro()
-    strat_line = ' | '.join(f"{k}: فحص {v[1]} {'مراقبة' if k in ('SMC', 'WYCKOFF') else 'مرشح دخول'} {v[0]}" for k, v in results.items())
-    watch_line = '\n'.join(STATS['watchlist'][:10]) if STATS['watchlist'] else 'لا يوجد'
+    strat_line = ' | '.join(f"{k}: فحص {v[1]} {'مراقبة' if k in ('SMC', 'WYCKOFF') else 'مرشح دخول'} {v[0] if k in ('SMC', 'WYCKOFF') else STATS.get('candidate_attempts', {}).get(k, v[0])}" for k, v in results.items())
+    watch_line = '\n'.join(STATS['watchlist'][:15]) if STATS['watchlist'] else 'لا يوجد'
     veto_line = '\n'.join(STATS['vetoed'][:10]) if STATS['vetoed'] else 'لا يوجد'
     entry_line = '\n'.join(STATS['entries'][:10]) if STATS['entries'] else 'لا يوجد'
-    report = (f"📊 تقرير تشخيص شموع OKX | v11.15 REPORT-FIX | مدة الفحص {dur:.0f} ثانية\n"
+    report = (f"📊 تقرير تشخيص شموع OKX | v11.16 SNAPSHOT-FIX | مدة الفحص {dur:.0f} ثانية\n"
               f"BTC: {BTC_STATE[0]}\n"
               f"إثبات الأسعار: {PROOF['note']}\n"
               f"ماكرو: {macro}\n"
