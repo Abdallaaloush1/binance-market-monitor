@@ -93,28 +93,21 @@ async function loadPrices(){
   }
   if(missing().length){
     try{
-      const j=await getJson('https://api.kucoin.com/api/v1/market/allTickers');
-      (((j.data||{}).ticker)||[]).forEach(x=>{
-        const s=x.symbol.replace('-','');
-        if(!prices[s])prices[s]=+x.last;
+      const syms=[...new Set(missing().map(e=>e.sym))].join(',');
+      const j=await getJson('https://min-api.cryptocompare.com/data/pricemulti?fsyms='+syms+'&tsyms=USDT',6000);
+      Object.keys(j||{}).forEach(s=>{
+        if(j[s]&&j[s].USDT&&!prices[s+'USDT'])prices[s+'USDT']=+j[s].USDT;
       });
     }catch(e){}
   }
   for(const e of missing()){
-    const sym=e.sym+'USDT';
-    const targets=[
-      'https://api.mexc.com/api/v3/ticker/price?symbol='+sym,
-      'https://api.gateio.ws/api/v4/spot/tickers?currency_pair='+e.sym+'_USDT'
-    ];
-    for(const t of targets){
-      if(prices[sym])break;
-      try{
-        const j=await getJson('https://api.allorigins.win/raw?url='+encodeURIComponent(t),6000);
-        const o=Array.isArray(j)?j[0]:j;
-        const v=o&&(o.price||o.last);
-        if(v)prices[sym]=+v;
-      }catch(err){}
-    }
+    try{
+      const j=await getJson('https://api.dexscreener.com/latest/dex/search?q='+e.sym+'%20USDT',6000);
+      const pairs=(j.pairs||[]).filter(p=>
+        p.baseToken&&p.baseToken.symbol.toUpperCase()==e.sym.toUpperCase()&&p.priceUsd);
+      pairs.sort((a,b)=>((b.liquidity||{}).usd||0)-((a.liquidity||{}).usd||0));
+      if(pairs.length)prices[e.sym+'USDT']=+pairs[0].priceUsd;
+    }catch(err){}
   }
   const left=missing().map(e=>e.sym);
   document.getElementById('upd').textContent=ok
