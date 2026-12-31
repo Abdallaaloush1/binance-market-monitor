@@ -109,6 +109,26 @@ async function loadPrices(){
       if(pairs.length)prices[e.sym+'USDT']=+pairs[0].priceUsd;
     }catch(err){}
   }
+  for(const e of missing()){
+    try{
+      const j=await getJson('https://api.coinex.com/v2/spot/ticker?market='+e.sym+'USDT',6000);
+      const d=Array.isArray(j.data)?j.data[0]:j.data;
+      if(d&&d.last)prices[e.sym+'USDT']=+d.last;
+    }catch(err){}
+  }
+  for(const e of missing()){
+    try{
+      const j=await getJson('https://api-cloud.bitmart.com/spot/quotation/v3/ticker?symbol='+e.sym+'_USDT',6000);
+      if(j.data&&j.data.last)prices[e.sym+'USDT']=+j.data.last;
+    }catch(err){}
+  }
+  if(missing().some(e=>e.sym=='MBG')){
+    try{
+      const j=await getJson('https://api.coingecko.com/api/v3/simple/price?ids=multibank-group&vs_currencies=usd',6000);
+      if(j['multibank-group']&&j['multibank-group'].usd)
+        prices['MBGUSDT']=+j['multibank-group'].usd;
+    }catch(e){}
+  }
   const left=missing().map(e=>e.sym);
   document.getElementById('upd').textContent=ok
     ? 'السعر لايف • '+new Date().toLocaleTimeString('ar-EG')+(left.length?' • ناقص: '+left.join(' '):'')
