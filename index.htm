@@ -1,0 +1,72 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes"><title>صفقات البوت لايف</title>
+<style>body{margin:0;background:#0b0e11;color:#eaecef;font-family:-apple-system,Tahoma,sans-serif;padding:12px}
+.card{background:#1e2329;border-radius:16px;padding:16px;margin-bottom:12px}.sym{font-size:20px;font-weight:800;direction:ltr}
+.b{background:#2b3139;border-radius:6px;padding:3px 8px;font-size:12px}.long{background:#0ecb81;color:#fff;font-weight:700}
+.g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px 8px;margin-top:16px}.l{color:#848e9c;font-size:12px}
+.v{font-size:17px;margin-top:5px;direction:ltr;text-align:right}.big{font-size:23px;font-weight:800}
+.pos{color:#0ecb81}.neg{color:#f6465d}.sub{color:#848e9c;font-size:12px}
+.wallet{background:#1e2329;border-radius:14px;padding:14px;margin-bottom:12px;display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center}
+.wallet b{display:block;font-size:17px}.wallet span{color:#848e9c;font-size:11px}
+input{background:#2b3139;border:1px solid #474d57;color:#fff;border-radius:8px;padding:7px;width:80px;direction:ltr;text-align:center}
+button{background:#2b3139;color:#eaecef;border:0;border-radius:10px;padding:10px;font-family:inherit}
+a{color:#f0b90b;text-decoration:none}</style></head><body>
+<h2>الصفقات المفتوحة لايف</h2><p class="sub" id="src">بيجيب الأسعار...</p>
+<div class="wallet"><div><span>الرصيد التقديري</span><b id="bal">10,000</b></div>
+<div><span>هامش مستخدم</span><b id="used">0</b></div><div><span>ربح/خسارة عائمة</span><b id="tot">0</b></div></div>
+<p class="sub">هامش الصفقة $ <input id="margin" type="number" value="50">
+الرافعة <input id="lev" type="number" value="20">X <button onclick="loadTrades()">تحديث الصفقات</button></p>
+<div id="list"></div><p class="sub" id="status"></p>
+<script>
+const REPO='Abdallaaloush1/binance-market-monitor';let trades=[],prices={};
+const $=i=>document.getElementById(i);
+const num=(o,ks)=>{for(const k of ks)if(o&&o[k]!=null&&!isNaN(parseFloat(o[k])))return parseFloat(o[k]);return null};
+const str=(o,ks)=>{for(const k of ks)if(o&&o[k])return String(o[k]);return ''};
+function recs(x,o){o=o||[];if(Array.isArray(x))x.forEach(v=>recs(v,o));
+else if(x&&typeof x=='object'){if(str(x,['symbol','coin','pair'])&&num(x,['entry','entry_price','price']))o.push(x);
+else Object.values(x).forEach(v=>recs(v,o))}return o}
+function norm(r){let s=str(r,['symbol','coin','pair']).toUpperCase().replace('/','');
+if(!s.endsWith('USDT'))s+='USDT';return{sym:s,base:s.replace('USDT',''),
+entry:num(r,['entry','entry_price','price']),strat:str(r,['strategy','source','kind'])||'بوت',
+status:str(r,['status','state','result']).toLowerCase(),tp1:num(r,['tp1','target1']),
+sl:num(r,['stop','stop_loss','sl','stopPrice'])}}
+async function loadTrades(){for(const u of['signal_tracker.json',
+'https://raw.githubusercontent.com/'+REPO+'/main/signal_tracker.json']){
+try{const r=await fetch(u+'?t='+Date.now());if(!r.ok)continue;const j=await r.json();
+let a=recs(j).map(norm).filter(t=>t.entry>0);
+let o=a.filter(t=>!/(stop|closed|win|expired|done|loss)/.test(t.status));
+trades=o.length?o:a;$('status').textContent='الصفقات من ملف التتبع: '+trades.length;render();return}catch(e){}}
+$('status').textContent='مش لاقي signal_tracker.json'}
+async function loadPrices(){const T=[
+['Binance','https://fapi.binance.com/fapi/v1/ticker/price',j=>Object.fromEntries(j.map(x=>[x.symbol,+x.price]))],
+['Binance Spot','https://data-api.binance.vision/api/v3/ticker/price',j=>Object.fromEntries(j.map(x=>[x.symbol,+x.price]))],
+['MEXC','https://api.mexc.com/api/v3/ticker/price',j=>Object.fromEntries(j.map(x=>[x.symbol,+x.price]))],
+['Bybit','https://api.bybit.com/v5/market/tickers?category=linear',j=>Object.fromEntries(j.result.list.map(x=>[x.symbol,+x.lastPrice]))]];
+for(const[n,u,f]of T){try{const r=await fetch(u);if(!r.ok)continue;const p=f(await r.json());
+if(p.BTCUSDT){prices=p;$('src').textContent='السعر لايف من '+n+' • '+new Date().toLocaleTimeString('ar-EG');render();return}}catch(e){}}
+$('src').textContent='الأسعار مش واصلة'}
+const fmt=(n,d)=>n==null||isNaN(n)?'—':(+n).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d==null?8:d});
+function render(){const m=+$('margin').value||50,lv=+$('lev').value||20;let tot=0,used=0;
+$('list').innerHTML=trades.map(t=>{const p=prices[t.sym],q=m*lv/t.entry;used+=m;
+const pnl=p==null?null:q*(p-t.entry),roi=p==null?null:(p/t.entry-1)*lv*100;if(pnl!=null)tot+=pnl;
+const c=pnl==null?'':pnl>=0?'pos':'neg',liq=t.entry*(1-1/lv+0.004);
+return `<div class="card"><span class="b long">شراء</span> <span class="sym">${t.sym}</span>
+<span class="b">دائم</span> <span class="b">${lv}X متبادل</span>
+<a target="_blank" href="https://www.tradingview.com/chart/?symbol=BINANCE:${t.sym}">TV ↗</a>
+<div class="sub">${t.strat} • هامش $${m}</div><div class="g">
+<div><div class="l">الأرباح والخسائر (USDT)</div><div class="v big ${c}">${pnl==null?'—':fmt(pnl,2)}</div></div><div></div>
+<div><div class="l">عائد الاستثمار</div><div class="v big ${c}">${roi==null?'—':fmt(roi,2)+'%'}</div></div>
+<div><div class="l">الحجم (${t.base})</div><div class="v">${fmt(q,q<10?4:0)}</div></div>
+<div><div class="l">الاقتراض (USDT)</div><div class="v">${fmt(m*(lv-1),2)}</div></div>
+<div><div class="l">نسبة التغطية</div><div class="v">${roi==null?'—':fmt(Math.max(0,-roi),2)+'%'}</div></div>
+<div><div class="l">سعر الإدخال</div><div class="v">${fmt(t.entry)}</div></div>
+<div><div class="l">السعر العادل</div><div class="v">${p==null?'مش لاقيها':fmt(p)}</div></div>
+<div><div class="l">سعر التصفية</div><div class="v">${fmt(liq)}</div></div></div>
+<div class="sub" dir="ltr">TP / SL <span class="pos">${t.tp1?fmt(t.tp1):'--'}</span> / <span class="neg">${t.sl?fmt(t.sl):'--'}</span></div></div>`}).join('')
+||'<div class="card">مفيش صفقات مفتوحة</div>';
+$('used').textContent=fmt(used,0);$('tot').textContent=fmt(tot,2);
+$('tot').className=tot>=0?'pos':'neg';$('bal').textContent=fmt(10000+tot,2)}
+$('margin').oninput=render;$('lev').oninput=render;
+loadTrades();loadPrices();setInterval(loadPrices,2000);setInterval(loadTrades,60000);
+</script></body></html>
