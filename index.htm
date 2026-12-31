@@ -43,10 +43,14 @@ button{background:#2b3139;color:#fff;border:0;border-radius:8px;padding:10px 16p
 let trades=[];let prices={};
 const fmt=(n,d=2)=>Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 function px(n){n=+n;if(n>=100)return fmt(n,2);if(n>=1)return fmt(n,4);if(n>=0.01)return fmt(n,5);return n.toPrecision(4)}
+async function getJson(u){
+  const c=new AbortController();setTimeout(()=>c.abort(),4000);
+  const r=await fetch(u,{signal:c.signal});return await r.json();
+}
 async function loadTrades(){
   try{
     const url='https://raw.githubusercontent.com/Abdallaaloush1/binance-market-monitor/main/signal_tracker.json?t='+Date.now();
-    const r=await fetch(url);const j=await r.json();
+    const j=await getJson(url);
     trades=(j.entries||[]).filter(e=>['OPEN','TP1','TP2'].includes(e.status));
     document.getElementById('count').textContent='الصفقات الشغالة من ملف التتبع: '+trades.length;
   }catch(e){}
@@ -57,21 +61,46 @@ async function loadPrices(){
     'https://api.binance.com/api/v3/ticker/price',
     'https://api1.binance.com/api/v3/ticker/price',
     'https://api2.binance.com/api/v3/ticker/price',
-    'https://api3.binance.com/api/v3/ticker/price',
-    'https://data-api.binance.vision/api/v3/ticker/price'
+    'https://api3.binance.com/api/v3/ticker/price'
   ];
+  let ok=false;
   for(const u of urls){
     try{
-      const c=new AbortController();setTimeout(()=>c.abort(),4000);
-      const r=await fetch(u,{signal:c.signal});
-      const a=await r.json();
+      const a=await getJson(u);
       if(!Array.isArray(a))continue;
       prices={};a.forEach(x=>prices[x.symbol]=+x.price);
-      document.getElementById('upd').textContent='السعر لايف من 【entity-Binance¦canonical_name=Binance】 • '+new Date().toLocaleTimeString('ar-EG');
-      draw();return;
+      ok=true;break;
     }catch(e){}
   }
-  document.getElementById('upd').textContent='مش عارف يوصل لأسعار 【entity-Binance¦canonical_name=Binance】 دلوقتي';
+  const missing=trades.filter(e=>!prices[e.sym+'USDT']);
+  if(missing.length){
+    try{
+      const a=await getJson('https://api.mexc.com/api/v3/ticker/price');
+      if(Array.isArray(a))a.forEach(x=>{if(!prices[x.symbol])prices[x.symbol]=+x.price});
+    }catch(e){}
+  }
+  if(trades.some(e=>!prices[e.sym+'USDT'])){
+    try{
+      const a=await getJson('https://api.gateio.ws/api/v4/spot/tickers');
+      if(Array.isArray(a))a.forEach(x=>{
+        const s=x.currency_pair.replace('_','');
+        if(!prices[s])prices[s]=+x.last;
+      });
+    }catch(e){}
+  }
+  if(trades.some(e=>!prices[e.sym+'USDT'])){
+    try{
+      const j=await getJson('https://www.okx.com/api/v5/market/tickers?instType=SPOT');
+      (j.data||[]).forEach(x=>{
+        const s=x.instId.replace('-','');
+        if(!prices[s])prices[s]=+x.last;
+      });
+    }catch(e){}
+  }
+  document.getElementById('upd').textContent=ok
+    ? 'السعر لايف • '+new Date().toLocaleTimeString('ar-EG')
+    : 'مش عارف يوصل للأسعار دلوقتي';
+  draw();
 }
 function draw(){
   const margin=+document.getElementById('margin').value||50;
@@ -107,7 +136,8 @@ function draw(){
 }
 document.getElementById('margin').oninput=draw;
 document.getElementById('lev').oninput=draw;
-loadTrades();loadPrices();setInterval(loadPrices,5000);setInterval(loadTrades,60000);
+loadTrades().then(loadPrices);
+setInterval(loadPrices,5000);setInterval(loadTrades,60000);
 </script>
 </body>
 </html>
