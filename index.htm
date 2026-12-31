@@ -15,7 +15,7 @@ h1{font-size:26px;margin:8px 0}
 input{background:#2b3139;color:#fff;border:0;border-radius:8px;padding:10px;width:70px;text-align:center;font-size:16px}
 button{background:#2b3139;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:15px}
 .card{background:#1e2329;border-radius:14px;padding:14px;margin:10px 0}
-.row{display:flex;justify-content:space-between;align-items:center}
+.row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
 .sym{font-size:19px;font-weight:700}
 .badge{background:#0ecb81;color:#000;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700}
 .strat{color:#848e9c;font-size:12px;margin:4px 0 10px}
@@ -39,28 +39,39 @@ button{background:#2b3139;color:#fff;border:0;border-radius:8px;padding:10px 16p
 </div>
 <div id="list"></div>
 <div class="sub" id="count"></div>
-
 <script>
-let trades=[];
+let trades=[];let prices={};
 const fmt=(n,d=2)=>Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 function px(n){n=+n;if(n>=100)return fmt(n,2);if(n>=1)return fmt(n,4);if(n>=0.01)return fmt(n,5);return n.toPrecision(4)}
-
 async function loadTrades(){
-  const url='https://raw.githubusercontent.com/Abdallaaloush1/binance-market-monitor/main/signal_tracker.json?t='+Date.now();
-  const r=await fetch(url); const j=await r.json();
-  trades=(j.entries||[]).filter(e=>['OPEN','TP1','TP2'].includes(e.status));
-  document.getElementById('count').textContent='الصفقات الشغالة من ملف التتبع: '+trades.length;
+  try{
+    const url='https://raw.githubusercontent.com/Abdallaaloush1/binance-market-monitor/main/signal_tracker.json?t='+Date.now();
+    const r=await fetch(url);const j=await r.json();
+    trades=(j.entries||[]).filter(e=>['OPEN','TP1','TP2'].includes(e.status));
+    document.getElementById('count').textContent='الصفقات الشغالة من ملف التتبع: '+trades.length;
+  }catch(e){}
   draw();
 }
-let prices={};
 async function loadPrices(){
-  try{
-    const r=await fetch('https://data-api.binance.vision/api/v3/ticker/price');
-    const a=await r.json(); prices={};
-    a.forEach(x=>prices[x.symbol]=+x.price);
-    document.getElementById('upd').textContent='السعر لايف من 【entity-Binance¦canonical_name=Binance】 • '+new Date().toLocaleTimeString('ar-EG');
-  }catch(e){document.getElementById('upd').textContent='مش عارف يجيب الأسعار دلوقتي';}
-  draw();
+  const urls=[
+    'https://api.binance.com/api/v3/ticker/price',
+    'https://api1.binance.com/api/v3/ticker/price',
+    'https://api2.binance.com/api/v3/ticker/price',
+    'https://api3.binance.com/api/v3/ticker/price',
+    'https://data-api.binance.vision/api/v3/ticker/price'
+  ];
+  for(const u of urls){
+    try{
+      const c=new AbortController();setTimeout(()=>c.abort(),4000);
+      const r=await fetch(u,{signal:c.signal});
+      const a=await r.json();
+      if(!Array.isArray(a))continue;
+      prices={};a.forEach(x=>prices[x.symbol]=+x.price);
+      document.getElementById('upd').textContent='السعر لايف من 【entity-Binance¦canonical_name=Binance】 • '+new Date().toLocaleTimeString('ar-EG');
+      draw();return;
+    }catch(e){}
+  }
+  document.getElementById('upd').textContent='مش عارف يوصل لأسعار 【entity-Binance¦canonical_name=Binance】 دلوقتي';
 }
 function draw(){
   const margin=+document.getElementById('margin').value||50;
@@ -73,30 +84,30 @@ function draw(){
     if(e.status=='TP1'||e.status=='TP2')realized+=margin*lev*0.5*(e.t1-e.entry)/e.entry;
     if(e.status=='TP2')realized+=margin*lev*0.25*(e.t2-e.entry)/e.entry;
     const floating=live?margin*lev*rem*(live-e.entry)/e.entry:0;
-    const pnl=realized+floating; total+=pnl;
+    const pnl=realized+floating;total+=pnl;
     const pct=live?((live-e.entry)/e.entry*100):0;
-    html+=`<div class="card">
-      <div class="row"><div class="sym">${e.sym}/USDT <span class="badge">LONG ${e.status}</span></div>
-      <div class="pnl ${pnl>=0?'pos':'neg'}">${pnl>=0?'+':''}${fmt(pnl)} $</div></div>
-      <div class="strat">${e.strat} • الباقي ${rem*100}% • هامش ${margin}$ × ${lev}</div>
-      <div class="grid">
-        <div><span>الدخول</span>${px(e.entry)}</div>
-        <div><span>السعر لايف</span>${live?px(live):'—'} <small class="${pct>=0?'pos':'neg'}">${pct>=0?'+':''}${fmt(pct)}%</small></div>
-        <div><span>الوقف</span>${px(e.stop)}</div>
-        <div><span>TP1</span>${px(e.t1)}</div>
-        <div><span>TP2</span>${px(e.t2)}</div>
-        <div><span>TP3</span>${px(e.t3)}</div>
-      </div></div>`;
+    html+='<div class="card">'
+      +'<div class="row"><div class="sym">'+e.sym+'/USDT <span class="badge">LONG '+e.status+'</span></div>'
+      +'<div class="pnl '+(pnl>=0?'pos':'neg')+'">'+(pnl>=0?'+':'')+fmt(pnl)+' $</div></div>'
+      +'<div class="strat">'+e.strat+' • الباقي '+(rem*100)+'% • هامش '+margin+'$ × '+lev+'</div>'
+      +'<div class="grid">'
+      +'<div><span>الدخول</span>'+px(e.entry)+'</div>'
+      +'<div><span>السعر لايف</span>'+(live?px(live):'—')+' <small class="'+(pct>=0?'pos':'neg')+'">'+(pct>=0?'+':'')+fmt(pct)+'%</small></div>'
+      +'<div><span>الوقف</span>'+px(e.stop)+'</div>'
+      +'<div><span>TP1</span>'+px(e.t1)+'</div>'
+      +'<div><span>TP2</span>'+px(e.t2)+'</div>'
+      +'<div><span>TP3</span>'+px(e.t3)+'</div>'
+      +'</div></div>';
   });
   document.getElementById('list').innerHTML=html||'<div class="card">مفيش صفقات مفتوحة</div>';
   const t=document.getElementById('tot');
-  t.textContent=(total>=0?'+':'')+fmt(total); t.className=total>=0?'pos':'neg';
+  t.textContent=(total>=0?'+':'')+fmt(total);t.className=total>=0?'pos':'neg';
   document.getElementById('used').textContent=fmt(trades.length*margin,0);
   document.getElementById('bal').textContent=fmt(10000+total);
 }
 document.getElementById('margin').oninput=draw;
 document.getElementById('lev').oninput=draw;
-loadTrades(); loadPrices(); setInterval(loadPrices,5000); setInterval(loadTrades,60000);
+loadTrades();loadPrices();setInterval(loadPrices,5000);setInterval(loadTrades,60000);
 </script>
 </body>
 </html>
