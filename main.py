@@ -98,6 +98,7 @@ TOKENIZED_R = {'RSPY','RQQQ','RNVDA','RAAPL','RMSFT','RSIMO','RGOOGL','RGOOG','R
 
 def is_bad(b):
     b = b.upper().strip()
+    if b in {'JGGL', 'EGL1'}: return True
     if (b.startswith('BTC') or b.startswith('ETH')) and b not in {'BTC', 'ETH'}: return True
     if b in STABLES or b.startswith('USD') or b.startswith('EUR'): return True
     if b in FIAT: return True
@@ -913,12 +914,16 @@ def run_reversal(top, uni):
             if risk <= 0 or risk / price > 0.06: continue
             t1 = price + risk * 1.5; t2 = price + risk * 2.5; t3 = price + risk * 4
             msg = (f"🟢 [REVERSAL - ENTRY] {base}/USDT\nالتقييم: {min(10, score)}/10 | السعر: {fmt(price)}\nدخول: {fmt(price)}\nوقف: قفلة ساعة تحت {fmt(sl)}\nهدف 1: {fmt(t1)} | هدف 2: {fmt(t2)} | هدف 3: {fmt(t3)}\nإدارة: بيع 50% عند هدف 1 وانقل الوقف على الدخول | بيع 25% عند هدف 2 | بيع 25% عند هدف 3\nسبب الدخول: " + ' + '.join(reasons) + f"\nحجم: {info['vol']:.0f} | 24h {info.get('chg', 0):+.1f}%")
-            # ريفيرسال ملغي كدخول: 0 من 4 مقفولة، يروح ظل ومراقبة بس
+            # ريفيرسال 8 بالظبط دخول حقيقي بسقف مفتوح، 7 و9 و10 ظل ومراقبة
             _att = STATS.setdefault('candidate_attempts', {}); _att['REVERSAL'] = _att.get('REVERSAL', 0) + 1
-            register_shadow(base, 'REVERSAL - ENTRY', min(10, score), msg)
-            STATS.setdefault('candidate_fates', []).append(f"{base} [REVERSAL] تقييم {min(10, score)}/10 راحت ظل: ريفيرسال ملغي كدخول")
-            _wmsg = f"👀 [REVERSAL - WATCH] {base}/USDT | التقييم: {min(10, score)}/10 | السعر: {fmt(price)} | " + ' + '.join(reasons[:3]) + ' | دخول ملغي، مراقبة بس'
-            send(_wmsg)
+            if score == 8:
+                if send(msg): sent += 1
+            else:
+                _why = 'أقل من 8' if score < 8 else 'فوق 8 انهيار، محتاج تأكيد'
+                register_shadow(base, 'REVERSAL - ENTRY', min(10, score), msg)
+                STATS.setdefault('candidate_fates', []).append(f"{base} [REVERSAL] تقييم {min(10, score)}/10 راحت ظل: {_why}")
+                _wmsg = f"👀 [REVERSAL - WATCH] {base}/USDT | التقييم: {min(10, score)}/10 | السعر: {fmt(price)} | " + ' + '.join(reasons[:3]) + f' | {_why}، مراقبة بس'
+                send(_wmsg)
             time.sleep(0.1)
         except Exception as e:
             print(f'reversal {base} {e}')
@@ -1292,6 +1297,11 @@ def shadow_summary():
         _g = {}
         for r in sh:
             _score = r.get('score')
+            try:
+                _sf = float(_score)
+                _score = int(_sf) if _sf == int(_sf) else _sf
+            except Exception:
+                pass
             _k = f"{r.get('strat', 'غير معروف')} {_score}" if _score not in (None, '', '?') else f"{r.get('strat', 'غير معروف')} قديم"
             _s = _g.setdefault(_k, {'n': 0, 'open': 0, 'tp': 0, 'done': 0, 'sl': 0, 'other': 0, 'mae': [], 'mfe': []})
             _s['n'] += 1; _st = r.get('status', 'OPEN')
@@ -1493,12 +1503,17 @@ def main():
     ENTRY_RECORDS.sort(key=lambda r: (-r.get('score', 0), r.get('sym', '')))
     sent_entries = []
     for rec in ENTRY_RECORDS:
-        if len(sent_entries) >= 3:
+        _is_rev8 = 'REVERSAL' in rec['strat'].upper() and rec['score'] == 8
+        if _has_active_conflict(rec['sym']) or any(r['sym'] == rec['sym'] for r in sent_entries):
+            register_shadow(rec['sym'], rec['strat'], rec['score'], rec['msg'])
+            STATS.setdefault('candidate_fates', []).append(f"{rec['sym']} [{rec['strat'].replace(' - ENTRY', '')}] تقييم {rec['score']:.0f}/10 راحت ظل: عملة نشطة أصلاً")
+            continue
+        if not _is_rev8 and sum(1 for r in sent_entries if not ('REVERSAL' in r['strat'].upper() and r['score'] == 8)) >= 3:
             register_shadow(rec['sym'], rec['strat'], rec['score'], rec['msg'])
             STATS.setdefault('candidate_fates', []).append(f"{rec['sym']} [{rec['strat'].replace(' - ENTRY', '')}] تقييم {rec['score']:.0f}/10 راحت ظل: فوق حد 3 دخولات")
             print(f"[SHADOW-OVERFLOW] {rec['sym']} {rec['score']}", flush=True)
             continue
-        if rec['score'] < 9:
+        if rec['score'] < 9 and not _is_rev8:
             register_shadow(rec['sym'], rec['strat'], rec['score'], rec['msg'])
             STATS.setdefault('candidate_fates', []).append(f"{rec['sym']} [{rec['strat'].replace(' - ENTRY', '')}] تقييم {rec['score']:.0f}/10 راحت ظل: أقل من حد الإرسال 9")
             continue
@@ -1506,7 +1521,7 @@ def main():
             register_shadow(rec['sym'], rec['strat'], rec['score'], rec['msg'])
             STATS.setdefault('candidate_fates', []).append(f"{rec['sym']} [{rec['strat'].replace(' - ENTRY', '')}] تقييم {rec['score']:.0f}/10 راحت ظل: حد ترند بدري دخولين في التشغيلة")
             continue
-        _dg = danger_check(rec['sym'], 0)
+        _dg = None if _is_rev8 else danger_check(rec['sym'], 0)
         if _dg:
             STATS['vetoed'].append(f"{rec['sym']}/USDT اتلغت [خطر]: {_dg}")
             STATS.setdefault('candidate_fates', []).append(f"{rec['sym']} [{rec['strat'].replace(' - ENTRY', '')}] تقييم {rec['score']:.0f}/10 اتلغت خطر: {_dg}")
@@ -1529,7 +1544,7 @@ def main():
     veto_line = '\n'.join(STATS['vetoed'][:10]) if STATS['vetoed'] else 'لا يوجد'
     entry_line = '\n'.join(STATS['entries'][:10]) if STATS['entries'] else 'لا يوجد'
     fate_line = '\n'.join(STATS.get('candidate_fates', [])[:12]) if STATS.get('candidate_fates') else 'لا يوجد'
-    report = (f"📊 تقرير تشخيص شموع OKX | v11.20 ZRO-STRICT | مدة الفحص {dur:.0f} ثانية\n"
+    report = (f"📊 تقرير تشخيص شموع OKX | v11.21 REV-8ONLY | مدة الفحص {dur:.0f} ثانية\n"
               f"BTC: {BTC_STATE[0]}\n"
               f"إثبات الأسعار: {PROOF['note']}\n"
               f"ماكرو: {macro}\n"
