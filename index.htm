@@ -52,7 +52,10 @@ async function loadPrices(){var T=[
 ['https://api.mexc.com/api/v3/ticker/price',function(j){var o={};j.forEach(function(x){o[x.symbol]=+x.price});return o}],
 ['https://api.bybit.com/v5/market/tickers?category=linear',function(j){var o={};j.result.list.forEach(function(x){o[x.symbol]=+x.lastPrice});return o}],
 ['https://www.okx.com/api/v5/market/tickers?instType=SPOT',function(j){var o={};j.data.forEach(function(x){o[x.instId.replace('-','')]=+x.last});return o}],
-['https://api.kucoin.com/api/v1/market/allTickers',function(j){var o={};j.data.ticker.forEach(function(x){o[x.symbol.replace('-','')]=+x.last});return o}]];
+['https://api.kucoin.com/api/v1/market/allTickers',function(j){var o={};j.data.ticker.forEach(function(x){o[x.symbol.replace('-','')]=+x.last});return o}],
+['https://api.gateio.ws/api/v4/spot/tickers',function(j){var o={};j.forEach(function(x){o[x.currency_pair.replace('_','')]=+x.last});return o}],
+['https://api.bitget.com/api/v2/spot/market/tickers',function(j){var o={};j.data.forEach(function(x){o[x.symbol]=+x.lastPr});return o}],
+['https://api.huobi.pro/market/tickers',function(j){var o={};j.data.forEach(function(x){o[x.symbol.toUpperCase()]=+x.close});return o}]];
 for(var i=0;i<T.length;i++){try{var r=await timed(T[i][0]);if(!r.ok)continue;
 var p=T[i][1](await r.json());if(!p.BTCUSDT)continue;
 for(var k in p)if(!prices[k])prices[k]=p[k];
