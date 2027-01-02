@@ -38,7 +38,7 @@ status:String(pick(r,['status','state'])||'OPEN').toUpperCase(),
 tp1:+pick(r,['t1','tp1','target1'])||null,tp2:+pick(r,['t2','tp2','target2'])||null,
 tp3:+pick(r,['t3','tp3','target3'])||null,sl:+pick(r,['stop','sl','stop_loss','stopPrice'])||null,
 fin:+pick(r,['final_tp','finalTp','tp_hit'])||0,exit:+pick(r,['exit_price','exit'])||null}}
-function timed(u){return Promise.race([fetch(u),new Promise(function(_,rej){setTimeout(function(){rej(0)},3000)})])}
+function timed(u){return Promise.race([fetch(u),new Promise(function(_,rej){setTimeout(function(){rej(0)},6000)})])}
 async function loadTrades(){var urls=['signal_tracker.json','https://raw.githubusercontent.com/'+REPO+'/main/signal_tracker.json'];
 for(var i=0;i<urls.length;i++){try{var r=await timed(urls[i]+'?t='+Date.now());if(!r.ok)continue;
 var j=await r.json();var a=j.entries||j.records||j.trades||j;
@@ -48,6 +48,7 @@ $('status').textContent='سجلات التتبع: '+all.length;render();return}c
 $('status').textContent='مش لاقي signal_tracker.json'}
 async function loadPrices(){var T=[
 ['https://fapi.binance.com/fapi/v1/ticker/price',function(j){var o={};j.forEach(function(x){o[x.symbol]=+x.price});return o}],
+['https://open-api.bingx.com/openApi/spot/v1/ticker/24hr',function(j){var o={};j.data.forEach(function(x){o[x.symbol.replace('-','')]=+x.lastPrice});return o}],
 ['https://data-api.binance.vision/api/v3/ticker/price',function(j){var o={};j.forEach(function(x){o[x.symbol]=+x.price});return o}],
 ['https://api.mexc.com/api/v3/ticker/price',function(j){var o={};j.forEach(function(x){o[x.symbol]=+x.price});return o}],
 ['https://api.bybit.com/v5/market/tickers?category=linear',function(j){var o={};j.result.list.forEach(function(x){o[x.symbol]=+x.lastPrice});return o}],
